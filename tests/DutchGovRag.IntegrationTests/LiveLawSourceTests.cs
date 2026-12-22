@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using DutchGovRag.Application.Features.Ingestion;
+using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Domain.Legislation;
 using DutchGovRag.Infrastructure;
 using Microsoft.Extensions.Configuration;
@@ -29,7 +29,10 @@ public class LiveLawSourceTests
     {
         await using var services = new ServiceCollection()
             .AddInfrastructure(new ConfigurationBuilder()
-                .AddInMemoryCollection([new("ConnectionStrings:ragdb", "Host=unused")])
+                .AddInMemoryCollection([
+                    new("ConnectionStrings:ragdb", "Host=unused"),
+                    new("ConnectionStrings:embeddings", "Endpoint=http://unused;Model=unused"),
+                ])
                 .Build())
             .BuildServiceProvider();
 

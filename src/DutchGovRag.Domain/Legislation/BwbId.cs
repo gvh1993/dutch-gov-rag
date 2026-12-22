@@ -10,7 +10,7 @@ public sealed partial record BwbId
 {
     public BwbId(string value)
     {
-        if (!Format().IsMatch(value))
+        if (!IsValid(value))
         {
             throw new ArgumentException($"'{value}' is not a BWB id, such as BWBR0005537.", nameof(value));
         }
@@ -19,6 +19,8 @@ public sealed partial record BwbId
     }
 
     public string Value { get; }
+
+    public static bool IsValid(string value) => Format().IsMatch(value);
 
     public override string ToString() => Value;
 

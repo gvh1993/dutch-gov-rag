@@ -1,4 +1,4 @@
-namespace DutchGovRag.Application.Features.Ingestion;
+namespace DutchGovRag.Application.Features.Import;
 
 /// <summary>A piece of law text to embed and search, with what is needed to cite it.</summary>
 /// <param name="Citation">For example "Algemene wet bestuursrecht, Artikel 3:4".</param>

@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using DutchGovRag.Domain.Legislation;
 
-namespace DutchGovRag.UnitTests.Ingestion;
+namespace DutchGovRag.UnitTests.Import;
 
 public class BwbIdTests
 {

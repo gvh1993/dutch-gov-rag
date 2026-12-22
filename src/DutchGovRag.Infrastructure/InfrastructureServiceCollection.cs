@@ -1,5 +1,7 @@
-using DutchGovRag.Application.Features.Ingestion;
+using DutchGovRag.Application.Features.Import;
+using DutchGovRag.Application.Features.Search;
 using DutchGovRag.Infrastructure.Bwb;
+using DutchGovRag.Infrastructure.Embeddings;
 using DutchGovRag.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +15,9 @@ public static class InfrastructureServiceCollection
     /// <summary>Name of the connection string. The Aspire AppHost uses the same name for its database resource.</summary>
     public const string ConnectionStringName = "ragdb";
 
+    /// <summary>Name of the connection string of the embedding model, also used by the AppHost.</summary>
+    public const string EmbeddingsConnectionStringName = "embeddings";
+
     /// <summary>Tag of the health checks that must pass before the service receives traffic.</summary>
     public const string ReadyTag = "ready";
 
@@ -24,6 +29,12 @@ public static class InfrastructureServiceCollection
         // Registered through a factory, so the container disposes the data source and its connection pool.
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 
+        services.AddSingleton<PostgresChunkStore>();
+        services.AddSingleton<IChunkWriter>(provider => provider.GetRequiredService<PostgresChunkStore>());
+        services.AddSingleton<IChunkSearch>(provider => provider.GetRequiredService<PostgresChunkStore>());
+
+        services.AddEmbeddingModel(configuration, EmbeddingsConnectionStringName);
+
         services.AddHealthChecks()
             .AddCheck<VectorStoreHealthCheck>("vector-store", tags: [ReadyTag]);
 
@@ -31,4 +42,8 @@ public static class InfrastructureServiceCollection
 
         return services;
     }
+
+    /// <summary>Creates the database schema when it does not exist yet.</summary>
+    public static Task CreateDatabaseSchemaAsync(this IServiceProvider services, CancellationToken cancellationToken = default) =>
+        services.GetRequiredService<PostgresChunkStore>().CreateSchemaAsync(cancellationToken);
 }

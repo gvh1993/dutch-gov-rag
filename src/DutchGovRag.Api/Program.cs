@@ -1,13 +1,32 @@
+using DutchGovRag.Api.Features.Laws.ImportLaw;
+using DutchGovRag.Api.Features.Search.SearchLaws;
 using DutchGovRag.Api.Health;
+using DutchGovRag.Application;
 using DutchGovRag.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// RFC 9457 problem details for every error.
+builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 app.MapHealthEndpoints();
+app.MapSearchLaws();
+
+if (app.Environment.IsDevelopment())
+{
+    // Importing is expensive and changes data, and the API has no authentication. So it is not available elsewhere.
+    app.MapImportLaw();
+
+    await app.Services.CreateDatabaseSchemaAsync();
+}
 
 await app.RunAsync();
 

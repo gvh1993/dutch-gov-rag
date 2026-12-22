@@ -8,14 +8,20 @@
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Ollama" Version="17.0.0" />
     <!-- Transitive dependency of Aspire, pinned to the fix for GHSA-r5w3-c3gf-w53h. Remove once Aspire references it. -->
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Application">
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
   </ItemGroup>
 
   <ItemGroup Label="Infrastructure">
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <PackageVersion Include="OllamaSharp" Version="5.5.7" />
   </ItemGroup>
 
   <ItemGroup Label="Tests">

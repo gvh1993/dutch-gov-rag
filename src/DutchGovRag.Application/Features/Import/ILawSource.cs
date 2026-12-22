@@ -1,6 +1,6 @@
 using DutchGovRag.Domain.Legislation;
 
-namespace DutchGovRag.Application.Features.Ingestion;
+namespace DutchGovRag.Application.Features.Import;
 
 /// <summary>Provides the text of laws from a public source.</summary>
 public interface ILawSource
