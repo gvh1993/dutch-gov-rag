@@ -2,9 +2,26 @@
 
 [![CI](https://github.com/gvh1993/dutch-gov-rag/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gvh1993/dutch-gov-rag/actions/workflows/ci.yml)
 
-A retrieval-augmented generation (RAG) assistant that answers questions about Dutch laws, regulations and government policy. It uses public sources only, such as [wetten.overheid.nl](https://wetten.overheid.nl), and cites the source of every answer.
+An AI application in .NET that answers questions about Dutch laws, and cites the article behind every answer. It uses public sources only, such as [wetten.overheid.nl](https://wetten.overheid.nl), and runs entirely on your own machine.
 
-> **Status: work in progress.** The assistant answers questions from the laws that you import. The quality of the answers is not measured yet; see the [roadmap](#roadmap).
+This is a showcase of building AI applications responsibly, for two things that many organisations ask for:
+
+| | What it does | Status |
+| --- | --- | --- |
+| **Answer questions** | Retrieval-augmented generation (RAG): answers from the organisation's own sources, here Dutch laws | **Works**; its quality is being measured and improved |
+| **Process documents** | Read incoming mail, such as an objection or a request for information, and turn it into checked, structured data | Planned |
+
+## Principles
+
+**The AI proposes, code checks, a person decides.**
+
+- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. When the laws do not contain the answer, the assistant can say so.
+- *Planned:* the application will extract data from incoming mail, code will validate it and calculate deadlines, and nothing will be recorded until an employee approves it. Corrections become new test cases.
+
+**You stay in control of your data and your platform.** Sovereign also means that you can easily host it yourself, or move it.
+
+- *Works now:* the language models, the database and the application run locally. No question leaves your machine. The models are behind the interfaces of Microsoft.Extensions.AI, so another provider only changes one layer.
+- *Planned:* one set of containers that runs with any host, proven by actually moving it.
 
 ## Example
 
@@ -124,10 +141,12 @@ dotnet test --solution DutchGovRag.slnx --treenode-filter "/*/*/*/*[Category!=Li
 ## Roadmap
 
 - [x] **0. Foundation:** solution structure, local environment, CI with build and tests
-- [x] **1. Basic RAG:** ingest and chunk documents, local embeddings with Ollama, answers with citations
-- [ ] **2. Evals:** a fixed question set, scored with an LLM as judge
-- [ ] **3. Safety and observability:** guardrails, an MCP server, OpenTelemetry
-- [ ] **4. Production:** evals in the pipeline, deployment to Azure Container Apps
+- [x] **1. Basic RAG:** ingest and chunk laws, local embeddings with Ollama, answers with citations
+- [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after
+- [ ] **3. Safety and observability:** guardrails, authentication and rate limiting, an MCP server, OpenTelemetry
+- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes
+- [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data
+- [ ] **6. Comparison with Microsoft Foundry:** the same evals on the local version and on a version with Azure services, comparing quality, speed and cost
 
 ## License
 
