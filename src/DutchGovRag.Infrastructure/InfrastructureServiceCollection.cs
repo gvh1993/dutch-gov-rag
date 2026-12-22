@@ -1,7 +1,7 @@
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Features.Search;
 using DutchGovRag.Infrastructure.Bwb;
-using DutchGovRag.Infrastructure.Embeddings;
+using DutchGovRag.Infrastructure.Ollama;
 using DutchGovRag.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +17,9 @@ public static class InfrastructureServiceCollection
 
     /// <summary>Name of the connection string of the embedding model, also used by the AppHost.</summary>
     public const string EmbeddingsConnectionStringName = "embeddings";
+
+    /// <summary>Name of the connection string of the chat model, also used by the AppHost.</summary>
+    public const string ChatConnectionStringName = "chat";
 
     /// <summary>Tag of the health checks that must pass before the service receives traffic.</summary>
     public const string ReadyTag = "ready";
@@ -34,6 +37,7 @@ public static class InfrastructureServiceCollection
         services.AddSingleton<IChunkSearch>(provider => provider.GetRequiredService<PostgresChunkStore>());
 
         services.AddEmbeddingModel(configuration, EmbeddingsConnectionStringName);
+        services.AddChatModel(configuration, ChatConnectionStringName);
 
         services.AddHealthChecks()
             .AddCheck<VectorStoreHealthCheck>("vector-store", tags: [ReadyTag]);

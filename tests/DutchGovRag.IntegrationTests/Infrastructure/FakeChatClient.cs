@@ -1,0 +1,36 @@
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.AI;
+
+namespace DutchGovRag.IntegrationTests.Infrastructure;
+
+/// <summary>
+/// Repeats the first source, with a citation, when the question starts with "Herhaal". Otherwise it does not know the
+/// answer. This tests everything around the language model, not the quality of answers.
+/// </summary>
+internal sealed class FakeChatClient : IChatClient
+{
+    public Task<ChatResponse> GetResponseAsync(
+        IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        var prompt = messages.Last().Text;
+        var firstSource = prompt.Split("[1] ")[1].Split("\n\n")[1];
+        var reply = prompt.Contains("Vraag: Herhaal", StringComparison.Ordinal) ? $"{firstSource} [1]" : "ONBEKEND";
+
+        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)));
+    }
+
+    public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+        IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        foreach (var update in (await GetResponseAsync(messages, options, cancellationToken)).ToChatResponseUpdates())
+        {
+            yield return update;
+        }
+    }
+
+    public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+    public void Dispose()
+    {
+    }
+}

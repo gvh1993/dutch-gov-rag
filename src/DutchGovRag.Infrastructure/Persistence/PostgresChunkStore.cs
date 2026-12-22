@@ -1,7 +1,7 @@
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Features.Search;
 using DutchGovRag.Domain.Legislation;
-using DutchGovRag.Infrastructure.Embeddings;
+using DutchGovRag.Infrastructure.Ollama;
 using Npgsql;
 
 namespace DutchGovRag.Infrastructure.Persistence;
@@ -27,7 +27,7 @@ internal sealed class PostgresChunkStore(NpgsqlDataSource dataSource) : IChunkWr
                 citation  text NOT NULL,
                 text      text NOT NULL,
                 source    text NOT NULL,
-                embedding vector({EmbeddingModel.Dimensions}) NOT NULL
+                embedding vector({OllamaModels.EmbeddingDimensions}) NOT NULL
             );
 
             CREATE INDEX IF NOT EXISTS ix_law_chunks_law_id ON law_chunks (law_id);
