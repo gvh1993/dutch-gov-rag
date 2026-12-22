@@ -1,22 +1,44 @@
+using DutchGovRag.Application.Features.Import;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using TUnit.Core.Interfaces;
 
 namespace DutchGovRag.IntegrationTests.Infrastructure;
 
-/// <summary>Starts one PostgreSQL container with pgvector and one API host for the whole test session.</summary>
+/// <summary>
+/// Starts one PostgreSQL container with pgvector and one API host for the whole test session.
+/// The external services, the open data repository and the embedding model, are replaced by predictable fakes.
+/// </summary>
 public sealed class RagApiFactory : WebApplicationFactory<Program>, IAsyncInitializer
 {
     // Same image as the Aspire AppHost uses.
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("pgvector/pgvector:1.0.0-pg18").Build();
 
-    public Task InitializeAsync() => _database.StartAsync();
+    /// <summary>The laws that the API can import.</summary>
+    public FakeLawSource Laws { get; } = new();
+
+    public async Task InitializeAsync()
+    {
+        await _database.StartAsync();
+
+        // Start the API now: tests that run in parallel would otherwise each try to start it.
+        _ = Server;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        // Importing laws is only possible in Development.
+        builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:ragdb", _database.GetConnectionString());
+        builder.UseSetting("ConnectionStrings:embeddings", "Endpoint=http://127.0.0.1:1;Model=unused");
+
+        builder.ConfigureTestServices(services => services
+            .AddSingleton<ILawSource>(Laws)
+            .AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new WordEmbeddingGenerator()));
     }
 
     public override async ValueTask DisposeAsync()

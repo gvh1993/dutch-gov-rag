@@ -1,6 +1,7 @@
 using System.Net;
 using AwesomeAssertions;
 using DutchGovRag.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Testcontainers.PostgreSql;
 
@@ -58,5 +59,8 @@ public class HealthEndpointTests(RagApiFactory factory)
     }
 
     private WebApplicationFactory<Program> WithDatabase(string connectionString) =>
-        factory.WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:ragdb", connectionString));
+        factory.WithWebHostBuilder(builder => builder
+            // In Development the API creates the schema when it starts, which these databases do not allow.
+            .UseEnvironment("Production")
+            .UseSetting("ConnectionStrings:ragdb", connectionString));
 }

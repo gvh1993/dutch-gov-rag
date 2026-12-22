@@ -1,6 +1,6 @@
 using System.Net;
 using System.Xml.Linq;
-using DutchGovRag.Application.Features.Ingestion;
+using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Domain.Legislation;
 
 namespace DutchGovRag.Infrastructure.Bwb;

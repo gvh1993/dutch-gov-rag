@@ -1,6 +1,6 @@
 using DutchGovRag.Domain.Legislation;
 
-namespace DutchGovRag.Application.Features.Ingestion;
+namespace DutchGovRag.Application.Features.Import;
 
 /// <summary>
 /// Splits a law into chunks along its own structure. A chunk never spans two articles, so every chunk has exactly

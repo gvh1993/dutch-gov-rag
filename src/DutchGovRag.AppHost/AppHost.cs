@@ -1,4 +1,4 @@
-// Local development environment: PostgreSQL with pgvector and the API, with the Aspire dashboard for logs and health.
+// Local development environment: PostgreSQL with pgvector, Ollama and the API, with the Aspire dashboard for logs and health.
 // Run with `dotnet run --project src/DutchGovRag.AppHost` (or `aspire run`).
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -11,9 +11,17 @@ var postgres = builder.AddPostgres("postgres")
 
 var database = postgres.AddDatabase("ragdb");
 
+// Downloads the model (about 1.2 GB) on the first start.
+var embeddings = builder.AddOllama("ollama")
+    .WithDataVolume("dutch-gov-rag-ollama")
+    .WithLifetime(ContainerLifetime.Persistent)
+    .AddModel("embeddings", "bge-m3");
+
 builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
+    .WithReference(embeddings)
+    .WaitFor(embeddings)
     .WithHttpHealthCheck("/health/ready");
 
 builder.Build().Run();

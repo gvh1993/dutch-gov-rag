@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using DutchGovRag.Application.Features.Ingestion;
+using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Domain.Legislation;
 
-namespace DutchGovRag.UnitTests.Ingestion;
+namespace DutchGovRag.UnitTests.Import;
 
 public class LawChunkerTests
 {

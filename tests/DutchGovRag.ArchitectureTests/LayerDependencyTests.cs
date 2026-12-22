@@ -1,5 +1,5 @@
 using System.Reflection;
-using DutchGovRag.Application.Features.Ingestion;
+using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Domain.Legislation;
 using DutchGovRag.Infrastructure;
 using NetArchTest.Rules;

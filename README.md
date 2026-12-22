@@ -2,7 +2,7 @@
 
 A retrieval-augmented generation (RAG) assistant that answers questions about Dutch laws, regulations and government policy. It uses public sources only, such as [wetten.overheid.nl](https://wetten.overheid.nl), and cites the source of every answer.
 
-> **Status: work in progress.** The assistant can read laws and split them into chunks. It cannot search them or answer questions yet; see the [roadmap](#roadmap).
+> **Status: work in progress.** The assistant can import laws and find the articles that match a question. It does not write answers yet; see the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -12,7 +12,7 @@ A retrieval-augmented generation (RAG) assistant that answers questions about Du
 | --- | --- |
 | `DutchGovRag.Domain` | Core concepts, without dependencies |
 | `DutchGovRag.Application` | Use cases and the ports they need, such as search |
-| `DutchGovRag.Infrastructure` | Adapters: PostgreSQL with pgvector, later the language models |
+| `DutchGovRag.Infrastructure` | Adapters: PostgreSQL with pgvector, and the embedding model in Ollama |
 | `DutchGovRag.Api` | HTTP API (minimal APIs) |
 | `DutchGovRag.AppHost` | Local environment with [Aspire](https://aspire.dev) |
 
@@ -23,6 +23,7 @@ Design decisions are recorded in [docs/adr](docs/adr).
 1. The [open data repository](https://repository.officiele-overheidspublicaties.nl/bwb/) behind wetten.overheid.nl lists every version of a law. The assistant takes the version that is in force on a given date.
 2. Repealed articles and articles that are not in force yet are left out.
 3. The text is split per article, so every chunk has exactly one citation and a link to its source. See [ADR 2](docs/adr/0002-one-citation-per-chunk.md).
+4. Every chunk gets an embedding from a local model and is stored in PostgreSQL. A question is matched on meaning, not on exact words. See [ADR 3](docs/adr/0003-local-embeddings-with-bge-m3.md).
 
 Annexes are not included yet.
 
@@ -34,10 +35,21 @@ You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) an
 dotnet run --project src/DutchGovRag.AppHost
 ```
 
-This starts PostgreSQL with pgvector and the API. The console shows the address of the Aspire dashboard, which links to both.
+This starts PostgreSQL with pgvector, Ollama and the API. The first start downloads the embedding model (about 1.2 GB). The console shows the address of the Aspire dashboard, which links to all of them.
+
+Import a law by its BWB id, the number in its address on wetten.overheid.nl, and search it. The address of the API is in the dashboard; this example uses `http://localhost:5080`:
+
+```bash
+# Wet open overheid. Takes about half a minute on a CPU; a large law takes several minutes.
+curl -X PUT http://localhost:5080/laws/BWBR0045754
+
+curl -G http://localhost:5080/search --data-urlencode "question=Binnen hoeveel tijd moet de overheid op mijn Woo-verzoek beslissen?"
+```
 
 | Endpoint | Purpose |
 | --- | --- |
+| `PUT /laws/{id}` | Import or replace a law (Development only) |
+| `GET /search?question=...&limit=5` | The articles closest to a question, with their source |
 | `/health/live` | The process responds |
 | `/health/ready` | PostgreSQL is reachable and offers pgvector |
 
