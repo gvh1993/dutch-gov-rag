@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+    <File Path=".github/workflows/ci.yml" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/DutchGovRag.Api/DutchGovRag.Api.csproj" />
+    <Project Path="src/DutchGovRag.AppHost/DutchGovRag.AppHost.csproj" />
+    <Project Path="src/DutchGovRag.Application/DutchGovRag.Application.csproj" />
+    <Project Path="src/DutchGovRag.Domain/DutchGovRag.Domain.csproj" />
+    <Project Path="src/DutchGovRag.Infrastructure/DutchGovRag.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DutchGovRag.ArchitectureTests/DutchGovRag.ArchitectureTests.csproj" />
+    <Project Path="tests/DutchGovRag.IntegrationTests/DutchGovRag.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
