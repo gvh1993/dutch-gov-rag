@@ -1,0 +1,61 @@
+# CLAUDE.md
+
+RAG assistant for Dutch laws, in .NET 11. The [README](README.md) explains the goal, how it works and the roadmap. This file only holds what you cannot see from the code.
+
+## Commands
+
+```bash
+# Build. Code style is part of it: a style warning fails the build.
+dotnet build DutchGovRag.slnx
+
+# All tests, without the ones that need the real open data repository. Docker must be running.
+dotnet test --solution DutchGovRag.slnx --treenode-filter "/*/*/*/*[Category!=Live]"
+
+# One test class
+dotnet test --project tests/DutchGovRag.UnitTests --treenode-filter "/*/*/LawChunkerTests/*"
+
+# Tests against the real open data. Run them after changing Infrastructure/Bwb or questions.json.
+dotnet test --project tests/DutchGovRag.IntegrationTests --treenode-filter "/*/*/*/*[Category=Live]"
+
+# The whole assistant: PostgreSQL, Ollama and the API on http://localhost:5080
+dotnet run --project src/DutchGovRag.AppHost
+```
+
+- The tests run on Microsoft.Testing.Platform with TUnit. Use `--treenode-filter`, not `--filter`.
+- The first start of the AppHost downloads about 5.8 GB of models, and every start needs internet. The tests do not need the models: they use fakes.
+- The AppHost keeps its database and models in Docker volumes, so imported laws are still there after a restart.
+
+## Architecture
+
+- Dependencies point inwards: Api → Infrastructure → Application → Domain. `LayerDependencyTests` enforces it. If one fails, move the code; do not relax the test.
+- Code is grouped per feature. An endpoint has its own folder (`Api/Features/<Feature>/<UseCase>`) with its request and response, and calls one handler in `Application/Features/<Feature>`.
+- Add a port to `Application` together with its first use case, not before.
+- Use models only through `IEmbeddingGenerator` and `IChatClient`. Ollama types stay in `Infrastructure`.
+- Package versions go in `Directory.Packages.props`, not in a project file.
+- The PostgreSQL image is named in `AppHost.cs` and in `RagApiFactory.cs`. Change both.
+
+## Rules that must not break
+
+- **No answer without a valid citation.** Citations and links come from the database, never from the model ([ADR 4](docs/adr/0004-only-answers-with-valid-citations.md)).
+- **One chunk, one citation.** Do not combine articles in a chunk ([ADR 2](docs/adr/0002-one-citation-per-chunk.md)).
+- **Public sources only.** Use official open data, and do not work around the bot protection of a website. Never commit personal data; use made-up data for examples and tests.
+- **Free and local by default.** Ask before adding a paid service or anything that needs an account.
+- **Importing stays limited to Development** as long as the API has no authentication.
+
+## Evals
+
+After a change to chunking, embeddings or search, run the [evals](README.md#evals) and commit the new report, so the pull request shows the score before and after. Start with an empty database. Do not change questions or expected articles to improve a score.
+
+## When to write an ADR
+
+Write one in `docs/adr` when a choice is hard to reverse, or when a reader would ask "why not the obvious alternative?": a new dependency or service, a model, how data is stored or split, or a rule about what the assistant may answer. Bug fixes and refactorings do not need one.
+
+Use the next number and the same sections as the others: Context, Decision, Consequences. Name the downsides too. When a decision changes, update the old ADR or link it to the new one.
+
+## Pull requests
+
+- One small step per pull request, on its own branch. `main` is protected, and the owner reviews and merges.
+- Code, comments, commits and documentation are in plain English. Text for users of the assistant is in Dutch.
+- Commit titles say what changes, in the imperative: "Measure search with a fixed set of eval questions".
+- Test names follow `Subject_GivenSituation_ShouldResult`. Test new behaviour, not only the happy path.
+- Update the README when behaviour, commands or the roadmap change. State only results that you measured, and keep known limitations visible.
