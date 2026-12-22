@@ -1,0 +1,37 @@
+# Tests against the real open data repository: is the data still in the format we expect?
+# Separate from CI and not a required check, because an outage of the repository should not block a merge.
+name: Live sources
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/DutchGovRag.Infrastructure/Bwb/**
+      - tests/DutchGovRag.IntegrationTests/LiveLawSourceTests.cs
+      - .github/workflows/live-sources.yml
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  live-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Test
+        run: >
+          dotnet test --project tests/DutchGovRag.IntegrationTests --configuration Release
+          --treenode-filter "/*/*/*/*[Category=Live]"

@@ -2,7 +2,7 @@
 
 A retrieval-augmented generation (RAG) assistant that answers questions about Dutch laws, regulations and government policy. It uses public sources only, such as [wetten.overheid.nl](https://wetten.overheid.nl), and cites the source of every answer.
 
-> **Status: foundation.** The solution structure, local environment and CI are in place. The assistant cannot answer questions yet; see the [roadmap](#roadmap).
+> **Status: work in progress.** The assistant can read laws and split them into chunks. It cannot search them or answer questions yet; see the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -16,7 +16,15 @@ A retrieval-augmented generation (RAG) assistant that answers questions about Du
 | `DutchGovRag.Api` | HTTP API (minimal APIs) |
 | `DutchGovRag.AppHost` | Local environment with [Aspire](https://aspire.dev) |
 
-`Domain` and `Application` are still empty: they get their first types with the first use case. Design decisions are recorded in [docs/adr](docs/adr).
+Design decisions are recorded in [docs/adr](docs/adr).
+
+## How laws are read
+
+1. The [open data repository](https://repository.officiele-overheidspublicaties.nl/bwb/) behind wetten.overheid.nl lists every version of a law. The assistant takes the version that is in force on a given date.
+2. Repealed articles and articles that are not in force yet are left out.
+3. The text is split per article, so every chunk has exactly one citation and a link to its source. See [ADR 2](docs/adr/0002-one-citation-per-chunk.md).
+
+Annexes are not included yet.
 
 ## Getting started
 
@@ -39,7 +47,13 @@ This starts PostgreSQL with pgvector and the API. The console shows the address 
 dotnet test --solution DutchGovRag.slnx
 ```
 
-The integration tests start their own PostgreSQL containers, so Docker must be running. CI runs the same build and tests on every pull request.
+The integration tests start their own PostgreSQL containers, so Docker must be running. CI runs the build and tests on every pull request.
+
+Tests in the category `Live` use the real open data repository, to check that the data still has the expected format. They run weekly and when the code that reads laws changes. To leave them out locally:
+
+```bash
+dotnet test --solution DutchGovRag.slnx --treenode-filter "/*/*/*/*[Category!=Live]"
+```
 
 ## Roadmap
 
