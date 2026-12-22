@@ -76,7 +76,7 @@ flowchart LR
 
 - **This is not legal advice.** Always read the cited article.
 - **A valid citation does not prove that the answer is right or complete.** The code checks that a cited source exists, not that it supports the claim. With the Awb (general administrative law) and the Woo imported, *"Wanneer mag een Woo-verzoek geweigerd worden?"* (when may a Woo request be refused?) gets a convincing answer that misses the grounds for refusal in article 5.1 of the Woo.
-- **The quality is not measured yet.** That is the next step on the [roadmap](#roadmap).
+- **Search misses some articles.** It finds everything that is needed for 14 of 17 test questions; see [Evals](#evals). The quality of the answers themselves is not measured yet.
 - **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
 - **Annexes of laws are not included yet.**
 
@@ -120,6 +120,25 @@ Tests in the category `Live` use the real open data repository, to check that th
 ```bash
 dotnet test --solution DutchGovRag.slnx --treenode-filter "/*/*/*/*[Category!=Live]"
 ```
+
+## Evals
+
+Twenty fixed [questions](evals/DutchGovRag.Evals/questions.json) measure whether a change makes the assistant better or worse. The first measurement covers search, with the Woo and the Awb imported:
+
+| Metric | Score |
+| --- | --- |
+| Questions with every needed article in the first 5 results | **14 of 17** |
+| Mean reciprocal rank (1 = the right article always comes first) | 0.65 |
+
+The other three questions have no answer in these laws. See the [results per question](docs/evals/retrieval.md) and [ADR 5](docs/adr/0005-evals-through-the-public-api.md).
+
+To run the evals, start the assistant with an empty database, so no other laws influence the result:
+
+```bash
+dotnet run --project evals/DutchGovRag.Evals -- http://localhost:5080
+```
+
+This imports the two laws again, which takes a few minutes, and updates the report in `docs/evals`.
 
 ## Roadmap
 

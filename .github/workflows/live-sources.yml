@@ -9,7 +9,8 @@ on:
   pull_request:
     paths:
       - src/DutchGovRag.Infrastructure/Bwb/**
-      - tests/DutchGovRag.IntegrationTests/LiveLawSourceTests.cs
+      - evals/DutchGovRag.Evals/questions.json
+      - tests/DutchGovRag.IntegrationTests/Live*.cs
       - .github/workflows/live-sources.yml
 
 permissions:

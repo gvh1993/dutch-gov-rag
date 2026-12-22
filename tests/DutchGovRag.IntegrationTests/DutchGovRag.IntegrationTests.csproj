@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\evals\DutchGovRag.Evals\DutchGovRag.Evals.csproj" />
     <ProjectReference Include="..\..\src\DutchGovRag.Api\DutchGovRag.Api.csproj" />
   </ItemGroup>
 

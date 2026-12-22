@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- No reference to the other projects: the evals only use the HTTP API, so they also work after a change of model or search. -->
+
+  <ItemGroup>
+    <EmbeddedResource Include="questions.json" LogicalName="questions.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DutchGovRag.UnitTests" />
+  </ItemGroup>
+
+</Project>

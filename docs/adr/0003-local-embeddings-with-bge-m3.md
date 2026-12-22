@@ -19,6 +19,6 @@ Search compares the meaning of a question with the meaning of each chunk, so bot
 
 - Importing a large law takes minutes on a CPU: about 34 seconds for the 55 chunks of the Wet open overheid on 4 cores.
 - The length of the vectors is part of the table. Another model means recreating the table and importing again.
-- We chose the model on its properties. A first try with the Awb and the Wet open overheid (606 chunks) puts the right article in the first five results for most questions, but not for "Wanneer mag een Woo-verzoek geweigerd worden?": the grounds for refusal (Artikel 5.1) are not in the first 20 results. The law itself never uses the abbreviation "Woo". The evals in step 2 should measure this, and tell whether keyword search next to vector search (hybrid search) helps.
+- We chose the model on its properties. A first try with the Awb and the Wet open overheid (606 chunks) puts the right article in the first five results for most questions, but not for "Wanneer mag een Woo-verzoek geweigerd worden?": the grounds for refusal (Artikel 5.1) are not in the first 20 results. The law itself never uses the abbreviation "Woo". The evals in step 2 should measure this, and tell whether keyword search next to vector search (hybrid search) helps. See [ADR 5](0005-evals-through-the-public-api.md) for the first results.
 - The AppHost checks the model online at every start, so starting it needs an internet connection.
 - Before the first deployment we need a way to create the schema and import laws outside Development.
