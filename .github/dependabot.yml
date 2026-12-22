@@ -1,0 +1,23 @@
+# Weekly update pull requests for NuGet packages (Directory.Packages.props) and the pinned GitHub Actions.
+# Related packages are grouped, so one pull request updates them together.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      aspire:
+        patterns: ["Aspire.*"]
+      dotnet:
+        patterns: ["Microsoft.AspNetCore.*", "Microsoft.Extensions.*", "Npgsql*"]
+      testing:
+        patterns: ["TUnit*", "Microsoft.Testing.*", "Testcontainers*", "AwesomeAssertions", "NetArchTest.*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
