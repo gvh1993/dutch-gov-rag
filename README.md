@@ -1,8 +1,40 @@
 # Dutch Gov RAG
 
+[![CI](https://github.com/gvh1993/dutch-gov-rag/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gvh1993/dutch-gov-rag/actions/workflows/ci.yml)
+
 A retrieval-augmented generation (RAG) assistant that answers questions about Dutch laws, regulations and government policy. It uses public sources only, such as [wetten.overheid.nl](https://wetten.overheid.nl), and cites the source of every answer.
 
 > **Status: work in progress.** The assistant answers questions from the laws that you import. The quality of the answers is not measured yet; see the [roadmap](#roadmap).
+
+## Example
+
+*"Within how much time must the government decide on my Woo request?"* (the Woo is the Dutch open government act). This is an unedited response, on a machine without a GPU, with only the Woo imported:
+
+```json
+{
+  "found": true,
+  "answer": "Het bestuursorgaan beslist op een Woo-verzoek zo spoedig mogelijk, maar uiterlijk binnen vier weken na ontvangst van het verzoek [1]. De beslissing kan voor maximaal twee weken worden verdund als de omvang of complexiteit van de informatie dit rechtvaardigt [1]. Indien informatie verstrekt wordt, gebeurt dit tegelijk met de bekendmaking van het besluit [1].",
+  "sources": [
+    {
+      "number": 1,
+      "citation": "Wet open overheid, Artikel 4.4",
+      "link": "https://wetten.overheid.nl/jci1.3:c:BWBR0045754&hoofdstuk=4&artikel=4.4&z=2026-08-15&g=2026-08-15"
+    }
+  ]
+}
+```
+
+The time limits and the article are right. The wording is not perfect: "verdund" (diluted) should be "verdaagd" (postponed), a slip of the small local model.
+
+A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen heb ik?"* (how many days of leave do I have?), gets no guess:
+
+```json
+{
+  "found": false,
+  "answer": "Dat weet ik niet. Ik kan het antwoord niet vinden in de geïmporteerde wetten.",
+  "sources": []
+}
+```
 
 ## Architecture
 
@@ -20,13 +52,33 @@ Design decisions are recorded in [docs/adr](docs/adr).
 
 ## How it works
 
+```mermaid
+flowchart LR
+    subgraph Import
+        bwb[Open data of<br/>wetten.overheid.nl] --> chunk[Split per article] --> embed[Embed<br/>bge-m3]
+    end
+    subgraph Answer
+        question[Question] --> embedq[Embed<br/>bge-m3] --> search[Five closest<br/>chunks] --> model[Gemma 4] --> check{Valid<br/>citation?}
+        check -- yes --> answer[Answer with sources]
+        check -- no --> unknown[Dat weet ik niet]
+    end
+    embed --> db[(PostgreSQL<br/>pgvector)]
+    db --> search
+```
+
 1. The [open data repository](https://repository.officiele-overheidspublicaties.nl/bwb/) behind wetten.overheid.nl lists every version of a law. The assistant takes the version that is in force on a given date.
 2. Repealed articles and articles that are not in force yet are left out.
 3. The text is split per article, so every chunk has exactly one citation and a link to its source. See [ADR 2](docs/adr/0002-one-citation-per-chunk.md).
 4. Every chunk gets an embedding from a local model and is stored in PostgreSQL. A question is matched on meaning, not on exact words. See [ADR 3](docs/adr/0003-local-embeddings-with-bge-m3.md).
 5. For an answer, a local language model gets the five closest chunks and may only use those. A reply without a valid citation is not shown. See [ADR 4](docs/adr/0004-only-answers-with-valid-citations.md).
 
-Annexes are not included yet.
+## Limitations
+
+- **This is not legal advice.** Always read the cited article.
+- **A valid citation does not prove that the answer is right or complete.** The code checks that a cited source exists, not that it supports the claim. With the Awb (general administrative law) and the Woo imported, *"Wanneer mag een Woo-verzoek geweigerd worden?"* (when may a Woo request be refused?) gets a convincing answer that misses the grounds for refusal in article 5.1 of the Woo.
+- **The quality is not measured yet.** That is the next step on the [roadmap](#roadmap).
+- **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
+- **Annexes of laws are not included yet.**
 
 ## Getting started
 
