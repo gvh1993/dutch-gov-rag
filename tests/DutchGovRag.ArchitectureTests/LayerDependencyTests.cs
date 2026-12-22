@@ -1,6 +1,6 @@
 using System.Reflection;
-using DutchGovRag.Application;
-using DutchGovRag.Domain;
+using DutchGovRag.Application.Features.Ingestion;
+using DutchGovRag.Domain.Legislation;
 using DutchGovRag.Infrastructure;
 using NetArchTest.Rules;
 
@@ -13,8 +13,8 @@ public class LayerDependencyTests
     private const string InfrastructureNamespace = "DutchGovRag.Infrastructure";
     private const string ApiNamespace = "DutchGovRag.Api";
 
-    private static readonly Assembly Domain = typeof(DomainAssembly).Assembly;
-    private static readonly Assembly Application = typeof(ApplicationAssembly).Assembly;
+    private static readonly Assembly Domain = typeof(Law).Assembly;
+    private static readonly Assembly Application = typeof(ILawSource).Assembly;
     private static readonly Assembly Infrastructure = typeof(InfrastructureServiceCollection).Assembly;
 
     [Test]

@@ -1,3 +1,5 @@
+using DutchGovRag.Application.Features.Ingestion;
+using DutchGovRag.Infrastructure.Bwb;
 using DutchGovRag.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +26,8 @@ public static class InfrastructureServiceCollection
 
         services.AddHealthChecks()
             .AddCheck<VectorStoreHealthCheck>("vector-store", tags: [ReadyTag]);
+
+        services.AddHttpClient<ILawSource, BwbLawSource>(client => client.BaseAddress = BwbLawSource.BaseAddress);
 
         return services;
     }

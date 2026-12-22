@@ -17,5 +17,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/DutchGovRag.ArchitectureTests/DutchGovRag.ArchitectureTests.csproj" />
     <Project Path="tests/DutchGovRag.IntegrationTests/DutchGovRag.IntegrationTests.csproj" />
+    <Project Path="tests/DutchGovRag.UnitTests/DutchGovRag.UnitTests.csproj" />
   </Folder>
 </Solution>

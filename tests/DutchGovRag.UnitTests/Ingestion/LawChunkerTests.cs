@@ -1,0 +1,60 @@
+using AwesomeAssertions;
+using DutchGovRag.Application.Features.Ingestion;
+using DutchGovRag.Domain.Legislation;
+
+namespace DutchGovRag.UnitTests.Ingestion;
+
+public class LawChunkerTests
+{
+    private static readonly Uri Source = new("https://wetten.overheid.nl/BWBR0005537");
+
+    [Test]
+    public void Split_GivenShortArticle_ShouldGiveOneChunkWithItsContext()
+    {
+        var chunks = LawChunker.Split(LawWith(Article("Artikel 1", "1 First.", "2 Second.")));
+
+        chunks.Should().Equal(new LawChunk(
+            "Testwet, Artikel 1",
+            "Testwet, Artikel 1 (Scope)\nHoofdstuk 1\n\n1 First.\n2 Second.",
+            Source));
+    }
+
+    [Test]
+    public void Split_GivenTwoShortArticles_ShouldNotCombineThem()
+    {
+        var chunks = LawChunker.Split(LawWith(Article("Artikel 1", "First."), Article("Artikel 2", "Second.")));
+
+        chunks.Select(chunk => chunk.Citation).Should().Equal("Testwet, Artikel 1", "Testwet, Artikel 2");
+    }
+
+    [Test]
+    public void Split_GivenLongArticle_ShouldSplitBetweenBlocksAndRepeatContext()
+    {
+        var a = new string('a', 1200);
+        var b = new string('b', 799);
+        var c = new string('c', 10);
+
+        var chunks = LawChunker.Split(LawWith(Article("Artikel 1", a, b, c)));
+
+        // a + newline + b is exactly the maximum, so c starts the second chunk.
+        chunks.Should().HaveCount(2);
+        chunks[0].Text.Should().EndWith($"\n\n{a}\n{b}");
+        chunks[1].Text.Should().StartWith("Testwet, Artikel 1").And.EndWith($"\n\n{c}");
+    }
+
+    [Test]
+    public void Split_GivenBlockLongerThanMaximum_ShouldKeepItWhole()
+    {
+        var block = new string('a', LawChunker.MaxTextLength + 1);
+
+        var chunks = LawChunker.Split(LawWith(Article("Artikel 1", block)));
+
+        chunks.Should().ContainSingle().Which.Text.Should().EndWith(block);
+    }
+
+    private static Law LawWith(params Article[] articles) =>
+        new(new BwbId("BWBR0005537"), "Testwet", new DateOnly(2026, 1, 1), articles);
+
+    private static Article Article(string label, params string[] blocks) =>
+        new(label, "Scope", ["Hoofdstuk 1"], blocks, Source);
+}
