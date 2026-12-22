@@ -1,3 +1,4 @@
+using DutchGovRag.Application.Features.Answers;
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Features.Search;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,5 +12,6 @@ public static class ApplicationServiceCollection
         services
             .AddSingleton(TimeProvider.System)
             .AddTransient<ImportLawHandler>()
-            .AddTransient<SearchLawsHandler>();
+            .AddTransient<SearchLawsHandler>()
+            .AddTransient<AnswerQuestionHandler>();
 }

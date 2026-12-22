@@ -6,7 +6,6 @@ namespace DutchGovRag.Api.Features.Search.SearchLaws;
 /// <summary><c>GET /search?question=...&amp;limit=5</c>: finds the parts of the law that are closest to a question.</summary>
 internal static class SearchLawsEndpoint
 {
-    private const int MaxQuestionLength = 1000;
     private const int MaxLimit = 20;
 
     public static void MapSearchLaws(this IEndpointRouteBuilder routes) => routes.MapGet("/search", HandleAsync);
@@ -15,9 +14,9 @@ internal static class SearchLawsEndpoint
         SearchLawsHandler handler, CancellationToken cancellationToken, string question = "", int limit = 5)
     {
         var errors = new Dictionary<string, string[]>();
-        if (string.IsNullOrWhiteSpace(question) || question.Length > MaxQuestionLength)
+        if (!QuestionRules.IsValid(question))
         {
-            errors["question"] = [$"Ask a question of at most {MaxQuestionLength} characters."];
+            errors["question"] = [QuestionRules.Message];
         }
 
         if (limit is < 1 or > MaxLimit)

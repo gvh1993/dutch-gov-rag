@@ -32,6 +32,7 @@ public class LiveLawSourceTests
                 .AddInMemoryCollection([
                     new("ConnectionStrings:ragdb", "Host=unused"),
                     new("ConnectionStrings:embeddings", "Endpoint=http://unused;Model=unused"),
+                    new("ConnectionStrings:chat", "Endpoint=http://unused;Model=unused"),
                 ])
                 .Build())
             .BuildServiceProvider();

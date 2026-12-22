@@ -1,3 +1,4 @@
+using DutchGovRag.Api.Features.Answers.AnswerQuestion;
 using DutchGovRag.Api.Features.Laws.ImportLaw;
 using DutchGovRag.Api.Features.Search.SearchLaws;
 using DutchGovRag.Api.Health;
@@ -19,6 +20,7 @@ app.UseStatusCodePages();
 
 app.MapHealthEndpoints();
 app.MapSearchLaws();
+app.MapAnswerQuestion();
 
 if (app.Environment.IsDevelopment())
 {

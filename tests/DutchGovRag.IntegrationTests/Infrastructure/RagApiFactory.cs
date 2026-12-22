@@ -11,7 +11,7 @@ namespace DutchGovRag.IntegrationTests.Infrastructure;
 
 /// <summary>
 /// Starts one PostgreSQL container with pgvector and one API host for the whole test session.
-/// The external services, the open data repository and the embedding model, are replaced by predictable fakes.
+/// The external services, the open data repository and the language models, are replaced by predictable fakes.
 /// </summary>
 public sealed class RagApiFactory : WebApplicationFactory<Program>, IAsyncInitializer
 {
@@ -35,10 +35,12 @@ public sealed class RagApiFactory : WebApplicationFactory<Program>, IAsyncInitia
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:ragdb", _database.GetConnectionString());
         builder.UseSetting("ConnectionStrings:embeddings", "Endpoint=http://127.0.0.1:1;Model=unused");
+        builder.UseSetting("ConnectionStrings:chat", "Endpoint=http://127.0.0.1:1;Model=unused");
 
         builder.ConfigureTestServices(services => services
             .AddSingleton<ILawSource>(Laws)
-            .AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new WordEmbeddingGenerator()));
+            .AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new WordEmbeddingGenerator())
+            .AddSingleton<IChatClient>(new FakeChatClient()));
     }
 
     public override async ValueTask DisposeAsync()

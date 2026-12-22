@@ -11,17 +11,21 @@ var postgres = builder.AddPostgres("postgres")
 
 var database = postgres.AddDatabase("ragdb");
 
-// Downloads the model (about 1.2 GB) on the first start.
-var embeddings = builder.AddOllama("ollama")
+// Downloads the models (see the README for their size) on the first start.
+var ollama = builder.AddOllama("ollama")
     .WithDataVolume("dutch-gov-rag-ollama")
-    .WithLifetime(ContainerLifetime.Persistent)
-    .AddModel("embeddings", "bge-m3");
+    .WithLifetime(ContainerLifetime.Persistent);
+
+var embeddings = ollama.AddModel("embeddings", "bge-m3");
+var chat = ollama.AddModel("chat", "gemma4:e2b");
 
 builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
     .WithReference(embeddings)
     .WaitFor(embeddings)
+    .WithReference(chat)
+    .WaitFor(chat)
     .WithHttpHealthCheck("/health/ready");
 
 builder.Build().Run();
