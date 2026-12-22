@@ -7,6 +7,9 @@
     <File Path="README.md" />
     <File Path=".github/workflows/ci.yml" />
   </Folder>
+  <Folder Name="/evals/">
+    <Project Path="evals/DutchGovRag.Evals/DutchGovRag.Evals.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/DutchGovRag.Api/DutchGovRag.Api.csproj" />
     <Project Path="src/DutchGovRag.AppHost/DutchGovRag.AppHost.csproj" />

@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\evals\DutchGovRag.Evals\DutchGovRag.Evals.csproj" />
     <ProjectReference Include="..\..\src\DutchGovRag.Infrastructure\DutchGovRag.Infrastructure.csproj" />
   </ItemGroup>
 

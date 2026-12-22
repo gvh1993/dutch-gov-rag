@@ -1,8 +1,7 @@
 using AwesomeAssertions;
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Domain.Legislation;
-using DutchGovRag.Infrastructure;
-using Microsoft.Extensions.Configuration;
+using DutchGovRag.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DutchGovRag.IntegrationTests;
@@ -27,15 +26,7 @@ public class LiveLawSourceTests
         "https://wetten.overheid.nl/BWBR0001840/2023-02-22")]
     public async Task GetInForce_ShouldReadArticleWithTextAndLink(string id, string label, string phrase, string source)
     {
-        await using var services = new ServiceCollection()
-            .AddInfrastructure(new ConfigurationBuilder()
-                .AddInMemoryCollection([
-                    new("ConnectionStrings:ragdb", "Host=unused"),
-                    new("ConnectionStrings:embeddings", "Endpoint=http://unused;Model=unused"),
-                    new("ConnectionStrings:chat", "Endpoint=http://unused;Model=unused"),
-                ])
-                .Build())
-            .BuildServiceProvider();
+        await using var services = LiveServices.Create();
 
         var law = await services.GetRequiredService<ILawSource>()
             .GetInForceAsync(new BwbId(id), Date, CancellationToken.None);

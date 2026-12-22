@@ -1,0 +1,125 @@
+{
+  "laws": [ "BWBR0045754", "BWBR0005537" ],
+  "questions": [
+    {
+      "id": "woo-decision-term",
+      "question": "Binnen hoeveel tijd moet de overheid op mijn Woo-verzoek beslissen?",
+      "expectedAnswer": "Zo spoedig mogelijk, maar uiterlijk binnen vier weken na de dag waarop het verzoek is ontvangen. De overheid kan dat met hoogstens twee weken verlengen als de informatie omvangrijk of ingewikkeld is.",
+      "articles": [ "Wet open overheid, Artikel 4.4" ]
+    },
+    {
+      "id": "woo-refusal",
+      "question": "Wanneer mag een Woo-verzoek geweigerd worden?",
+      "expectedAnswer": "Informatie wordt niet openbaar gemaakt als een uitzonderingsgrond van de Woo geldt. Sommige gronden gelden altijd, zoals de veiligheid van de Staat, vertrouwelijk meegedeelde bedrijfsgegevens en bijzondere persoonsgegevens. Bij andere gronden, zoals de persoonlijke levenssfeer, opsporing of het goed functioneren van de overheid, moet dat belang zwaarder wegen dan openbaarheid.",
+      "articles": [ "Wet open overheid, Artikel 5.1" ]
+    },
+    {
+      "id": "woo-verbal-request",
+      "question": "Mag ik een Woo-verzoek ook telefonisch of aan de balie doen, of moet het op papier?",
+      "expectedAnswer": "Een verzoek mag mondeling of schriftelijk, en ook elektronisch op de manier die het bestuursorgaan aangeeft. Op papier is dus niet verplicht.",
+      "articles": [ "Wet open overheid, Artikel 4.1" ]
+    },
+    {
+      "id": "woo-costs",
+      "question": "Wat kost het om informatie op te vragen met een beroep op de Woo?",
+      "expectedAnswer": "Het openbaar maken van informatie is gratis. Alleen voor kopieën mag een redelijke vergoeding worden gevraagd, niet hoger dan de kostprijs.",
+      "articles": [ "Wet open overheid, Artikel 8.6" ]
+    },
+    {
+      "id": "woo-old-information",
+      "question": "Kan de overheid informatie van tien jaar geleden nog weigeren?",
+      "expectedAnswer": "Ja, maar bij informatie die ouder is dan vijf jaar moet het bestuursorgaan motiveren waarom de belangen om te weigeren ondanks het tijdsverloop zwaarder wegen dan het belang van openbaarheid.",
+      "articles": [ "Wet open overheid, Artikel 5.3" ]
+    },
+    {
+      "id": "woo-officials-opinions",
+      "question": "Krijg ik met een Woo-verzoek ook de persoonlijke meningen van ambtenaren te zien?",
+      "expectedAnswer": "In principe niet: over persoonlijke beleidsopvattingen in documenten voor intern beraad wordt geen informatie verstrekt. Het bestuursorgaan kan ze wel geven in een vorm die niet tot personen herleidbaar is, of met naam als de betrokkene daarmee instemt.",
+      "articles": [ "Wet open overheid, Artikel 5.2" ]
+    },
+    {
+      "id": "objection-term",
+      "question": "Hoe lang heb ik om bezwaar te maken, en vanaf wanneer telt die termijn?",
+      "expectedAnswer": "Zes weken. De termijn begint op de dag na die waarop het besluit op de voorgeschreven wijze is bekendgemaakt.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 6:7", "Algemene wet bestuursrecht, Artikel 6:8" ]
+    },
+    {
+      "id": "objection-too-late",
+      "question": "Ik ben te laat met mijn bezwaar omdat ik in het ziekenhuis lag. Is mijn bezwaar nu kansloos?",
+      "expectedAnswer": "Niet per se. Een te laat bezwaar wordt toch in behandeling genomen als redelijkerwijs niet kan worden geoordeeld dat de indiener in verzuim is geweest.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 6:11" ]
+    },
+    {
+      "id": "objection-contents",
+      "question": "Wat moet er in een bezwaarschrift staan?",
+      "expectedAnswer": "Ten minste de naam en het adres van de indiener, de datum, een omschrijving van het besluit waartegen het bezwaar is gericht, en de gronden van het bezwaar. Het moet ook ondertekend zijn.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 6:5" ]
+    },
+    {
+      "id": "objection-decision-term",
+      "question": "Hoe lang mag de gemeente doen over een beslissing op mijn bezwaar?",
+      "expectedAnswer": "Zes weken, of twaalf weken als er een adviescommissie is ingesteld, gerekend vanaf de dag na het einde van de bezwaartermijn. De gemeente kan dat met hoogstens zes weken verdagen.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 7:10" ]
+    },
+    {
+      "id": "objection-suspends",
+      "question": "Moet ik me al aan een besluit houden terwijl mijn bezwaar nog loopt?",
+      "expectedAnswer": "Ja. Bezwaar schorst de werking van het besluit niet, tenzij een wettelijk voorschrift anders bepaalt.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 6:16" ]
+    },
+    {
+      "id": "objection-hearing",
+      "question": "Mag ik mijn bezwaar mondeling toelichten?",
+      "expectedAnswer": "Ja. Voordat het bestuursorgaan op het bezwaar beslist, moet het belanghebbenden de gelegenheid geven om te worden gehoord.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 7:2" ]
+    },
+    {
+      "id": "objection-legal-costs",
+      "question": "Krijg ik de kosten van mijn advocaat vergoed als ik bezwaar maak?",
+      "expectedAnswer": "Alleen als u erom vraagt voordat op het bezwaar is beslist, en alleen als het besluit wordt herroepen omdat het onrechtmatig was door toedoen van het bestuursorgaan.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 7:15" ]
+    },
+    {
+      "id": "late-decision-penalty",
+      "question": "De gemeente beslist te laat op mijn aanvraag. Voor hoeveel dagen kan ik hoogstens een dwangsom krijgen?",
+      "expectedAnswer": "Voor hoogstens 42 dagen.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 4:17" ]
+    },
+    {
+      "id": "application-term",
+      "question": "Hoe snel moet de overheid op mijn aanvraag beslissen als de wet geen termijn noemt?",
+      "expectedAnswer": "Binnen een redelijke termijn. Die is in ieder geval verstreken als er acht weken na ontvangst van de aanvraag nog geen beslissing is en ook geen bericht dat het langer duurt.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 4:13" ]
+    },
+    {
+      "id": "court-fee-unpaid",
+      "question": "Wat gebeurt er als ik het griffierecht voor mijn beroep niet op tijd betaal?",
+      "expectedAnswer": "Dan is het beroep niet-ontvankelijk, tenzij redelijkerwijs niet kan worden geoordeeld dat de indiener in verzuim is geweest, of als aannemelijk is dat de indiener het niet kon betalen.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 8:41" ]
+    },
+    {
+      "id": "complaint-term",
+      "question": "Binnen hoeveel tijd moet de gemeente mijn klacht over een ambtenaar afhandelen?",
+      "expectedAnswer": "Binnen zes weken na ontvangst van de klacht, of binnen tien weken als een klachtadviescommissie meedoet. De gemeente kan dat met hoogstens vier weken verdagen.",
+      "articles": [ "Algemene wet bestuursrecht, Artikel 9:11" ]
+    },
+    {
+      "id": "unknown-holidays",
+      "question": "Hoeveel vakantiedagen heb ik?",
+      "expectedAnswer": null,
+      "articles": []
+    },
+    {
+      "id": "unknown-red-light",
+      "question": "Hoe hoog is de boete voor rijden door rood licht?",
+      "expectedAnswer": null,
+      "articles": []
+    },
+    {
+      "id": "unknown-online-purchase",
+      "question": "Binnen hoeveel dagen kan ik een online aankoop terugsturen?",
+      "expectedAnswer": null,
+      "articles": []
+    }
+  ]
+}
