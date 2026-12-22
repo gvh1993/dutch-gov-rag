@@ -1,5 +1,5 @@
-# Tests against the real government sites: is the open data still in the format we expect, and do our links work?
-# Separate from CI and not a required check, because an outage of those sites should not block a merge.
+# Tests against the real open data repository: is the data still in the format we expect?
+# Separate from CI and not a required check, because an outage of the repository should not block a merge.
 name: Live sources
 
 on:

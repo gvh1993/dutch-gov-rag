@@ -49,7 +49,7 @@ dotnet test --solution DutchGovRag.slnx
 
 The integration tests start their own PostgreSQL containers, so Docker must be running. CI runs the build and tests on every pull request.
 
-Tests in the category `Live` use the real government sites, to check that the open data still has the expected format and that the cited links show the right article. They run weekly and when the code that reads laws changes. To leave them out locally:
+Tests in the category `Live` use the real open data repository, to check that the data still has the expected format. They run weekly and when the code that reads laws changes. To leave them out locally:
 
 ```bash
 dotnet test --solution DutchGovRag.slnx --treenode-filter "/*/*/*/*[Category!=Live]"

@@ -34,7 +34,7 @@ jobs:
         run: dotnet build DutchGovRag.slnx --configuration Release --no-restore
 
       # The integration tests start a PostgreSQL container (Docker is available on ubuntu-latest).
-      # Tests against the real government sites have their own workflow (live-sources.yml).
+      # Tests against the real open data have their own workflow (live-sources.yml).
       - name: Test
         run: >
           dotnet test --solution DutchGovRag.slnx --configuration Release --no-build
