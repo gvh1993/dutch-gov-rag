@@ -54,6 +54,16 @@ Write one in `docs/adr` when a choice is hard to reverse, or when a reader would
 
 Use the next number and the same sections as the others: Context, Decision, Consequences. Name the downsides too. When a decision changes, update the old ADR or link it to the new one.
 
+## Before a pull request is ready
+
+Do this without being asked, before you ask the owner to look at it. Repeat the steps that apply after a later change.
+
+1. **Read the README again from top to bottom** next to the diff, not only the part you changed: the diagram, the endpoints, the limitations and the roadmap. Do the same for the glossary and the ADRs that the change touches.
+2. **Look for missing tests.** Is every new rule tested, also when it should refuse something? Do the commands and files that the README mentions still work? Break the important rules on purpose and check that a test fails.
+3. **Look at the design again.** Does every piece of data, such as a column, belong where it is now?
+4. **Review the whole diff** with `/code-review`. Fix what is real, and check a database or volume from before the change too.
+5. **Say in the pull request** what the review found, what you fixed, and what you left and why.
+
 ## Pull requests
 
 - One small step per pull request, on its own branch. `main` is protected, and the owner reviews and merges.
