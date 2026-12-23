@@ -20,7 +20,8 @@ public class AnswerQuestionTests(RagApiFactory factory)
         (await response.Content.ReadFromJsonAsync<AnswerResponse>()).Should().BeEquivalentTo(new AnswerResponse(
             Found: true,
             "Een luchtballon is rood. [1]",
-            [new Source(1, "Ballonwet, Artikel 1", "https://wetten.overheid.nl/BWBR0000003#1")]));
+            [new Source(1, "Ballonwet, Artikel 1", "https://wetten.overheid.nl/BWBR0000003#1")],
+            FakeChatClient.Model));
     }
 
     [Test]
@@ -36,6 +37,7 @@ public class AnswerQuestionTests(RagApiFactory factory)
         answer!.Found.Should().BeFalse();
         answer.Answer.Should().StartWith("Dat weet ik niet.");
         answer.Sources.Should().BeEmpty();
+        answer.Model.Should().BeNull();
     }
 
     [Test]
@@ -50,7 +52,7 @@ public class AnswerQuestionTests(RagApiFactory factory)
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    private sealed record AnswerResponse(bool Found, string Answer, IReadOnlyList<Source> Sources);
+    private sealed record AnswerResponse(bool Found, string Answer, IReadOnlyList<Source> Sources, string? Model);
 
     private sealed record Source(int Number, string Citation, string Link);
 }

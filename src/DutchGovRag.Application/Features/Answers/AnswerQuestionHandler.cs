@@ -24,6 +24,6 @@ public sealed class AnswerQuestionHandler(SearchLawsHandler search, IChatClient 
         var response = await chatClient.GetResponseAsync(
             AnswerPrompt.Create(question, sources), new ChatOptions { Temperature = 0 }, cancellationToken);
 
-        return AnswerParser.Parse(response.Text, sources);
+        return AnswerParser.Parse(response.Text, sources) is { } answer ? answer with { Model = response.ModelId } : null;
     }
 }

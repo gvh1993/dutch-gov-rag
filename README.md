@@ -37,7 +37,8 @@ This is a showcase of building AI applications responsibly, for two things that 
       "citation": "Wet open overheid, Artikel 4.4",
       "link": "https://wetten.overheid.nl/jci1.3:c:BWBR0045754&hoofdstuk=4&artikel=4.4&z=2026-08-15&g=2026-08-15"
     }
-  ]
+  ],
+  "model": "gemma4:e2b"
 }
 ```
 
@@ -49,7 +50,8 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 {
   "found": false,
   "answer": "Dat weet ik niet. Ik kan het antwoord niet vinden in de geïmporteerde wetten.",
-  "sources": []
+  "sources": [],
+  "model": null
 }
 ```
 
@@ -108,6 +110,18 @@ dotnet run --project src/DutchGovRag.AppHost
 
 This starts PostgreSQL with pgvector, Ollama and the API. The first start downloads the language models (about 5.8 GB). The console shows the address of the Aspire dashboard, which links to all of them.
 
+### With a GPU, or another model
+
+By default everything runs on the CPU with a small model, so it works on any machine. With an NVIDIA GPU (or `AMD`), a larger model can write the answers:
+
+```bash
+dotnet run --project src/DutchGovRag.AppHost -- --Gpu Nvidia --ChatModel gemma4:31b
+```
+
+Any chat model in the [Ollama library](https://ollama.com/library) works. `gemma4:31b` is a download of 20 GB and is meant for 32 GB of GPU memory. Docker must be able to reach the GPU: on Windows with the WSL 2 backend and a recent driver ([Docker documentation](https://docs.docker.com/desktop/features/gpu/)), on Linux with the NVIDIA Container Toolkit.
+
+### Try it
+
 Import a law by its BWB id, the number in its address on wetten.overheid.nl, and ask a question. The address of the API is in the dashboard; this example uses `http://localhost:5080`:
 
 ```bash
@@ -155,18 +169,23 @@ Three questions have no answer in these laws, so there "I do not know" is correc
 
 The judge is a local language model that checks, point by point, whether an answer contains what it should; code turns that into a grade. A judge makes mistakes too, so its reliability is measured as well. See [ADR 5](docs/adr/0005-evals-through-the-public-api.md) and [ADR 6](docs/adr/0006-a-judge-that-checks-points.md).
 
-To run the evals, start the assistant with an empty database, so no other laws influence the result. The Aspire dashboard shows the address of Ollama; download the judge (6.6 GB) once:
+To run the evals, start the assistant with an empty database, so no other laws influence the result. The judge (6.6 GB) is downloaded the first time.
 
 ```bash
-OLLAMA=http://localhost:11434 # Use the address from the dashboard.
-curl $OLLAMA/api/pull --json '{"model":"qwen3.5:9b"}'
-
 dotnet run --project evals/DutchGovRag.Evals -- retrieval
-dotnet run --project evals/DutchGovRag.Evals -- answers --ollama $OLLAMA
-dotnet run --project evals/DutchGovRag.Evals -- judge --ollama $OLLAMA
+dotnet run --project evals/DutchGovRag.Evals -- answers
+dotnet run --project evals/DutchGovRag.Evals -- judge
 ```
 
-Each command updates its report in `docs/evals`. On four CPU cores they take about 4, 16 and 6 minutes. The first two import the laws again. The API is expected on `http://localhost:5080`; use `--api` for another address.
+Each command updates its report in `docs/evals`. On four CPU cores they take about 4, 16 and 6 minutes. The first two import the laws again. The API is expected on `http://localhost:5080` and Ollama on `http://localhost:11435`; use `--api` and `--ollama` for other addresses.
+
+To compare another answer model, start the assistant with it and give the report its own name:
+
+```bash
+dotnet run --project evals/DutchGovRag.Evals -- answers --report answers-gemma4-31b.md
+```
+
+The report names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
 
 ## Roadmap
 

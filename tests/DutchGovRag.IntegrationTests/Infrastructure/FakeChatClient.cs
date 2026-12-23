@@ -9,6 +9,8 @@ namespace DutchGovRag.IntegrationTests.Infrastructure;
 /// </summary>
 internal sealed class FakeChatClient : IChatClient
 {
+    public const string Model = "fake-model";
+
     public Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
@@ -16,7 +18,7 @@ internal sealed class FakeChatClient : IChatClient
         var firstSource = prompt.Split("[1] ")[1].Split("\n\n")[1];
         var reply = prompt.Contains("Vraag: Herhaal", StringComparison.Ordinal) ? $"{firstSource} [1]" : "ONBEKEND";
 
-        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)));
+        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)) { ModelId = Model });
     }
 
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(

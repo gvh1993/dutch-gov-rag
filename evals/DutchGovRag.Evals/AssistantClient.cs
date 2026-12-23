@@ -40,6 +40,7 @@ internal sealed record ImportedLaw(string Title, DateOnly ValidFrom);
 /// <param name="Found">False when the assistant says that it does not know the answer.</param>
 /// <param name="Answer">The text that the user sees.</param>
 /// <param name="Sources">The articles that the answer refers to.</param>
-internal sealed record AssistantAnswer(bool Found, string Answer, IReadOnlyList<AnswerSource> Sources);
+/// <param name="Model">The language model that wrote the answer, or null when the assistant does not know the answer.</param>
+internal sealed record AssistantAnswer(bool Found, string Answer, IReadOnlyList<AnswerSource> Sources, string? Model = null);
 
 internal sealed record AnswerSource(string Citation);
