@@ -39,7 +39,8 @@ internal static class Report
         return report.ToString();
     }
 
-    public static string ForAnswers(DateOnly date, string judge, IReadOnlyList<ImportedLaw> laws, IReadOnlyList<AnswerScore> scores)
+    public static string ForAnswers(
+        DateOnly date, AnswerRun run, string judge, IReadOnlyList<ImportedLaw> laws, IReadOnlyList<AnswerScore> scores)
     {
         var answerable = scores.Where(score => score.Question.IsAnswerable).ToList();
 
@@ -51,6 +52,7 @@ internal static class Report
 
             - **Date:** {date:yyyy-MM-dd}
             - **Laws:** {string.Join(", ", laws.Select(law => $"{law.Title} (version of {law.ValidFrom:yyyy-MM-dd})"))}
+            - **Answer model:** {run.Model}
             - **Judge:** {judge}; see [how reliable it is](judge.md)
 
             | Metric | Score |
@@ -59,6 +61,7 @@ internal static class Report
             | Partly correct | {Count(scores, Grade.Partial)} of {scores.Count} |
             | Wrong or not answered | {Count(scores, Grade.Wrong)} of {scores.Count} |
             | Answers that cite every needed article | {answerable.Count(score => score.CitesNeededArticles)} of {answerable.Count} |
+            | Median time per answer, search included | {run.MedianTime.TotalSeconds:0.0} s |
 
 
             """);

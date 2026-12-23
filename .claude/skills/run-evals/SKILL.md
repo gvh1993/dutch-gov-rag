@@ -22,7 +22,7 @@ Start with `retrieval` when search changed. If that score drops, stop and report
 1. Start the assistant with the changed code, as described in the README. Restart it if it was already running with older code.
 2. Check that it is ready: `curl http://localhost:5080/health/ready`.
 3. The database may only contain the laws in `questions.json`; other laws influence the result. If there are others, ask the user before removing anything: the database is in a Docker volume that they may use.
-4. For `answers` and `judge`, the judge model must be in Ollama; see the README.
+4. For `answers` and `judge`, the judge model (6.6 GB) is downloaded when it is missing.
 
 ## 3. Run
 
@@ -31,6 +31,16 @@ dotnet run --project evals/DutchGovRag.Evals -- <retrieval|answers|judge>
 ```
 
 Run it in the background, because it takes minutes. It overwrites its report in `docs/evals`.
+
+### Compare answer models
+
+The user gives the models, for example `gemma4:31b` and `qwen3.8:27b`. Do this for each of them, one at a time:
+
+1. Start the assistant with `--ChatModel <model>`, and `--Gpu Nvidia` when the machine has an NVIDIA GPU. The first start downloads the model; tell the user its size before you start.
+2. Run `answers` with its own report, such as `--report answers-gemma4-31b.md`, so the report of the default model stays as it is.
+3. While it answers, check that the GPU does the work: `nvidia-smi` shows about the size of the model as used memory, and the logs of the Ollama container say that all layers are offloaded to the GPU. If not, the model did not fit or Docker could not reach the GPU, and the time per answer says nothing. Do not rely on `ollama ps`: it reported part of a model on the GPU on a machine without one.
+
+Compare quality first, then the time per answer. The judge comes from the same maker as the Qwen models and can prefer their style, so read the answers when a Qwen model wins by a small difference.
 
 ## 4. Compare with main
 

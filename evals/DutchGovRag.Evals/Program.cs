@@ -5,16 +5,18 @@
 //   dotnet run --project evals/DutchGovRag.Evals -- judge       does the judge agree with checks by hand?
 //
 // Options, with their defaults:
-//   --api http://localhost:5080   --ollama http://localhost:11434   --judge-model qwen3.5:9b   --output docs/evals
+//   --api http://localhost:5080   --ollama http://localhost:11435   --judge-model qwen3.5:9b
+//   --output docs/evals           --report <command>.md, such as answers.md
+using System.Diagnostics;
 using DutchGovRag.Evals;
 using Microsoft.Extensions.Configuration;
 
 var command = args.FirstOrDefault();
 var options = new ConfigurationBuilder().AddCommandLine([.. args.Skip(1)]).Build();
 var assistantAddress = new Uri(options["api"] ?? "http://localhost:5080");
-var ollamaAddress = new Uri(options["ollama"] ?? "http://localhost:11434");
 var judgeModel = options["judge-model"] ?? "qwen3.5:9b";
 var directory = options["output"] ?? "docs/evals";
+var fileName = options["report"] ?? $"{command}.md";
 
 using var cancellation = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>
@@ -24,6 +26,7 @@ Console.CancelKeyPress += (_, e) =>
 };
 
 // Without a GPU, importing a large law takes minutes.
+using var ollama = new OllamaServer(new Uri(options["ollama"] ?? "http://localhost:11435"));
 using var httpClient = new HttpClient { BaseAddress = assistantAddress, Timeout = TimeSpan.FromMinutes(30) };
 var assistant = new AssistantClient(httpClient);
 var evalSet = EvalSet.Load();
@@ -59,7 +62,7 @@ async Task MeasureRetrievalAsync()
         Console.WriteLine($"{(scores[^1].IsComplete ? "Found" : "Missed"),-8} {question.Id}");
     }
 
-    await WriteAsync("retrieval.md", Report.ForRetrieval(today, laws, scores));
+    await WriteAsync(Report.ForRetrieval(today, laws, scores));
 }
 
 async Task MeasureAnswersAsync()
@@ -68,13 +71,20 @@ async Task MeasureAnswersAsync()
 
     // All answers first, then all verdicts: a computer without much memory can only hold one of the two models.
     var answers = new List<(EvalQuestion Question, AssistantAnswer Answer)>();
+    var times = new List<TimeSpan>();
     foreach (var question in evalSet.Questions)
     {
         Console.WriteLine($"Asking   {question.Id}");
+        var start = Stopwatch.GetTimestamp();
         answers.Add((question, await assistant.AskAsync(question.Question, cancellation.Token)));
+        times.Add(Stopwatch.GetElapsedTime(start));
     }
 
-    using var chatClient = OllamaJudge.CreateClient(ollamaAddress, judgeModel);
+    var run = new AnswerRun(
+        answers.Select(answer => answer.Answer.Model).FirstOrDefault(model => model is not null) ?? "unknown",
+        AnswerRun.Median(times));
+
+    using var chatClient = await ollama.CreateJudgeAsync(judgeModel, cancellation.Token);
     var judge = new AnswerJudge(chatClient);
     var scores = new List<AnswerScore>();
     foreach (var (question, answer) in answers)
@@ -86,12 +96,12 @@ async Task MeasureAnswersAsync()
         Console.WriteLine($"{scores[^1].Grade,-8} {question.Id}");
     }
 
-    await WriteAsync("answers.md", Report.ForAnswers(today, judgeModel, laws, scores));
+    await WriteAsync(Report.ForAnswers(today, run, judgeModel, laws, scores));
 }
 
 async Task MeasureJudgeAsync()
 {
-    using var chatClient = OllamaJudge.CreateClient(ollamaAddress, judgeModel);
+    using var chatClient = await ollama.CreateJudgeAsync(judgeModel, cancellation.Token);
     var judge = new AnswerJudge(chatClient);
     var scores = new List<CalibrationScore>();
     foreach (var example in JudgeCalibration.Load())
@@ -102,7 +112,7 @@ async Task MeasureJudgeAsync()
         Console.WriteLine($"{scores[^1].Verdict.Grade,-8} {question.Id} (by hand: {scores[^1].ExpectedGrade})");
     }
 
-    await WriteAsync("judge.md", Report.ForJudge(today, judgeModel, scores));
+    await WriteAsync(Report.ForJudge(today, judgeModel, scores));
 }
 
 // Always import: the report must name the version of the law that was used.
@@ -118,7 +128,7 @@ async Task<IReadOnlyList<ImportedLaw>> ImportLawsAsync()
     return laws;
 }
 
-async Task WriteAsync(string fileName, string report)
+async Task WriteAsync(string report)
 {
     Directory.CreateDirectory(directory);
     var file = Path.Combine(directory, fileName);
