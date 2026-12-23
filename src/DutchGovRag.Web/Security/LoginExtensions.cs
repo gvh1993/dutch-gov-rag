@@ -42,6 +42,7 @@ internal static class LoginExtensions
                 // Keep the names of the claims as they are in the token.
                 options.MapInboundClaims = false;
                 options.TokenValidationParameters.NameClaimType = "name";
+                options.Events.OnRedirectToIdentityProvider = ExplainWhenFormCannotContinue;
             });
 
         // Renews the access token, which is only valid for some minutes.
@@ -55,6 +56,21 @@ internal static class LoginExtensions
         string Required(string name) => settings[name] is { Length: > 0 } value
             ? value
             : throw new InvalidOperationException($"Setting 'Login:{name}' is missing.");
+    }
+
+    /// <summary>
+    /// A form that is sent after the session has ended cannot continue after a login: the browser comes back with a GET.
+    /// The question form is also sent by a script, and that cannot follow a redirect to the login server.
+    /// </summary>
+    private static Task ExplainWhenFormCannotContinue(RedirectContext context)
+    {
+        if (!HttpMethods.IsGet(context.Request.Method))
+        {
+            context.Response.Redirect("/session-expired");
+            context.HandleResponse();
+        }
+
+        return Task.CompletedTask;
     }
 
     /// <summary>

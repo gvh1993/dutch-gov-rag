@@ -28,6 +28,8 @@ An answer can take almost a minute on a machine without a GPU, so the page must 
 
 - There is one more application to run and to deploy.
 - The user looks at the same message until the whole answer is ready.
+- A question that is sent after the session has ended is lost: the user gets a page with a link to log in again.
+- The automated tests do not run JavaScript. What the browser does with a redirect was checked by hand in Chromium.
 - Every question stands on its own. A real conversation needs a place to store it and a way to rewrite follow-up questions, and a choice about how long to keep them.
 - The tokens make the cookie large: it is split into three parts. With many groups per user it can become too large, and then the tokens must be stored on the server.
 - The keys that encrypt the cookie are kept on the machine. With more than one instance, or in a container, step 4 of the roadmap must store them somewhere shared.

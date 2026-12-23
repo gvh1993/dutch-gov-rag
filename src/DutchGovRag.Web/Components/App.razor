@@ -10,7 +10,8 @@
     <HeadOutlet />
 </head>
 
-<body>
+@* Links load a whole page: a script cannot follow a link that ends at the login server. Only the question form is enhanced. *@
+<body data-enhance-nav="false">
     <Routes />
     @* Shows the first part of a page while the server still waits for the answer. *@
     <script src="@Assets["_framework/blazor.web.js"]"></script>

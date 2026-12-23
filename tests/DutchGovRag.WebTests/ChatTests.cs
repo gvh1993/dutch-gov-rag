@@ -43,6 +43,7 @@ public class ChatTests(WebFactory factory)
 
         page.Address.Should().Be(new Uri("http://localhost:5090/"));
         page.Html.Should().Contain("Jeroen Jurist").And.Contain("Je praat met een AI.");
+        page.Html.Should().Contain("<body data-enhance-nav=\"false\">", "a script cannot follow a link to the login server");
         page.ContentSecurityPolicy.Should().Contain("default-src 'self'").And.NotContain("unsafe");
     }
 
@@ -93,6 +94,22 @@ public class ChatTests(WebFactory factory)
 
         answered.Html.Should().Contain("Je sessie is verlopen");
         factory.Api.Tokens.Keys.Should().NotContain(body => body.Contains("Een vraag na uitloggen"));
+    }
+
+    [Test]
+    [Arguments("Input.Question")]
+    [Arguments("Uitloggen")]
+    public async Task Form_GivenNoLoginAnymore_ShouldExplainIt(string form)
+    {
+        var (browser, page) = await factory.LogInAsync("jurist");
+        using var _ = browser;
+        using var withoutCookies = factory.OpenBrowser();
+
+        var after = await withoutCookies.SubmitAsync(page, form, []);
+
+        after.Status.Should().Be(HttpStatusCode.OK);
+        after.Address.AbsolutePath.Should().Be("/session-expired");
+        after.Html.Should().Contain("Je sessie is verlopen").And.Contain("href=\"/login\"");
     }
 
     [Test]
