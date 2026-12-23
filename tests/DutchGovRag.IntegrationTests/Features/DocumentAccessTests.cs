@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
 using AwesomeAssertions;
 using DutchGovRag.IntegrationTests.Infrastructure;
 
@@ -100,6 +102,23 @@ public class DocumentAccessTests(RagApiFactory factory)
         using var response = await client.PutAsJsonAsync("/documents/rol", new { });
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>The README tells the reader to import these.</summary>
+    [Test]
+    [Arguments("werkinstructie-bezwaar", "/legal", "/human-resources")]
+    [Arguments("regeling-functioneringsgesprekken", "/human-resources", "/legal")]
+    public async Task Import_GivenSampleDocument_ShouldOnlyBeFoundByItsDepartment(string id, string department, string otherDepartment)
+    {
+        var json = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "samples", $"{id}.json"));
+        var title = JsonDocument.Parse(json).RootElement.GetProperty("title").GetString()!;
+        using var client = factory.CreateClient();
+
+        using var response = await client.PutAsync($"/documents/{id}", new StringContent(json, Encoding.UTF8, "application/json"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await FindAsync(title, department)).Should().Contain(citation => citation.StartsWith(title));
+        (await FindAsync(title, otherDepartment)).Should().NotContain(citation => citation.StartsWith(title));
     }
 
     private HttpClient ClientOf(params string[] groups)

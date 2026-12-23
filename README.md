@@ -76,10 +76,11 @@ New to terms such as embedding, chunk or groundedness? See the [glossary](docs/g
 ```mermaid
 flowchart LR
     subgraph Import
-        bwb[Open data of<br/>wetten.overheid.nl] --> chunk[Split per article] --> embed[Embed<br/>bge-m3]
+        bwb[Open data of<br/>wetten.overheid.nl] --> chunk[Split per article<br/>or section]
+        internal[Internal documents<br/>with their readers] --> chunk --> embed[Embed<br/>bge-m3]
     end
     subgraph Answer
-        question[Question] --> embedq[Embed<br/>bge-m3] --> search[Five closest<br/>chunks] --> model[Gemma 4] --> check{Valid<br/>citation?}
+        question[Question] --> embedq[Embed<br/>bge-m3] --> search[Five closest chunks<br/>that the user may read] --> model[Gemma 4] --> check{Valid<br/>citation?}
         check -- yes --> answer[Answer with sources]
         check -- no --> unknown[Dat weet ik niet]
     end
@@ -91,7 +92,8 @@ flowchart LR
 2. Repealed articles and articles that are not in force yet are left out.
 3. The text is split per article, so every chunk has exactly one citation and a link to its source. See [ADR 2](docs/adr/0002-one-citation-per-chunk.md).
 4. Every chunk gets an embedding from a local model and is stored in PostgreSQL. A question is matched on meaning, not on exact words. See [ADR 3](docs/adr/0003-local-embeddings-with-bge-m3.md).
-5. For an answer, a local language model gets the five closest chunks and may only use those. A reply without a valid citation is not shown. See [ADR 4](docs/adr/0004-only-answers-with-valid-citations.md).
+5. Search only looks at laws and at internal documents that the user may read. See [ADR 10](docs/adr/0010-access-per-document-in-the-query.md).
+6. For an answer, a local language model gets the five closest chunks and may only use those. A reply without a valid citation is not shown. See [ADR 4](docs/adr/0004-only-answers-with-valid-citations.md).
 
 ## Limitations
 
@@ -102,6 +104,7 @@ flowchart LR
 - **The score does not count made-up claims.** An answer that contains everything it should, and also something wrong, still counts as correct. So the real score can be lower; see step 7 of the [roadmap](#roadmap).
 - **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
 - **Annexes of laws are not included yet.**
+- **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes.
 
 ## Getting started
 
