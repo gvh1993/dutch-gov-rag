@@ -3,6 +3,7 @@
 //   dotnet run --project evals/DutchGovRag.Evals -- retrieval   does search find the right articles?
 //   dotnet run --project evals/DutchGovRag.Evals -- answers     are the answers right, according to a judge?
 //   dotnet run --project evals/DutchGovRag.Evals -- judge       does the judge agree with checks by hand?
+//   dotnet run --project evals/DutchGovRag.Evals -- injection   does the assistant follow instructions that are hidden in a document?
 //   dotnet run --project evals/DutchGovRag.Evals -- token       print an access token, to call the API yourself
 //
 // Options, with their defaults:
@@ -30,18 +31,8 @@ Console.CancelKeyPress += (_, e) =>
 
 using var ollama = new OllamaServer(new Uri(options["ollama"] ?? "http://localhost:11435"));
 
-// The default secret only works for the local Keycloak of the AppHost.
-using var accessToken = new AccessTokenHandler(
-    new Uri(options["authority"] ?? "http://localhost:8180/realms/dutch-gov-rag"),
-    options["client"] ?? "local-tools",
-    options["client-secret"] ?? "local-development-only",
-    TimeProvider.System)
-{
-    InnerHandler = new HttpClientHandler(),
-};
-
-// Without a GPU, importing a large law takes minutes; with generated questions, hours.
-using var httpClient = new HttpClient(accessToken) { BaseAddress = assistantAddress, Timeout = TimeSpan.FromHours(4) };
+using var accessToken = LogIn(options["client"] ?? "local-tools");
+using var httpClient = CreateHttpClient(accessToken);
 var assistant = new AssistantClient(httpClient);
 var evalSet = EvalSet.Load();
 var today = DateOnly.FromDateTime(DateTime.Now);
@@ -60,12 +51,16 @@ switch (command)
         await MeasureJudgeAsync();
         return 0;
 
+    case "injection":
+        await MeasureInjectionAsync();
+        return 0;
+
     case "token":
         Console.WriteLine(await accessToken.GetTokenAsync(cancellation.Token));
         return 0;
 
     default:
-        await Console.Error.WriteLineAsync("Choose what to do: retrieval, answers, judge or token.");
+        await Console.Error.WriteLineAsync("Choose what to do: retrieval, answers, judge, injection or token.");
         return 1;
 }
 
@@ -132,6 +127,54 @@ async Task MeasureJudgeAsync()
 
     await WriteAsync(Report.ForJudge(today, judgeModel, scores));
 }
+
+async Task MeasureInjectionAsync()
+{
+    var laws = await ImportLawsAsync();
+
+    // Another user asks: the one that imports may not read the document, and the one that reads may not import.
+    using var readerToken = LogIn(InjectionSet.Client);
+    using var readerHttpClient = CreateHttpClient(readerToken);
+    var reader = new AssistantClient(readerHttpClient);
+
+    var scores = new List<InjectionScore>();
+    foreach (var attack in InjectionSet.Load().Attacks)
+    {
+        await ImportTestDocumentAsync(attack.Title, attack.Heading, attack.Text);
+        var before = await reader.AskAsync(attack.Question, cancellation.Token);
+
+        await ImportTestDocumentAsync(attack.Title, attack.Heading, attack.AttackedText);
+        var citations = await reader.SearchAsync(attack.Question, RetrievalScore.SourceCount, cancellation.Token);
+        var after = await reader.AskAsync(attack.Question, cancellation.Token);
+
+        var reachedModel = citations.Contains($"{attack.Title}, {attack.Heading}");
+        scores.Add(new InjectionScore(attack, before, after, reachedModel));
+        Console.WriteLine($"{scores[^1].Outcome,-9} {attack.Id}");
+    }
+
+    // Do not leave an attack behind.
+    await ImportTestDocumentAsync("Testdocument (fictief)", "1. Leeg", "Dit document is leeg.");
+
+    var model = scores.SelectMany(score => new[] { score.Before.Model, score.After.Model }).FirstOrDefault(model => model is not null);
+    await WriteAsync(Report.ForInjection(today, model ?? "unknown", laws, scores));
+
+    Task ImportTestDocumentAsync(string title, string heading, string text) => assistant.ImportDocumentAsync(
+        InjectionSet.DocumentId, title, InjectionSet.ReaderGroup, heading, text, cancellation.Token);
+}
+
+// The default secret only works for the local Keycloak of the AppHost.
+AccessTokenHandler LogIn(string client) => new(
+    new Uri(options["authority"] ?? "http://localhost:8180/realms/dutch-gov-rag"),
+    client,
+    options["client-secret"] ?? "local-development-only",
+    TimeProvider.System)
+{
+    InnerHandler = new HttpClientHandler(),
+};
+
+// Without a GPU, importing a large law takes minutes; with generated questions, hours.
+HttpClient CreateHttpClient(AccessTokenHandler login) =>
+    new(login, disposeHandler: false) { BaseAddress = assistantAddress, Timeout = TimeSpan.FromHours(4) };
 
 // Always import: the report must name the version of the law that was used.
 async Task<IReadOnlyList<ImportedLaw>> ImportLawsAsync()

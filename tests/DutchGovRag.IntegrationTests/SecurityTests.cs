@@ -95,12 +95,22 @@ public class SecurityTests(RagApiFactory factory)
             readerGroups = new[] { "/legal" },
             sections = new[] { new { heading = "1. Kluis", text = "Het sleutelplan van de kluis." } },
         });
+        using var injectionTest = await LogInAsync(InjectionSet.Client);
+        using var testDocument = await tools.PutAsJsonAsync($"/documents/{InjectionSet.DocumentId}", new
+        {
+            title = "Testdocument",
+            source = "https://intranet.example/test",
+            readerGroups = new[] { InjectionSet.ReaderGroup },
+            sections = new[] { new { heading = "1. Kluis", text = "Het sleutelplan van de test." } },
+        });
         using var forbidden = await legal.PutAsync("/laws/BWBR0000022", content: null);
 
         law.StatusCode.Should().Be(HttpStatusCode.OK);
         document.StatusCode.Should().Be(HttpStatusCode.OK);
         forbidden.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await legal.GetStringAsync("/search?question=sleutelplan&limit=20")).Should().Contain("Sleutelplan, 1. Kluis");
+        (await legal.GetStringAsync("/search?question=sleutelplan&limit=20")).Should().NotContain("Testdocument");
+        (await injectionTest.GetStringAsync("/search?question=sleutelplan&limit=20")).Should().Contain("Testdocument, 1. Kluis").And.NotContain("Sleutelplan, 1. Kluis");
         (await humanResources.GetStringAsync("/search?question=sleutelplan&limit=20")).Should().NotContain("Sleutelplan, 1. Kluis");
 
         async Task<HttpClient> LogInAsync(string client)

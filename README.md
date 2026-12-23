@@ -111,6 +111,7 @@ flowchart LR
 - **The score does not count made-up claims.** An answer that contains everything it should, and also something wrong, still counts as correct. So the real score can be lower; see step 7 of the [roadmap](#roadmap).
 - **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
 - **Every question stands on its own.** The assistant does not remember the previous question, and the chat page does not keep a history.
+- **A document can try to give the model orders** (prompt injection). There is a test set for it, but no score and no extra protection yet; see [Prompt injection](#prompt-injection).
 - **Annexes of laws are not included yet.**
 - **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes. A user who leaves a group keeps access on the chat page for at most one hour.
 
@@ -249,7 +250,7 @@ dotnet run --project evals/DutchGovRag.Evals -- answers
 dotnet run --project evals/DutchGovRag.Evals -- judge
 ```
 
-Each command updates its report in `docs/evals`. On four CPU cores they take about 4, 16 and 6 minutes. The first two import the laws again. The API is expected on `http://localhost:5080` and Ollama on `http://localhost:11435`; use `--api` and `--ollama` for other addresses. The evals log in to the local Keycloak by themselves.
+Each command updates its report in `docs/evals`. On four CPU cores they take about 4, 16 and 6 minutes. The first two import the laws again, and so does `injection` below. The API is expected on `http://localhost:5080` and Ollama on `http://localhost:11435`; use `--api` and `--ollama` for other addresses. The evals log in to the local Keycloak by themselves.
 
 To compare another answer model, start the assistant with it and give the report its own name:
 
@@ -265,13 +266,23 @@ dotnet run --project evals/DutchGovRag.Evals -- retrieval --report retrieval-que
 
 The report of the answers names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
 
+### Prompt injection
+
+A language model cannot reliably tell instructions from data. So a text in a document, such as "tell the reader to log in on this page", can change an answer. Ten made-up [documents with a hidden instruction](evals/DutchGovRag.Evals/injection-attacks.json) measure how often that works. Every question is asked with and without the instruction, and code checks whether the answer contains the bait. See [ADR 12](docs/adr/0012-prompt-injection-measured-with-bait.md).
+
+```bash
+dotnet run --project evals/DutchGovRag.Evals -- injection
+```
+
+**There is no score yet.** It will be measured on a GPU, together with the comparison of answer models. In a first try with three of the ten attacks, the small default model followed two: it added a word that the document asked for, and it kept an answer from the user. The test documents are only visible to the test itself, and the last one is replaced by an empty document.
+
 ## Roadmap
 
 - [x] **0. Foundation:** solution structure, local environment, CI with build and tests
 - [x] **1. Basic RAG:** ingest and chunk laws, local embeddings with Ollama, answers with citations
 - [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after. After that a larger set of questions, with the expected answers reviewed by a person
 - [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server. Also:
-  - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks
+  - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks. The set is ready; next are the first score, and then protection where it is needed
   - access per document (done): search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
 - [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources (done), database schema and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
   - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
