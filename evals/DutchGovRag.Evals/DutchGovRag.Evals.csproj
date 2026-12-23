@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="questions.json" LogicalName="questions.json" />
+    <EmbeddedResource Include="injection-attacks.json" LogicalName="injection-attacks.json" />
     <EmbeddedResource Include="judge-calibration.json" LogicalName="judge-calibration.json" />
   </ItemGroup>
 

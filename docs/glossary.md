@@ -39,7 +39,7 @@ The AI terms in this repository, in plain words, with the place where they are u
 | Term | Meaning | In this project |
 | --- | --- | --- |
 | **Guardrail** | A check around the model, in code or with another model, that stops unwanted input or output. | An answer without a valid citation is not shown ([ADR 4](adr/0004-only-answers-with-valid-citations.md)) |
-| **Prompt injection** | Text that tries to give the model other instructions, such as "ignore your rules" in an e-mail. A model cannot reliably tell instructions from data. | Protection is planned, step 3 |
+| **Prompt injection** | Text that tries to give the model other instructions, such as "ignore your rules" in an e-mail. A model cannot reliably tell instructions from data. It is **indirect** when the text is in a source, and not in the question of the user. | Ten documents with a hidden instruction measure it ([ADR 12](adr/0012-prompt-injection-measured-with-bait.md)); protection is planned, step 3 |
 | **Security trimming** | Leaving out search results that the user may not see, before the model gets them. | A filter on groups in the search query ([ADR 10](adr/0010-access-per-document-in-the-query.md)) |
 | **Transparency** | People know that they are dealing with an AI, and can check where an answer comes from. | The chat page says so, and links to every source |
 | **Human in the loop** | A person decides before something becomes final. | Planned for incoming mail, step 5 |
