@@ -1,21 +1,29 @@
+using DutchGovRag.Domain.Documents;
 using DutchGovRag.Domain.Legislation;
 
 namespace DutchGovRag.Application.Features.Import;
 
 /// <summary>
-/// Splits a law into chunks along its own structure. A chunk never spans two articles, so every chunk has exactly
-/// one citation. An article that is too long is split between blocks, never within a sentence.
+/// Splits a law or document into chunks along its own structure. A chunk never spans two articles or sections, so every
+/// chunk has exactly one citation. One that is too long is split between blocks, never within a sentence.
 /// </summary>
 public static class DocumentChunker
 {
     /// <summary>
-    /// Target size of the article text in a chunk, in characters: roughly 500 tokens of Dutch.
+    /// Target size of the text in a chunk, in characters: roughly 500 tokens of Dutch.
     /// A single longer block is kept whole.
     /// </summary>
     public const int MaxTextLength = 2000;
 
     public static IReadOnlyList<DocumentChunk> Split(Law law) =>
         [.. law.Articles.SelectMany(article => Split(law, article))];
+
+    public static IReadOnlyList<DocumentChunk> Split(InternalDocument document) =>
+        [.. document.Sections.SelectMany(section =>
+        {
+            var citation = $"{document.Title}, {section.Heading}";
+            return Split(citation, heading: citation, section.Paragraphs, document.Source);
+        })];
 
     private static IEnumerable<DocumentChunk> Split(Law law, Article article)
     {
@@ -25,9 +33,11 @@ public static class DocumentChunker
         var heading = string.Join('\n',
             [article.Title is null ? citation : $"{citation} ({article.Title})", .. article.Path]);
 
-        return GroupBlocks(article.Blocks)
-            .Select(text => new DocumentChunk(citation, $"{heading}\n\n{text}", article.Source));
+        return Split(citation, heading, article.Blocks, article.Source);
     }
+
+    private static IEnumerable<DocumentChunk> Split(string citation, string heading, IReadOnlyList<string> blocks, Uri source) =>
+        GroupBlocks(blocks).Select(text => new DocumentChunk(citation, $"{heading}\n\n{text}", source));
 
     private static IEnumerable<string> GroupBlocks(IReadOnlyList<string> blocks)
     {

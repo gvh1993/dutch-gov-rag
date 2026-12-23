@@ -15,7 +15,7 @@ This is a showcase of building AI applications responsibly, for two things that 
 
 **The AI proposes, code checks, a person decides.**
 
-- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. When the laws do not contain the answer, the assistant can say so.
+- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so.
 - *Planned:* the application will extract data from incoming mail, code will validate it and calculate deadlines, and nothing will be recorded until an employee approves it. Corrections become new test cases.
 
 **You stay in control of your data and your platform.** Sovereign also means that you can easily host it yourself, or move it.
@@ -140,14 +140,35 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 | Endpoint | Purpose | Access |
 | --- | --- | --- |
 | `PUT /laws/{id}` | Import or replace a law (Development only) | Role `law-importer` |
+| `PUT /documents/{id}` | Import or replace an internal document (Development only) | Role `document-importer` |
 | `POST /answers` | Answer a question, with citations | Logged in |
-| `GET /search?question=...&limit=5` | The articles closest to a question, with their source | Logged in |
+| `GET /search?question=...&limit=5` | The texts closest to a question, with their source | Logged in |
 | `/health/live` | The process responds | Everyone |
 | `/health/ready` | PostgreSQL is reachable and offers pgvector | Everyone |
 
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](docs/adr/0009-login-with-openid-connect.md).
 
 Every user has limits, so one user cannot keep the language model busy for everyone: 60 requests per minute, and one answer at a time. Above that the API replies `429 Too Many Requests`. Change them with the settings `RateLimits:RequestsPerMinute` and `RateLimits:AnswersAtOnce`. The counts are kept in memory, so with more than one instance of the API each instance counts for itself.
+
+### Access per document
+
+Laws are public, but the documents of an organisation are not. Every document has groups that may read it, and the database query only searches the documents of the user's own groups. So the language model never gets a text that the user may not see. See [ADR 10](docs/adr/0010-access-per-document-in-the-query.md).
+
+To try it, import the [made-up documents](samples/internal-documents) and ask the same question as two different employees:
+
+```bash
+TOKEN=$(dotnet run --project evals/DutchGovRag.Evals -- token)
+for id in werkinstructie-bezwaar regeling-functioneringsgesprekken; do
+  curl -X PUT http://localhost:5080/documents/$id -H "Authorization: Bearer $TOKEN" --json @samples/internal-documents/$id.json
+done
+
+for client in demo-legal demo-hr; do
+  TOKEN=$(dotnet run --project evals/DutchGovRag.Evals -- token --client $client)
+  curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"question":"Tot welk bedrag mag ik zelfstandig schikken?"}'
+done
+```
+
+In our test, with the Woo imported as well, the lawyer got "Een medewerker mag zelfstandig schikken tot 2.500 euro" (an employee may settle for up to 2,500 euros by themselves), with the work instruction as source. The search of the HR employee did not return the work instruction. The small model should then have said that it does not know, but it gave an irrelevant answer from the Woo. That is a matter of quality, not of access.
 
 ### See what happens
 
@@ -216,7 +237,7 @@ The report names the model and the median time per answer. To see whether the mo
 - [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after. After that a larger set of questions, with the expected answers reviewed by a person
 - [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server. Also:
   - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks
-  - access per document: search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
+  - access per document (done): search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
 - [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes. Also:
   - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
   - one page of accountability: purpose, risks, limitations and who decides. The chat UI says that you are talking to an AI

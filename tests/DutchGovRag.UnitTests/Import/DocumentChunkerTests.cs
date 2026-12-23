@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using DutchGovRag.Application.Features.Import;
+using DutchGovRag.Domain.Documents;
 using DutchGovRag.Domain.Legislation;
 
 namespace DutchGovRag.UnitTests.Import;
@@ -50,6 +51,18 @@ public class DocumentChunkerTests
         var chunks = DocumentChunker.Split(LawWith(Article("Artikel 1", block)));
 
         chunks.Should().ContainSingle().Which.Text.Should().EndWith(block);
+    }
+
+    [Test]
+    public void Split_GivenInternalDocument_ShouldGiveOneChunkPerSection()
+    {
+        var source = new Uri("https://intranet.example/handleiding");
+        var document = new InternalDocument(new DocumentId("handleiding"), "Handleiding", source, ["/legal"],
+            [new DocumentSection("1. Doel", ["First.", "Second."]), new DocumentSection("2. Regels", ["Third."])]);
+
+        DocumentChunker.Split(document).Should().Equal(
+            new DocumentChunk("Handleiding, 1. Doel", "Handleiding, 1. Doel\n\nFirst.\nSecond.", source),
+            new DocumentChunk("Handleiding, 2. Regels", "Handleiding, 2. Regels\n\nThird.", source));
     }
 
     private static Law LawWith(params Article[] articles) =>

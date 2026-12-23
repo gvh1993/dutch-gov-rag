@@ -8,6 +8,7 @@
 // Options, with their defaults:
 //   --api http://localhost:5080   --ollama http://localhost:11435   --judge-model qwen3.5:9b
 //   --authority http://localhost:8180/realms/dutch-gov-rag   --client-secret local-development-only
+//   --client local-tools          (with token: also demo-legal or demo-hr, who may read different internal documents)
 //   --output docs/evals           --report <command>.md, such as answers.md
 using System.Diagnostics;
 using DutchGovRag.Evals;
@@ -32,7 +33,7 @@ using var ollama = new OllamaServer(new Uri(options["ollama"] ?? "http://localho
 // The default secret only works for the local Keycloak of the AppHost.
 using var accessToken = new AccessTokenHandler(
     new Uri(options["authority"] ?? "http://localhost:8180/realms/dutch-gov-rag"),
-    "local-tools",
+    options["client"] ?? "local-tools",
     options["client-secret"] ?? "local-development-only",
     TimeProvider.System)
 {

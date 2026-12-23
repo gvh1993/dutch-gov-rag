@@ -11,7 +11,9 @@ public static class ApplicationServiceCollection
     public static IServiceCollection AddApplication(this IServiceCollection services) =>
         services
             .AddSingleton(TimeProvider.System)
+            .AddTransient<ChunkIndexer>()
             .AddTransient<ImportLawHandler>()
+            .AddTransient<ImportDocumentHandler>()
             .AddTransient<SearchLawsHandler>()
             .AddTransient<AnswerQuestionHandler>();
 }
