@@ -16,7 +16,7 @@ public class RetrievalScoreTests
     public void Create_ShouldScoreThePositionOfTheNeededArticles(
         string[] needed, string[] found, bool isComplete, double reciprocalRank)
     {
-        var score = RetrievalScore.Create(new EvalQuestion("id", "Question?", "Answer.", needed), found);
+        var score = RetrievalScore.Create(new EvalQuestion("id", "Question?", ["Point."], needed), found);
 
         score.IsComplete.Should().Be(isComplete);
         score.ReciprocalRank.Should().Be(reciprocalRank);

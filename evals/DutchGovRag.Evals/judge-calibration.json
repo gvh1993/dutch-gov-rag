@@ -1,0 +1,82 @@
+[
+  {
+    "id": "woo-decision-term",
+    "answer": "Het bestuursorgaan beslist op een Woo-verzoek zo spoedig mogelijk, maar uiterlijk binnen vier weken na ontvangst van het verzoek [2, 1]. Het bestuursorgaan kan de beslissing voor ten hoogste twee weken verdagen indien de omvang of de gecompliceerdheid van de informatie een verlenging rechtvaardigt [2]. De termijn voor het geven van een beschikking kan worden opgeschort indien een zienswijze is ingediend [2].",
+    "present": [ true, true ]
+  },
+  {
+    "id": "woo-refusal",
+    "answer": "Een Woo-verzoek kan geweigerd worden als het bezwaar of beroep niet-ontvankelijk is [4]. Het kan ook geweigerd worden als het bezwaar- of beroepschrift geheel of gedeeltelijk geweigerd wordt op grond van artikel 2:15, mits de indiener de gelegenheid heeft gehad het verzuim te herstellen binnen een gestelde termijn [4]. Ook kan het horen van een belanghebbende worden afgezien van indien het beroep kennelijk niet-ontvankelijk is [5].",
+    "present": [ false, false, false ]
+  },
+  {
+    "id": "woo-verbal-request",
+    "answer": "Een Woo-verzoek kan mondeling of schriftelijk worden ingediend [5]. Verzoeken kunnen ook elektronisch worden verzonden op de door het bestuursorgaan aangegeven wijze [5]. Het is dus niet noodzakelijk dat het op papier moet zijn [5].",
+    "present": [ true, true ]
+  },
+  {
+    "id": "woo-costs",
+    "answer": "De openbaarmaking van informatie op grond van de Wet open overheid is kosteloos [1]. Voor het vervaardigen van kopieën van documenten kan een bestuursorgaan een redelijke vergoeding vragen, die de kostprijs van de informatiedrager niet mag overstijgen [1]. Er zijn algemene maatregelen van bestuur die regels kunnen stellen met betrekking tot deze vergoeding [1].",
+    "present": [ true, true ]
+  },
+  {
+    "id": "woo-old-information",
+    "answer": "Ja, de overheid kan informatie van tien jaar geleden nog weigeren. Dit is mogelijk omdat de Wet open overheid bepaalt dat informatie ouder dan vijf jaar kan worden geweigerd [1]. Een weigering is toegestaan als de belangen van de verzoeker zwaarder wegen dan het algemeen belang van openbaarheid [1].",
+    "present": [ true, false ]
+  },
+  {
+    "id": "woo-officials-opinions",
+    "answer": "Je kunt met een Woo-verzoek geen informatie krijgen over persoonlijke beleidsopvattingen van ambtenaren [1]. Persoonlijke beleidsopvattingen omvatten ambtelijke adviezen, visies en standpunten voor intern beraad, niet feiten of prognoses [1]. Het bestuursorgaan kan deze informatie verstrekken in niet tot personen herleidbare vorm [1]. Indien de persoon die de opvattingen heeft geuit daarmee heeft ingestemd, kan de informatie wel in tot personen herleidbare vorm worden verstrekt [1].",
+    "present": [ true, true ]
+  },
+  {
+    "id": "objection-term",
+    "answer": "De termijn voor het indienen van een bezwaarschrift bedraagt zes weken [3]. Deze termijn vangt aan met ingang van de dag na die waarop het besluit op de voorgeschreven wijze is bekendgemaakt [2]. Het bestuursorgaan beslist binnen zes weken of binnen twaalf weken, gerekend vanaf de dag na die waarop de termijn voor het indienen van het bezwaarschrift is verstreken [1]. De termijn kan opgeschort worden indien het verzuim wordt hersteld [1].",
+    "present": [ true, true ]
+  },
+  {
+    "id": "objection-too-late",
+    "answer": "Het beroep is niet aan een termijn gebonden als het gericht is tegen het niet tijdig nemen van een besluit [1]. Het beroepschrift kan ingediend worden zodra het bestuursorgaan in gebreke is tijdig een besluit moet nemen [1]. Als het beroepschrift te laat is ingediend, kan het niet-ontvankelijk verklaard worden indien het onredelijk laat is ingediend [1]. Als het bezwaar of beroepschrift na afloop van de termijn wordt ingediend, blijft een niet-ontvankelijkverklaring achterwege indien redelijkerwijs niet kan worden geoordeeld dat de indiener in verzuim is geweest [2].",
+    "present": [ true ]
+  },
+  {
+    "id": "objection-contents",
+    "answer": "Een bezwaarschrift moet de naam en het adres van de indiener bevatten [1]. Het moet ook de dagtekening vermelden [1]. Daarnaast moet er een omschrijving van het besluit waartegen het bezwaar of beroep is gericht zijn [1]. Tot slot moeten de gronden van het bezwaar of beroep worden opgenomen [1].",
+    "present": [ true, false ]
+  },
+  {
+    "id": "objection-decision-term",
+    "answer": "Het bestuursorgaan beslist binnen zes weken of twaalf weken, gerekend vanaf de dag na de termijn voor het indienen van het bezwaarschrift is verstreken [1]. Het bestuursorgaan kan de beslissing voor ten hoogste zes weken verdagen [1]. Er is mogelijk uitstel voor zover alle belanghebbenden daarmee instemmen of de indiener instemt en andere belanghebbenden niet in hun belangen kunnen worden geschaad [1].",
+    "present": [ true, false, true ]
+  },
+  {
+    "id": "objection-suspends",
+    "answer": "Ja, u moet zich aan het besluit houden terwijl uw bezwaar nog loopt [1]. De behandeling van het bezwaar of beroep kan worden aangehouden tot het begin van de termijn [1]. Het bestuursorgaan stelt een besluit als bedoeld in artikel 6:20, eerste lid, onverwijld ter beschikking aan het orgaan waarbij het beroep aanhangig is [2]. Een besluit kan in stand worden gehouden als de belanghebbenden daardoor niet zijn benadeeld [4].",
+    "present": [ true, false ]
+  },
+  {
+    "id": "objection-hearing",
+    "answer": "Je kunt je bezwaar schriftelijk intrekken [2]. Tijdens het horen kan de intrekking echter ook mondeling geschieden [2]. Belanghebbenden kunnen hun zienswijze over een ontwerp schriftelijk of mondeling naar voren brengen [3]. Het bestuursorgaan kan in bepaalde gevallen de aanvrager in de gelegenheid stellen te reageren op naar voren gebrachte zienswijzen [3].",
+    "present": [ false ]
+  },
+  {
+    "id": "objection-legal-costs",
+    "answer": "De kosten voor uw advocaat worden vergoed als u een toevoeging heeft ontvangen op grond van de Wet op de rechtsbijstand [1]. Het bestuursorgaan betaalt dan de toe te kennen vergoeding aan de rechtsbijstandverlener [1]. De rechtsbijstandverlener stelt u zoveel mogelijk schadeloos voor de door deze voldane eigen bijdrage [1]. Dit geldt zowel bij bezwaar als bij administratief beroep [2].",
+    "present": [ false, false ]
+  },
+  {
+    "id": "late-decision-penalty",
+    "answer": "U kunt hoogstens een dwangsom krijgen voor een periode van 42 dagen [1]. De hoogte van de dwangsom is als volgt: de eerste veertien dagen bedragen € 23 per dag, de daaropvolgende veertien dagen € 35 per dag en de overige dagen € 45 per dag [1]. De eerste dag waarover de dwangsom verschuldigd is, is de dag waarop twee weken zijn verstreken na de dag waarop de termijn voor het geven van de beschikking is verstreken en het bestuursorgaan een schriftelijke ingebrekestelling heeft ontvangen [1]. De dwangsom schort niet op bij beroep tegen het niet tijdig geven van de beschikking [1].",
+    "present": [ true ]
+  },
+  {
+    "id": "court-fee-unpaid",
+    "answer": "Als het griffierecht niet tijdig is bijgeschreven of gestort, kan het beroep niet-ontvankelijk zijn [1]. Dit geldt tenzij redelijkerwijs niet kan worden geoordeeld dat u in verzuim bent geweest [1]. Als u in betalingsonmacht verkeert, kan een niet-ontvankelijkverklaring achterwege blijven [1].",
+    "present": [ true, true ]
+  },
+  {
+    "id": "complaint-term",
+    "answer": "Het bestuursorgaan moet een klacht afhandelen binnen zes weken na ontvangst van het klaagschrift [1]. De afhandeling voor ten hoogste vier weken verdagen [1]. Er is uitstel mogelijk als de klager daarmee schriftelijk instemt [1].",
+    "present": [ true, false, true ]
+  }
+]

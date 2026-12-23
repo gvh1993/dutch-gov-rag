@@ -44,7 +44,7 @@ dotnet run --project src/DutchGovRag.AppHost
 
 ## Evals
 
-After a change to chunking, embeddings or search, run the [evals](README.md#evals) and commit the new report, so the pull request shows the score before and after. Start with an empty database. Do not change questions or expected articles to improve a score.
+After a change to chunking, embeddings, search, the answer prompt or a model, run the [evals](README.md#evals) and commit the new reports, so the pull request shows the score before and after. Start with an empty database. Do not change questions, expected points or expected articles to improve a score. After a change to the judge, measure the judge as well.
 
 ## When to write an ADR
 

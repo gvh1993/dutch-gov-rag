@@ -8,7 +8,14 @@
   <!-- No reference to the other projects: the evals only use the HTTP API, so they also work after a change of model or search. -->
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.CommandLine" />
+    <PackageReference Include="OllamaSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="questions.json" LogicalName="questions.json" />
+    <EmbeddedResource Include="judge-calibration.json" LogicalName="judge-calibration.json" />
   </ItemGroup>
 
   <ItemGroup>

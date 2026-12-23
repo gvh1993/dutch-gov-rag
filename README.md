@@ -93,7 +93,8 @@ flowchart LR
 
 - **This is not legal advice.** Always read the cited article.
 - **A valid citation does not prove that the answer is right or complete.** The code checks that a cited source exists, not that it supports the claim. With the Awb (general administrative law) and the Woo imported, *"Wanneer mag een Woo-verzoek geweigerd worden?"* (when may a Woo request be refused?) gets a convincing answer that misses the grounds for refusal in article 5.1 of the Woo.
-- **Search misses some articles.** It finds everything that is needed for 14 of 17 test questions; see [Evals](#evals). The quality of the answers themselves is not measured yet.
+- **Search misses some articles.** It finds everything that is needed for 14 of 17 test questions; see [Evals](#evals).
+- **Four in ten answers are not fully right.** 12 of 20 test answers are correct, 4 are partly correct and 4 are wrong or missing.
 - **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
 - **Annexes of laws are not included yet.**
 
@@ -140,22 +141,32 @@ dotnet test --solution DutchGovRag.slnx --treenode-filter "/*/*/*/*[Category!=Li
 
 ## Evals
 
-Twenty fixed [questions](evals/DutchGovRag.Evals/questions.json) measure whether a change makes the assistant better or worse. The first measurement covers search, with the Woo and the Awb imported:
+Twenty fixed [questions](evals/DutchGovRag.Evals/questions.json) measure whether a change makes the assistant better or worse. The first scores, with the Woo and the Awb imported:
 
-| Metric | Score |
-| --- | --- |
-| Questions with every needed article in the first 5 results | **14 of 17** |
-| Mean reciprocal rank (1 = the right article always comes first) | 0.65 |
+| What | Metric | Score |
+| --- | --- | --- |
+| [Search](docs/evals/retrieval.md) | Questions with every needed article in the first 5 results | **14 of 17** |
+| [Answers](docs/evals/answers.md) | Correct, according to the judge | **12 of 20** |
+| | Partly correct | 4 of 20 |
+| | Wrong or not answered | 4 of 20 |
+| [Judge](docs/evals/judge.md) | Checks that agree with those made by hand | 30 of 32 |
 
-The other three questions have no answer in these laws. See the [results per question](docs/evals/retrieval.md) and [ADR 5](docs/adr/0005-evals-through-the-public-api.md).
+Three questions have no answer in these laws, so there "I do not know" is correct; the assistant got all three right. For five of the eight answers that are not correct, search did find the right article, so both search and the answers need work.
 
-To run the evals, start the assistant with an empty database, so no other laws influence the result:
+The judge is a local language model that checks, point by point, whether an answer contains what it should; code turns that into a grade. A judge makes mistakes too, so its reliability is measured as well. See [ADR 5](docs/adr/0005-evals-through-the-public-api.md) and [ADR 6](docs/adr/0006-a-judge-that-checks-points.md).
+
+To run the evals, start the assistant with an empty database, so no other laws influence the result. The Aspire dashboard shows the address of Ollama; download the judge (6.6 GB) once:
 
 ```bash
-dotnet run --project evals/DutchGovRag.Evals -- http://localhost:5080
+OLLAMA=http://localhost:11434 # Use the address from the dashboard.
+curl $OLLAMA/api/pull --json '{"model":"qwen3.5:9b"}'
+
+dotnet run --project evals/DutchGovRag.Evals -- retrieval
+dotnet run --project evals/DutchGovRag.Evals -- answers --ollama $OLLAMA
+dotnet run --project evals/DutchGovRag.Evals -- judge --ollama $OLLAMA
 ```
 
-This imports the two laws again, which takes a few minutes, and updates the report in `docs/evals`.
+Each command updates its report in `docs/evals`. On four CPU cores they take about 4, 16 and 6 minutes. The first two import the laws again. The API is expected on `http://localhost:5080`; use `--api` for another address.
 
 ## Roadmap
 

@@ -23,10 +23,12 @@ public sealed record EvalSet(IReadOnlyList<string> Laws, IReadOnlyList<EvalQuest
 
 /// <param name="Id">Short name for the report.</param>
 /// <param name="Question">In the words of a citizen, not those of the law.</param>
-/// <param name="ExpectedAnswer">What a good answer says, or null when the laws do not answer the question.</param>
+/// <param name="ExpectedPoints">
+/// What a good answer says, the core first. Each point can be checked on its own. Empty when the laws do not answer the question.
+/// </param>
 /// <param name="Articles">Citations of the articles that are all needed for the answer; empty when there is no answer.</param>
-public sealed record EvalQuestion(string Id, string Question, string? ExpectedAnswer, IReadOnlyList<string> Articles)
+public sealed record EvalQuestion(string Id, string Question, IReadOnlyList<string> ExpectedPoints, IReadOnlyList<string> Articles)
 {
     /// <summary>False for a question to which "I do not know" is the right answer.</summary>
-    public bool IsAnswerable => ExpectedAnswer is not null;
+    public bool IsAnswerable => ExpectedPoints.Count > 0;
 }

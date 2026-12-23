@@ -21,9 +21,25 @@ internal sealed class AssistantClient(HttpClient httpClient)
         return [.. response!.Results.Select(result => result.Citation)];
     }
 
+    /// <summary>Asks a question, the same way as a user does.</summary>
+    public async Task<AssistantAnswer> AskAsync(string question, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.PostAsJsonAsync("/answers", new { question }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        return (await response.Content.ReadFromJsonAsync<AssistantAnswer>(cancellationToken))!;
+    }
+
     private sealed record SearchResponse(IReadOnlyList<SearchResult> Results);
 
     private sealed record SearchResult(string Citation);
 }
 
 internal sealed record ImportedLaw(string Title, DateOnly ValidFrom);
+
+/// <param name="Found">False when the assistant says that it does not know the answer.</param>
+/// <param name="Answer">The text that the user sees.</param>
+/// <param name="Sources">The articles that the answer refers to.</param>
+internal sealed record AssistantAnswer(bool Found, string Answer, IReadOnlyList<AnswerSource> Sources);
+
+internal sealed record AnswerSource(string Citation);
