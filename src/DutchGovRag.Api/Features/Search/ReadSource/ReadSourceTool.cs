@@ -17,8 +17,9 @@ internal sealed class ReadSourceTool(ReadSourceHandler handler)
         Name = "read_source", Title = "Lees een artikel of onderdeel van een document",
         ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("""
-        Gets the complete text of one article of a law, or one section of an internal document, with its link. A long one
-        comes in several parts, in order. Use it after search_sources, which can return only a part.
+        Gets the complete text of one article of a law, or one section of an internal document, with its link.
+        Use it after search_sources, which can return only a part. More than one result means that different documents
+        have the same citation: do not combine them.
         """)]
     public async Task<SourcesResult> ReadAsync(
         ClaimsPrincipal user,
@@ -29,7 +30,7 @@ internal sealed class ReadSourceTool(ReadSourceHandler handler)
 
         // The same answer for a source that does not exist and one that the user may not read, so it does not give away which.
         return chunks.Count > 0
-            ? SourcesResult.From(chunks)
+            ? SourcesResult.Combine(chunks)
             : throw new McpException("No source with this citation. Use a citation exactly as search_sources returns it.");
     }
 }

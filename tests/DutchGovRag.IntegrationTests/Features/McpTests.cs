@@ -65,9 +65,9 @@ public class McpTests(RagApiFactory factory)
         TextOf(forbidden).Should().Be(TextOf(unknown), "the reply must not give away that the document exists");
     }
 
-    /// <summary>Search returns pieces. The rest of the article must be available, in the right order.</summary>
+    /// <summary>Search returns pieces. The whole section must be available, in the right order.</summary>
     [Test]
-    public async Task Read_GivenLongSection_ShouldReturnEveryPartInOrder()
+    public async Task Read_GivenLongSection_ShouldReturnAllOfItInOrder()
     {
         using var importer = factory.CreateClient();
         var paragraphs = new[] { new string('a', 1500), new string('b', 1500), new string('c', 1500) };
@@ -80,10 +80,35 @@ public class McpTests(RagApiFactory factory)
         });
         await using var client = await ConnectAsync(TestTokens.Create(groups: ["/legal"]));
 
-        var parts = ReadSources(await ReadAsync(client, "Document octant, 1. Lang"));
+        var section = ReadSources(await ReadAsync(client, "Document octant, 1. Lang")).Should().ContainSingle().Subject;
 
-        parts.Should().HaveCount(3).And.OnlyContain(part => part.Link == "https://intranet.example/octant");
-        parts.Select(part => part.Text.Split('\n')[^1]).Should().Equal(paragraphs);
+        section.Link.Should().Be("https://intranet.example/octant");
+        section.Text.Split('\n').Where(line => line.Length == 1500).Should().Equal(paragraphs);
+        section.Text.Should().NotContain("Anders.");
+    }
+
+    [Test]
+    public async Task Read_GivenTwoDocumentsWithSameCitation_ShouldKeepThemApart()
+    {
+        using var importer = factory.CreateClient();
+        foreach (var amount in new[] { "2500", "10000" })
+        {
+            using var import = await importer.PutAsJsonAsync($"/documents/bedragen-{amount}", new
+            {
+                title = "Bedragenlijst",
+                source = $"https://intranet.example/bedragen-{amount}",
+                readerGroups = new[] { "/legal" },
+                sections = new[] { new { heading = "1. Bedrag", text = $"Tot {amount} euro." } },
+            });
+            import.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        await using var client = await ConnectAsync(TestTokens.Create(groups: ["/legal"]));
+
+        var sources = ReadSources(await ReadAsync(client, "Bedragenlijst, 1. Bedrag"));
+
+        sources.Should().HaveCount(2);
+        sources.Single(source => source.Link.EndsWith("-2500")).Text.Should().Contain("2500").And.NotContain("10000");
     }
 
     [Test]

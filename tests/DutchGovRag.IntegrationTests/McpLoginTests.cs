@@ -19,17 +19,17 @@ public class McpLoginTests(RagApiFactory factory, KeycloakServer keycloak)
     private static readonly Uri Endpoint = new("http://localhost:5080/mcp");
 
     [Test]
-    [Arguments("http://localhost:33419/callback")]
-    [Arguments("http://127.0.0.1:33418/")]
-    public async Task Connect_GivenUserWhoLogsIn_ShouldSearchAsThatUserAndNeverImport(string redirectUri)
+    [Arguments("http://localhost:33419/callback", "jurist")]
+    [Arguments("http://127.0.0.1:33418/", "personeelsadviseur")]
+    public async Task Connect_GivenUserWhoLogsIn_ShouldSearchAsThatUserAndNeverImport(string redirectUri, string user)
     {
         await using var api = keycloak.Protect(factory);
         using var importer = factory.CreateClient();
-        using var import = await importer.PutAsJsonAsync("/documents/loginplan", new
+        using var import = await importer.PutAsJsonAsync($"/documents/loginplan-{user}", new
         {
-            title = "Loginplan",
+            title = $"Loginplan van {user}",
             source = "https://intranet.example/loginplan",
-            readerGroups = new[] { "/legal" },
+            readerGroups = new[] { user == "jurist" ? "/legal" : "/human-resources" },
             sections = new[] { new { heading = "1. Inhoud", text = "Over het loginplan." } },
         });
         var network = new ToApiOrNetwork(api.Server.CreateHandler());
@@ -42,15 +42,15 @@ public class McpLoginTests(RagApiFactory factory, KeycloakServer keycloak)
                 {
                     ClientId = "ai-tools",
                     RedirectUri = new Uri(redirectUri),
-                    AuthorizationCallbackHandler = (context, _) => LogInAsync(context, "jurist"),
+                    AuthorizationCallbackHandler = (context, _) => LogInAsync(context, user),
                 },
             },
             new HttpClient(network), ownsHttpClient: true));
 
-        var result = await client.CallToolAsync("read_source", new Dictionary<string, object?> { ["citation"] = "Loginplan, 1. Inhoud" });
+        var result = await client.CallToolAsync("read_source", new Dictionary<string, object?> { ["citation"] = $"Loginplan van {user}, 1. Inhoud" });
 
         import.StatusCode.Should().Be(HttpStatusCode.OK);
-        result.IsError.Should().NotBe(true, "jurist is in the group legal");
+        result.IsError.Should().NotBe(true, "the token has the group of the user");
         // The same client account cannot be used to change something, whoever logs in.
         new JsonWebToken(network.LastToken).Claims.Select(claim => claim.Type).Should().Contain("groups").And.NotContain("roles");
     }
@@ -61,7 +61,10 @@ public class McpLoginTests(RagApiFactory factory, KeycloakServer keycloak)
         // The AI application listens on this address during the login.
         using var browser = new TestBrowser(new Uri(context.RedirectUri.GetLeftPart(UriPartial.Authority)), new EmptyPage());
         var login = await browser.OpenAsync(context.AuthorizationUri.AbsoluteUri);
-        var callback = await browser.SubmitAsync(login, "password", new() { ["username"] = user, ["password"] = KeycloakServer.Secret });
+        var consent = await browser.SubmitAsync(login, "password", new() { ["username"] = user, ["password"] = KeycloakServer.Secret });
+        // Otherwise any program on the machine of the user gets a token unnoticed while the browser is logged in.
+        consent.Html.Should().Contain("name=\"accept\"", "the user must agree the first time").And.Contain("interne documenten die jij mag lezen");
+        var callback = await browser.SubmitAsync(consent, "accept", new() { ["accept"] = "Yes" });
         var parameters = HttpUtility.ParseQueryString(callback.Address.Query);
 
         return new AuthorizationResult { Code = parameters["code"], Iss = parameters["iss"], State = parameters["state"] };

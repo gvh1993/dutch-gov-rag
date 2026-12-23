@@ -223,7 +223,7 @@ For GitHub Copilot in VS Code, in `.vscode/mcp.json`:
 }
 ```
 
-A browser opens to log in, for example as `jurist` with password `demo`. Then ask something like *"Search the Dutch sources: within how much time must the government decide on a Woo request?"*. The AI application can only find what that user may read. Logging in with Claude Code was checked by hand; the settings for VS Code follow [its documentation](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) and were not tried in VS Code itself.
+A browser opens to log in, for example as `jurist` with password `demo`, and Keycloak asks for your consent. Then ask something like *"Search the Dutch sources: within how much time must the government decide on a Woo request?"*. The AI application can only find what that user may read. Logging in with Claude Code was checked by hand; the settings for VS Code follow [its documentation](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) and were not tried in VS Code itself.
 
 **The texts that it finds go to the model of that AI application.** If that model runs in the cloud, so do your question and the internal documents that you may read. See [ADR 13](docs/adr/0013-an-mcp-server-that-only-searches-and-reads.md) for how to offer only laws, and for the other risks.
 
