@@ -9,12 +9,14 @@ namespace DutchGovRag.Infrastructure.Persistence;
 /// </summary>
 internal sealed class VectorStoreHealthCheck(NpgsqlDataSource dataSource) : IHealthCheck
 {
+    /// <summary>The query of this check. It is not traced: it runs every few seconds and would hide the real requests.</summary>
+    internal const string Query = "SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector')";
+
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         try
         {
-            await using var command = dataSource.CreateCommand(
-                "SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector')");
+            await using var command = dataSource.CreateCommand(Query);
 
             return await command.ExecuteScalarAsync(cancellationToken) is true
                 ? HealthCheckResult.Healthy()
