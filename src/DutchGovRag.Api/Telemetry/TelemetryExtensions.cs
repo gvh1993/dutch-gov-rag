@@ -1,6 +1,5 @@
 using DutchGovRag.Api.Health;
 using DutchGovRag.Infrastructure;
-using Npgsql;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -26,7 +25,7 @@ internal static class TelemetryExtensions
 
         var telemetry = builder.Services.AddOpenTelemetry()
             .WithTracing(tracing => tracing
-                .AddSource(InfrastructureServiceCollection.ModelTelemetryName)
+                .AddInfrastructureInstrumentation()
                 .AddAspNetCoreInstrumentation(options =>
                 {
                     // Probes run every few seconds and would hide the real requests.
@@ -35,14 +34,12 @@ internal static class TelemetryExtensions
                     // default, but Aspire turns that off.
                     options.EnrichWithHttpRequest = (activity, _) => activity.SetTag("url.query", null);
                 })
-                .AddHttpClientInstrumentation()
-                .AddNpgsql())
+                .AddHttpClientInstrumentation())
             .WithMetrics(metrics => metrics
-                .AddMeter(InfrastructureServiceCollection.ModelTelemetryName)
+                .AddInfrastructureInstrumentation()
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
-                .AddRuntimeInstrumentation()
-                .AddNpgsqlInstrumentation());
+                .AddRuntimeInstrumentation());
 
         if (!string.IsNullOrWhiteSpace(builder.Configuration[EndpointSetting]))
         {

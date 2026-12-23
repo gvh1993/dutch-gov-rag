@@ -24,9 +24,6 @@ public static class InfrastructureServiceCollection
     /// <summary>Tag of the health checks that must pass before the service receives traffic.</summary>
     public const string ReadyTag = "ready";
 
-    /// <summary>Name of the traces and metrics of the language models: which model, how long, and how many tokens.</summary>
-    public const string ModelTelemetryName = "DutchGovRag.Models";
-
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString(ConnectionStringName)

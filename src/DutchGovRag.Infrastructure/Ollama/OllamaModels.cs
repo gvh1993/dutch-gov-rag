@@ -22,6 +22,9 @@ internal static class OllamaModels
     /// </summary>
     public const int EmbeddingDimensions = 1024;
 
+    /// <summary>Name of the traces and metrics of the language models: which model, how long, and how many tokens.</summary>
+    public const string TelemetryName = "DutchGovRag.Models";
+
     /// <summary>
     /// Tokens for the prompt and the answer together. Ollama silently drops the start of a longer prompt, which is
     /// where the instructions are. Five chunks of about 700 tokens and an answer fit easily.
@@ -42,7 +45,7 @@ internal static class OllamaModels
         // Never record the text, not even when an environment variable asks for it: a question can contain personal data.
         return services.AddSingleton(provider => new EmbeddingGeneratorBuilder<string, Embedding<float>>(CreateClient(provider, connectionName, model))
             .UseOpenTelemetry(
-                sourceName: InfrastructureServiceCollection.ModelTelemetryName,
+                sourceName: TelemetryName,
                 configure: telemetry => telemetry.EnableSensitiveData = false)
             .Build());
     }
@@ -59,7 +62,7 @@ internal static class OllamaModels
                 .AddOllamaOption(OllamaOption.Think, false))
             // The same rule as for the embeddings: no questions, sources or answers in the telemetry.
             .UseOpenTelemetry(
-                sourceName: InfrastructureServiceCollection.ModelTelemetryName,
+                sourceName: TelemetryName,
                 configure: telemetry => telemetry.EnableSensitiveData = false)
             .Build());
     }
