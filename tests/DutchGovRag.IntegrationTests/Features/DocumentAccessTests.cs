@@ -76,6 +76,21 @@ public class DocumentAccessTests(RagApiFactory factory)
         (await response.Content.ReadFromJsonAsync<Problem>())!.Errors.Keys.Should().Equal(expected);
     }
 
+    /// <summary>A longer paragraph would not fit in the prompt, and a paragraph is never split.</summary>
+    [Test]
+    [Arguments(2000, HttpStatusCode.OK)]
+    [Arguments(2001, HttpStatusCode.BadRequest)]
+    public async Task Import_GivenLongParagraph_ShouldHaveMaximum(int length, HttpStatusCode expected)
+    {
+        using var client = factory.CreateClient();
+        var text = $"Eerste alinea.\n{new string('a', length)}";
+
+        using var response = await client.PutAsJsonAsync(
+            "/documents/lang", new { title = "Titel", source = "https://intranet.example", readerGroups = new[] { "/nobody" }, sections = new[] { new { heading = "1", text } } });
+
+        response.StatusCode.Should().Be(expected);
+    }
+
     [Test]
     public async Task Import_GivenOnlyRoleForLaws_ShouldBeForbidden()
     {

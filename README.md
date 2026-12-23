@@ -49,7 +49,7 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 ```json
 {
   "found": false,
-  "answer": "Dat weet ik niet. Ik kan het antwoord niet vinden in de geïmporteerde wetten.",
+  "answer": "Dat weet ik niet. Ik kan het antwoord niet vinden in de geïmporteerde bronnen.",
   "sources": [],
   "model": null
 }
@@ -238,7 +238,7 @@ The report names the model and the median time per answer. To see whether the mo
 - [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server. Also:
   - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks
   - access per document (done): search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
-- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes. Also:
+- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
   - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
   - one page of accountability: purpose, risks, limitations and who decides. The chat UI says that you are talking to an AI
 - [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data. Evals measure per field how often the extracted data is right, and the attacks of step 3 are repeated in mail

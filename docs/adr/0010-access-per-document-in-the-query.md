@@ -29,6 +29,7 @@ An instruction in the prompt, such as "do not tell this to other departments", i
 
 - An answer never says that a hidden document exists. The user gets "Dat weet ik niet", the same as when there is no document.
 - The rights are copied at import. When they change at the source, someone has to change them here too. For now that means importing the document again; the database only needs a change of one row, so an endpoint for it can be added without new embeddings.
+- When two imports of the same document overlap, the one that finishes last wins, also for the readers. So a slow import can undo a stricter one that was sent later. This has to be solved before importing is possible outside Development (step 4 of the roadmap).
 - A user who leaves a group keeps access until the token expires; for the local tools that is five minutes.
 - Group names must be the same in the login server and in the import. A typing error hides a document; it does not open it.
 - There are no rights per person and no "everyone except", only groups.

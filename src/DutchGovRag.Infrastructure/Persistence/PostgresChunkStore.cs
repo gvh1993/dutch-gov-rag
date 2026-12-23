@@ -26,10 +26,11 @@ internal sealed class PostgresChunkStore(NpgsqlDataSource dataSource) : IChunkWr
                 reader_groups text[] NOT NULL
             );
 
-            -- A database from before the internal documents only has laws, which everyone may read.
+            -- A database from before the internal documents only has laws, which everyone may read. When both tables exist,
+            -- an older version ran in between and created an old table again. That one is left alone.
             DO $migration$
             BEGIN
-                IF to_regclass('law_chunks') IS NOT NULL THEN
+                IF to_regclass('law_chunks') IS NOT NULL AND to_regclass('chunks') IS NULL THEN
                     INSERT INTO documents (id, reader_groups) SELECT DISTINCT law_id, '{{{Reader.Everyone}}}'::text[] FROM law_chunks;
                     ALTER TABLE law_chunks RENAME TO chunks;
                     ALTER TABLE chunks RENAME COLUMN law_id TO document_id;
