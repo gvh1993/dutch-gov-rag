@@ -14,8 +14,9 @@ namespace DutchGovRag.IntegrationTests;
 [Category("Live")]
 public class LiveLawSourceTests
 {
-    // A fixed date, so the expected values do not change when the law does.
-    private static readonly DateOnly Date = new(2026, 12, 22);
+    // A fixed date, so the expected values do not change when the law does. It lies in a version that already has an end
+    // date: a new version can be published days after it took effect, and then also applies to those days.
+    private static readonly DateOnly Date = new(2026, 12, 14);
 
     [Test]
     [Arguments("BWBR0005537", "Artikel 3:4", "nadelige gevolgen van een besluit",
