@@ -20,7 +20,7 @@ This is a showcase of building AI applications responsibly, for two things that 
 
 **You stay in control of your data and your platform.** Sovereign also means that you can easily host it yourself, or move it.
 
-- *Works now:* the language models, the database and the application run locally. No question leaves your machine. The models are behind the interfaces of Microsoft.Extensions.AI, so another provider only changes one layer.
+- *Works now:* the language models, the database and the application run locally. No question leaves your machine. The models are behind the interfaces of Microsoft.Extensions.AI, so another provider only changes one layer. The telemetry leaves out questions and answers.
 - *Planned:* one set of containers that runs with any host, proven by actually moving it.
 
 ## Example
@@ -70,6 +70,8 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 Design decisions are recorded in [docs/adr](docs/adr).
 
 ## How it works
+
+New to terms such as embedding, chunk or groundedness? See the [glossary](docs/glossary.md).
 
 ```mermaid
 flowchart LR
@@ -150,6 +152,18 @@ curl http://localhost:5080/answers --json '{"question":"Binnen hoeveel tijd moet
 | `/health/live` | The process responds |
 | `/health/ready` | PostgreSQL is reachable and offers pgvector |
 
+### See what happens
+
+The Aspire dashboard shows a trace of every question, with the model, the time and the number of tokens of each step. For the question above, on four CPU cores with the models already loaded:
+
+| Step | Time | Tokens |
+| --- | --- | --- |
+| Embed the question (bge-m3) | 0.1 s | |
+| Find the closest articles (PostgreSQL) | 0.004 s | |
+| Write the answer (gemma4:e2b) | 41 s | 1,837 read, 92 written |
+
+The questions and answers themselves are never recorded, because they can contain personal data. See [ADR 8](docs/adr/0008-telemetry-without-questions.md). The API uses OpenTelemetry, so other monitoring products can receive the data too: set `OTEL_EXPORTER_OTLP_ENDPOINT` to their address. Without it, nothing is sent.
+
 ## Tests
 
 ```bash
@@ -208,10 +222,14 @@ The report of the answers names the model and the median time per answer. To see
 
 - [x] **0. Foundation:** solution structure, local environment, CI with build and tests
 - [x] **1. Basic RAG:** ingest and chunk laws, local embeddings with Ollama, answers with citations
-- [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after
-- [ ] **3. Safety and observability:** guardrails, authentication and rate limiting, an MCP server, OpenTelemetry
-- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes
-- [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data
+- [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after. After that a larger set of questions, with the expected answers reviewed by a person
+- [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication and rate limiting, and an MCP server. Also:
+  - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks
+  - access per document: search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
+- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes. Also:
+  - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
+  - one page of accountability: purpose, risks, limitations and who decides. The chat UI says that you are talking to an AI
+- [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data. Evals measure per field how often the extracted data is right, and the attacks of step 3 are repeated in mail
 - [ ] **6. Comparison with Microsoft Foundry:** the same evals on the local version and on a version with Azure services, comparing quality, speed and cost
 - [ ] **7. Groundedness:** check for every sentence of an answer whether the cited article supports it. The evals now only see what is missing, so a complete answer with a made-up time limit still counts as correct
 

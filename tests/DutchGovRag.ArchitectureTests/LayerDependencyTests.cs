@@ -16,6 +16,7 @@ public class LayerDependencyTests
     private static readonly Assembly Domain = typeof(Law).Assembly;
     private static readonly Assembly Application = typeof(ILawSource).Assembly;
     private static readonly Assembly Infrastructure = typeof(InfrastructureServiceCollection).Assembly;
+    private static readonly Assembly Api = typeof(Program).Assembly;
 
     [Test]
     public void Domain_ShouldNotDependOnOtherLayersOrFrameworks() =>
@@ -43,5 +44,12 @@ public class LayerDependencyTests
         Types.InAssembly(Infrastructure)
             .ShouldNot()
             .HaveDependencyOn(ApiNamespace)
+            .ShouldPass();
+
+    [Test]
+    public void Api_ShouldNotDependOnDatabaseOrModelLibraries() =>
+        Types.InAssembly(Api)
+            .ShouldNot()
+            .HaveDependencyOnAny("Npgsql", "OllamaSharp")
             .ShouldPass();
 }
