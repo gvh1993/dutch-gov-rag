@@ -20,7 +20,7 @@ internal static class AnswerPrompt
         - Neem termijnen, bedragen en uitzonderingen precies over.
         """;
 
-    public static IReadOnlyList<ChatMessage> Create(string question, IReadOnlyList<LawChunk> sources)
+    public static IReadOnlyList<ChatMessage> Create(string question, IReadOnlyList<DocumentChunk> sources)
     {
         var numbered = sources.Select((source, index) => $"[{index + 1}] {source.Text}");
 

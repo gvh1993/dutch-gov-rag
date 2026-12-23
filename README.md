@@ -15,7 +15,7 @@ This is a showcase of building AI applications responsibly, for two things that 
 
 **The AI proposes, code checks, a person decides.**
 
-- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. When the laws do not contain the answer, the assistant can say so.
+- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so.
 - *Planned:* the application will extract data from incoming mail, code will validate it and calculate deadlines, and nothing will be recorded until an employee approves it. Corrections become new test cases.
 
 **You stay in control of your data and your platform.** Sovereign also means that you can easily host it yourself, or move it.
@@ -49,7 +49,7 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 ```json
 {
   "found": false,
-  "answer": "Dat weet ik niet. Ik kan het antwoord niet vinden in de geïmporteerde wetten.",
+  "answer": "Dat weet ik niet. Ik kan het antwoord niet vinden in de geïmporteerde bronnen.",
   "sources": [],
   "model": null
 }
@@ -76,10 +76,11 @@ New to terms such as embedding, chunk or groundedness? See the [glossary](docs/g
 ```mermaid
 flowchart LR
     subgraph Import
-        bwb[Open data of<br/>wetten.overheid.nl] --> chunk[Split per article] --> embed[Embed<br/>bge-m3]
+        bwb[Open data of<br/>wetten.overheid.nl] --> chunk[Split per article<br/>or section]
+        internal[Internal documents<br/>with their readers] --> chunk --> embed[Embed<br/>bge-m3]
     end
     subgraph Answer
-        question[Question] --> embedq[Embed<br/>bge-m3] --> search[Five closest<br/>chunks] --> model[Gemma 4] --> check{Valid<br/>citation?}
+        question[Question] --> embedq[Embed<br/>bge-m3] --> search[Five closest chunks<br/>that the user may read] --> model[Gemma 4] --> check{Valid<br/>citation?}
         check -- yes --> answer[Answer with sources]
         check -- no --> unknown[Dat weet ik niet]
     end
@@ -91,7 +92,8 @@ flowchart LR
 2. Repealed articles and articles that are not in force yet are left out.
 3. The text is split per article, so every chunk has exactly one citation and a link to its source. See [ADR 2](docs/adr/0002-one-citation-per-chunk.md).
 4. Every chunk gets an embedding from a local model and is stored in PostgreSQL. A question is matched on meaning, not on exact words. See [ADR 3](docs/adr/0003-local-embeddings-with-bge-m3.md).
-5. For an answer, a local language model gets the five closest chunks and may only use those. A reply without a valid citation is not shown. See [ADR 4](docs/adr/0004-only-answers-with-valid-citations.md).
+5. Search only looks at laws and at internal documents that the user may read. See [ADR 10](docs/adr/0010-access-per-document-in-the-query.md).
+6. For an answer, a local language model gets the five closest chunks and may only use those. A reply without a valid citation is not shown. See [ADR 4](docs/adr/0004-only-answers-with-valid-citations.md).
 
 ## Limitations
 
@@ -102,6 +104,7 @@ flowchart LR
 - **The score does not count made-up claims.** An answer that contains everything it should, and also something wrong, still counts as correct. So the real score can be lower; see step 7 of the [roadmap](#roadmap).
 - **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
 - **Annexes of laws are not included yet.**
+- **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes.
 
 ## Getting started
 
@@ -150,14 +153,35 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 | Endpoint | Purpose | Access |
 | --- | --- | --- |
 | `PUT /laws/{id}` | Import or replace a law (Development only) | Role `law-importer` |
+| `PUT /documents/{id}` | Import or replace an internal document (Development only) | Role `document-importer` |
 | `POST /answers` | Answer a question, with citations | Logged in |
-| `GET /search?question=...&limit=5` | The articles closest to a question, with their source | Logged in |
+| `GET /search?question=...&limit=5` | The texts closest to a question, with their source | Logged in |
 | `/health/live` | The process responds | Everyone |
 | `/health/ready` | PostgreSQL is reachable and offers pgvector | Everyone |
 
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](docs/adr/0009-login-with-openid-connect.md).
 
 Every user has limits, so one user cannot keep the language model busy for everyone: 60 requests per minute, and one answer at a time. Above that the API replies `429 Too Many Requests`. Change them with the settings `RateLimits:RequestsPerMinute` and `RateLimits:AnswersAtOnce`. The counts are kept in memory, so with more than one instance of the API each instance counts for itself.
+
+### Access per document
+
+Laws are public, but the documents of an organisation are not. Every document has groups that may read it, and the database query only searches the documents of the user's own groups. So the language model never gets a text that the user may not see. See [ADR 10](docs/adr/0010-access-per-document-in-the-query.md).
+
+To try it, import the [made-up documents](samples/internal-documents) and ask the same question as two different employees:
+
+```bash
+TOKEN=$(dotnet run --project evals/DutchGovRag.Evals -- token)
+for id in werkinstructie-bezwaar regeling-functioneringsgesprekken; do
+  curl -X PUT http://localhost:5080/documents/$id -H "Authorization: Bearer $TOKEN" --json @samples/internal-documents/$id.json
+done
+
+for client in demo-legal demo-hr; do
+  TOKEN=$(dotnet run --project evals/DutchGovRag.Evals -- token --client $client)
+  curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"question":"Tot welk bedrag mag ik zelfstandig schikken?"}'
+done
+```
+
+In our test, with the Woo imported as well, the lawyer got "Een medewerker mag zelfstandig schikken tot 2.500 euro" (an employee may settle for up to 2,500 euros by themselves), with the work instruction as source. The search of the HR employee did not return the work instruction. The small model should then have said that it does not know, but it gave an irrelevant answer from the Woo. That is a matter of quality, not of access.
 
 ### See what happens
 
@@ -232,8 +256,8 @@ The report of the answers names the model and the median time per answer. To see
 - [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after. After that a larger set of questions, with the expected answers reviewed by a person
 - [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server. Also:
   - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks
-  - access per document: search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
-- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes. Also:
+  - access per document (done): search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
+- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
   - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
   - one page of accountability: purpose, risks, limitations and who decides. The chat UI says that you are talking to an AI
 - [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data. Evals measure per field how often the extracted data is right, and the attacks of step 3 are repeated in mail

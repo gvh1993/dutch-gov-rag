@@ -1,4 +1,5 @@
 using DutchGovRag.Api.Features.Answers.AnswerQuestion;
+using DutchGovRag.Api.Features.Documents.ImportDocument;
 using DutchGovRag.Api.Features.Laws.ImportLaw;
 using DutchGovRag.Api.Features.Search.SearchLaws;
 using DutchGovRag.Api.Health;
@@ -35,8 +36,9 @@ app.MapAnswerQuestion();
 
 if (app.Environment.IsDevelopment())
 {
-    // Importing is expensive and changes data. It needs its own role, and stays limited to Development for now.
+    // Importing is expensive and changes data. It needs its own roles, and stays limited to Development for now.
     app.MapImportLaw();
+    app.MapImportDocument();
 
     await app.Services.CreateDatabaseSchemaAsync();
 }

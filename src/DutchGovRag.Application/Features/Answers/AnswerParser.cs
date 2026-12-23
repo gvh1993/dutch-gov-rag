@@ -11,7 +11,7 @@ namespace DutchGovRag.Application.Features.Answers;
 internal static partial class AnswerParser
 {
     /// <summary>Gets the answer, or null when the model did not know it or did not cite properly.</summary>
-    public static Answer? Parse(string reply, IReadOnlyList<LawChunk> sources)
+    public static Answer? Parse(string reply, IReadOnlyList<DocumentChunk> sources)
     {
         if (reply.Contains(AnswerPrompt.Unknown, StringComparison.OrdinalIgnoreCase))
         {

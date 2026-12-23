@@ -23,6 +23,9 @@ public sealed class RagApiFactory : WebApplicationFactory<Program>, IAsyncInitia
     /// <summary>The laws that the API can import.</summary>
     public FakeLawSource Laws { get; } = new();
 
+    /// <summary>For tests that need a database of their own on the same server.</summary>
+    public string ConnectionString => _database.GetConnectionString();
+
     public async Task InitializeAsync()
     {
         await _database.StartAsync();

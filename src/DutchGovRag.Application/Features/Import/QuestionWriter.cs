@@ -18,7 +18,7 @@ public sealed class QuestionWriter(IChatClient chatClient)
         """;
 
     /// <returns>At most three questions; fewer, or none, when the model does not follow the instructions.</returns>
-    public async Task<IReadOnlyList<string>> WriteAsync(LawChunk chunk, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> WriteAsync(DocumentChunk chunk, CancellationToken cancellationToken)
     {
         var response = await chatClient.GetResponseAsync(
             [new ChatMessage(ChatRole.System, Instructions), new ChatMessage(ChatRole.User, chunk.Text)],

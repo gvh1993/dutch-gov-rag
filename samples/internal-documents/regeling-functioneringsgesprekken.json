@@ -1,0 +1,17 @@
+{
+  "title": "Regeling functioneringsgesprekken (fictief)",
+  "source": "https://intranet.example/regeling-functioneringsgesprekken",
+  "readerGroups": [
+    "/human-resources"
+  ],
+  "sections": [
+    {
+      "heading": "1. Planning",
+      "text": "Elke medewerker heeft twee keer per jaar een functioneringsgesprek: in april en in oktober."
+    },
+    {
+      "heading": "2. Beoordeling",
+      "text": "Bij twee onvoldoendes achter elkaar start de leidinggevende samen met de personeelsadviseur een verbetertraject van zes maanden."
+    }
+  ]
+}

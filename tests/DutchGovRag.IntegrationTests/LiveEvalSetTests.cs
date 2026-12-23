@@ -25,7 +25,7 @@ public class LiveEvalSetTests
         foreach (var id in evalSet.Laws)
         {
             var law = await lawSource.GetInForceAsync(new BwbId(id), DateOnly.FromDateTime(DateTime.UtcNow), CancellationToken.None);
-            citations.AddRange(LawChunker.Split(law!).Select(chunk => chunk.Citation));
+            citations.AddRange(DocumentChunker.Split(law!).Select(chunk => chunk.Citation));
         }
 
         citations.Should().Contain(evalSet.Questions.SelectMany(question => question.Articles));

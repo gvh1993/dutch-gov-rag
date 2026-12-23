@@ -23,6 +23,7 @@
   <!-- The realm of the local environment, to test it with a real Keycloak. -->
   <ItemGroup>
     <None Include="..\..\src\DutchGovRag.AppHost\keycloak\dutch-gov-rag-realm.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\internal-documents\*.json" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

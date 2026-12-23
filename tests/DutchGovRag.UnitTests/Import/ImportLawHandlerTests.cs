@@ -33,7 +33,7 @@ public class ImportLawHandlerTests
 
     /// <summary>By default no questions are written, so a missing chat client is no problem.</summary>
     private static ImportLawHandler CreateHandler(ILawSource source, IChunkWriter writer, TimeProvider time) =>
-        new(source, new IndexEmbeddingGenerator(), new QuestionWriter(chatClient: null!), writer, new ImportOptions(), time);
+        new(source, new ChunkIndexer(new IndexEmbeddingGenerator(), new QuestionWriter(chatClient: null!), writer, new ImportOptions()), time);
 
     private sealed class StubLawSource(int articleCount) : ILawSource
     {
@@ -67,7 +67,8 @@ public class ImportLawHandlerTests
     {
         public IReadOnlyList<EmbeddedChunk> Chunks { get; private set; } = [];
 
-        public Task ReplaceAsync(BwbId lawId, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken)
+        public Task ReplaceAsync(
+            string documentId, IReadOnlyList<string> readerGroups, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken)
         {
             Chunks = chunks;
             return Task.CompletedTask;

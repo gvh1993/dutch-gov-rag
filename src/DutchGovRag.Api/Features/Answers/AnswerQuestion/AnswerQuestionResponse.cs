@@ -9,7 +9,7 @@ namespace DutchGovRag.Api.Features.Answers.AnswerQuestion;
 internal sealed record AnswerQuestionResponse(
     bool Found, string Answer, IReadOnlyList<AnswerQuestionResponse.Source> Sources, string? Model)
 {
-    private const string NotFound = "Dat weet ik niet. Ik kan het antwoord niet vinden in de geïmporteerde wetten.";
+    private const string NotFound = "Dat weet ik niet. Ik kan het antwoord niet vinden in de geïmporteerde bronnen.";
 
     public static AnswerQuestionResponse From(Answer? answer) => answer is null
         ? new(false, NotFound, [], Model: null)

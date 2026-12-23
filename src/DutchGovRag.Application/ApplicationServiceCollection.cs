@@ -13,7 +13,9 @@ public static class ApplicationServiceCollection
             .AddSingleton(TimeProvider.System)
             .AddSingleton(importOptions)
             .AddTransient<QuestionWriter>()
+            .AddTransient<ChunkIndexer>()
             .AddTransient<ImportLawHandler>()
+            .AddTransient<ImportDocumentHandler>()
             .AddTransient<SearchLawsHandler>()
             .AddTransient<AnswerQuestionHandler>();
 }
