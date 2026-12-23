@@ -7,6 +7,7 @@ using DutchGovRag.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Testcontainers.Keycloak;
 
 namespace DutchGovRag.IntegrationTests;
@@ -18,6 +19,7 @@ public class SecurityTests(RagApiFactory factory)
     [Arguments("GET", "/search?question=ballon")]
     [Arguments("POST", "/answers")]
     [Arguments("PUT", "/laws/BWBR0000020")]
+    [Arguments("PUT", "/documents/handleiding")]
     [Arguments("GET", "/does-not-exist")]
     public async Task Request_GivenNoToken_ShouldBeUnauthorized(string method, string path)
     {
@@ -53,15 +55,15 @@ public class SecurityTests(RagApiFactory factory)
     public async Task Import_GivenTokenWithoutRole_ShouldBeForbidden()
     {
         factory.Laws.Set("BWBR0000021", "Rolwet", "Een rol is rond.");
-        var token = TestTokens.Create(role: "another-role");
+        var token = TestTokens.Create(roles: ["another-role"]);
 
         (await SendAsync("PUT", "/laws/BWBR0000021", token)).Should().Be(HttpStatusCode.Forbidden);
         (await SendAsync("GET", "/search?question=rol", token)).Should().Be(HttpStatusCode.OK);
     }
 
-    /// <summary>The settings of the login server and those of the API must match: address, audience and name of the role.</summary>
+    /// <summary>The settings of the login server and those of the API must match: address, audience, and the names of the role, user id and groups.</summary>
     [Test]
-    public async Task Import_GivenTokenOfRealKeycloak_ShouldBeAllowed()
+    public async Task Request_GivenTokensOfRealKeycloak_ShouldGetTheirRights()
     {
         const string Secret = "only-for-this-test";
         // Same image as the Aspire AppHost uses.
@@ -81,13 +83,38 @@ public class SecurityTests(RagApiFactory factory)
                 options.Configuration = null;
             })));
         factory.Laws.Set("BWBR0000022", "Sleutelwet", "Een sleutel past.");
-        using var login = new AccessTokenHandler(authority, "local-tools", Secret, TimeProvider.System) { InnerHandler = new HttpClientHandler() };
-        using var client = api.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await login.GetTokenAsync(CancellationToken.None));
+        using var tools = await LogInAsync("local-tools");
+        using var legal = await LogInAsync("demo-legal");
+        using var humanResources = await LogInAsync("demo-hr");
 
-        using var response = await client.PutAsync("/laws/BWBR0000022", content: null);
+        using var law = await tools.PutAsync("/laws/BWBR0000022", content: null);
+        using var document = await tools.PutAsJsonAsync("/documents/sleutelplan", new
+        {
+            title = "Sleutelplan",
+            source = "https://intranet.example/sleutelplan",
+            readerGroups = new[] { "/legal" },
+            sections = new[] { new { heading = "1. Kluis", text = "Het sleutelplan van de kluis." } },
+        });
+        using var forbidden = await legal.PutAsync("/laws/BWBR0000022", content: null);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        law.StatusCode.Should().Be(HttpStatusCode.OK);
+        document.StatusCode.Should().Be(HttpStatusCode.OK);
+        forbidden.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await legal.GetStringAsync("/search?question=sleutelplan&limit=20")).Should().Contain("Sleutelplan, 1. Kluis");
+        (await humanResources.GetStringAsync("/search?question=sleutelplan&limit=20")).Should().NotContain("Sleutelplan, 1. Kluis");
+
+        async Task<HttpClient> LogInAsync(string client)
+        {
+            using var login = new AccessTokenHandler(authority, client, Secret, TimeProvider.System) { InnerHandler = new HttpClientHandler() };
+            var token = await login.GetTokenAsync(CancellationToken.None);
+            // The limits are per user, so every token needs the id of its user.
+            new JsonWebToken(token).Subject.Should().NotBeNullOrEmpty();
+
+            var httpClient = api.CreateClient();
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            return httpClient;
+        }
     }
 
     private async Task ShouldBeUnauthorizedAsync(string token) =>

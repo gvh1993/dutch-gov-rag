@@ -15,7 +15,7 @@ public class ImportLawHandlerTests
         var source = new StubLawSource(articleCount: 1);
         var time = new FixedTime(new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.Zero));
 
-        await new ImportLawHandler(source, new IndexEmbeddingGenerator(), new RecordingWriter(), time).HandleAsync(Id, CancellationToken.None);
+        await new ImportLawHandler(source, new ChunkIndexer(new IndexEmbeddingGenerator(), new RecordingWriter()), time).HandleAsync(Id, CancellationToken.None);
 
         source.RequestedDate.Should().Be(new DateOnly(2027, 1, 1));
     }
@@ -25,7 +25,7 @@ public class ImportLawHandlerTests
     {
         var writer = new RecordingWriter();
 
-        await new ImportLawHandler(new StubLawSource(articleCount: 40), new IndexEmbeddingGenerator(), writer, TimeProvider.System)
+        await new ImportLawHandler(new StubLawSource(articleCount: 40), new ChunkIndexer(new IndexEmbeddingGenerator(), writer), TimeProvider.System)
             .HandleAsync(Id, CancellationToken.None);
 
         writer.Chunks.Select(chunk => (chunk.Chunk.Citation, chunk.Embedding.Span[0]))
@@ -64,7 +64,8 @@ public class ImportLawHandlerTests
     {
         public IReadOnlyList<EmbeddedChunk> Chunks { get; private set; } = [];
 
-        public Task ReplaceAsync(BwbId lawId, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken)
+        public Task ReplaceAsync(
+            string documentId, IReadOnlyList<string> readerGroups, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken)
         {
             Chunks = chunks;
             return Task.CompletedTask;

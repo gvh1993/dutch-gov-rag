@@ -10,7 +10,6 @@ internal static class TestTokens
 {
     public const string Issuer = "https://login.test/realms/dutch-gov-rag";
     public const string Audience = "dutch-gov-rag-api";
-    public const string LawImporter = "law-importer";
 
     private static readonly RsaSecurityKey Key = CreateKey();
 
@@ -19,9 +18,12 @@ internal static class TestTokens
 
     public static RsaSecurityKey CreateKey() => new(RSA.Create(2048)) { KeyId = Guid.NewGuid().ToString() };
 
-    /// <summary>A token of a new user every time, because the limits are per user and tests run at the same time.</summary>
+    /// <summary>
+    /// A token of a new user every time, because the limits are per user and tests run at the same time. The user has
+    /// every role unless the test says otherwise, but no groups.
+    /// </summary>
     public static string Create(
-        string audience = Audience, string issuer = Issuer, string role = LawImporter, TimeSpan? validFor = null, SecurityKey? key = null)
+        string audience = Audience, string issuer = Issuer, string[]? roles = null, string[]? groups = null, TimeSpan? validFor = null, SecurityKey? key = null)
     {
         var expires = DateTime.UtcNow + (validFor ?? TimeSpan.FromHours(1));
 
@@ -32,7 +34,12 @@ internal static class TestTokens
             IssuedAt = expires.AddHours(-1),
             NotBefore = expires.AddHours(-1),
             Expires = expires,
-            Claims = new Dictionary<string, object> { ["sub"] = Guid.NewGuid().ToString(), ["roles"] = new[] { role } },
+            Claims = new Dictionary<string, object>
+            {
+                ["sub"] = Guid.NewGuid().ToString(),
+                ["roles"] = roles ?? ["law-importer", "document-importer"],
+                ["groups"] = groups ?? [],
+            },
             SigningCredentials = new SigningCredentials(key ?? Key, SecurityAlgorithms.RsaSha256),
         });
     }

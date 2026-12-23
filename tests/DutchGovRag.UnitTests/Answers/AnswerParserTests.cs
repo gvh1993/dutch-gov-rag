@@ -6,7 +6,7 @@ namespace DutchGovRag.UnitTests.Answers;
 
 public class AnswerParserTests
 {
-    private static readonly LawChunk[] Sources =
+    private static readonly DocumentChunk[] Sources =
     [
         new("Testwet, Artikel 1", "Text 1", new Uri("https://wetten.overheid.nl/1")),
         new("Testwet, Artikel 2", "Text 2", new Uri("https://wetten.overheid.nl/2")),

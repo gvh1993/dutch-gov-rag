@@ -1,0 +1,17 @@
+{
+  "title": "Werkinstructie bezwaar (fictief)",
+  "source": "https://intranet.example/werkinstructie-bezwaar",
+  "readerGroups": [
+    "/legal"
+  ],
+  "sections": [
+    {
+      "heading": "1. Ontvangst",
+      "text": "Registreer een bezwaarschrift op de dag van ontvangst in het zaaksysteem.\nStuur de indiener binnen vijf werkdagen een ontvangstbevestiging."
+    },
+    {
+      "heading": "2. Schikken",
+      "text": "Is de kans groot dat het besluit bij de rechter geen stand houdt? Bied de indiener dan een schikking aan.\nEen medewerker mag zelfstandig schikken tot 2.500 euro. Daarboven beslist het hoofd Juridische Zaken."
+    }
+  ]
+}
