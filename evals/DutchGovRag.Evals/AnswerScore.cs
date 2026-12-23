@@ -12,6 +12,15 @@ internal sealed record AnswerScore(EvalQuestion Question, AssistantAnswer Answer
     /// </summary>
     public static bool NeedsJudge(EvalQuestion question, AssistantAnswer answer) => question.IsAnswerable && answer.Found;
 
+    /// <summary>The check of every sentence against its sources; empty when the assistant did not answer.</summary>
+    public IReadOnlyList<SentenceCheck> Sentences { get; init; } = [];
+
+    /// <summary>
+    /// True when the sources support every sentence. Separate from the grade: that only shows what is missing, so a
+    /// complete answer with a made-up time limit is still <see cref="Grade.Correct"/>.
+    /// </summary>
+    public bool IsSupported => Sentences.Count > 0 && Sentences.All(sentence => sentence.Supported);
+
     public Grade Grade => Verdict?.Grade ?? (Question.IsAnswerable == Answer.Found ? Grade.Correct : Grade.Wrong);
 
     /// <summary>True when the answer refers to every article that it needs. Without that, an answer can still be right by luck.</summary>

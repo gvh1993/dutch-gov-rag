@@ -12,13 +12,13 @@ internal sealed class AssistantClient(HttpClient httpClient)
         return (await response.Content.ReadFromJsonAsync<ImportedLaw>(cancellationToken))!;
     }
 
-    /// <summary>Gets the citations of the closest chunks, the best match first. An article can occur more than once.</summary>
-    public async Task<IReadOnlyList<string>> SearchAsync(string question, int limit, CancellationToken cancellationToken)
+    /// <summary>Gets the closest chunks, the best match first. An article can occur more than once.</summary>
+    public async Task<IReadOnlyList<SearchResult>> SearchAsync(string question, int limit, CancellationToken cancellationToken)
     {
         var response = await httpClient.GetFromJsonAsync<SearchResponse>(
             $"/search?question={Uri.EscapeDataString(question)}&limit={limit}", cancellationToken);
 
-        return [.. response!.Results.Select(result => result.Citation)];
+        return response!.Results;
     }
 
     /// <summary>Asks a question, the same way as a user does.</summary>
@@ -31,9 +31,9 @@ internal sealed class AssistantClient(HttpClient httpClient)
     }
 
     private sealed record SearchResponse(IReadOnlyList<SearchResult> Results);
-
-    private sealed record SearchResult(string Citation);
 }
+
+internal sealed record SearchResult(string Citation, string Text);
 
 internal sealed record ImportedLaw(string Title, DateOnly ValidFrom);
 
@@ -43,4 +43,6 @@ internal sealed record ImportedLaw(string Title, DateOnly ValidFrom);
 /// <param name="Model">The language model that wrote the answer, or null when the assistant does not know the answer.</param>
 internal sealed record AssistantAnswer(bool Found, string Answer, IReadOnlyList<AnswerSource> Sources, string? Model = null);
 
-internal sealed record AnswerSource(string Citation);
+/// <param name="Number">The number that the answer uses for this source, which is its position in the search results.</param>
+/// <param name="Citation">The name of the article.</param>
+internal sealed record AnswerSource(int Number, string Citation);

@@ -7,8 +7,8 @@ namespace DutchGovRag.Evals;
 /// <summary>The server with the judge. To use another provider for the judge, return another <see cref="IChatClient"/>.</summary>
 internal sealed class OllamaServer(Uri endpoint) : IDisposable
 {
-    /// <summary>Tokens for the prompt and the verdict together. Ollama silently drops the start of a longer prompt.</summary>
-    private const int ContextLength = 4096;
+    /// <summary>Tokens for the prompt and the verdict together. Enough for the articles behind a sentence. Ollama silently drops the start of a longer prompt.</summary>
+    private const int ContextLength = 8192;
 
     // Loading a large model can take minutes, and so can one verdict on a CPU.
     private readonly HttpClient _httpClient = new() { BaseAddress = endpoint, Timeout = TimeSpan.FromMinutes(10) };

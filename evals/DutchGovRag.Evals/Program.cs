@@ -2,7 +2,8 @@
 //
 //   dotnet run --project evals/DutchGovRag.Evals -- retrieval   does search find the right articles?
 //   dotnet run --project evals/DutchGovRag.Evals -- answers     are the answers right, according to a judge?
-//   dotnet run --project evals/DutchGovRag.Evals -- judge       does the judge agree with checks by hand?
+//   dotnet run --project evals/DutchGovRag.Evals -- judge       does the judge see the same points as a person?
+//   dotnet run --project evals/DutchGovRag.Evals -- sources     does the judge see the same unsupported sentences?
 //
 // Options, with their defaults:
 //   --api http://localhost:5080   --ollama http://localhost:11435   --judge-model qwen3.5:9b
@@ -47,8 +48,12 @@ switch (command)
         await MeasureJudgeAsync();
         return 0;
 
+    case "sources":
+        await MeasureSourceJudgeAsync();
+        return 0;
+
     default:
-        await Console.Error.WriteLineAsync("Choose what to measure: retrieval, answers or judge.");
+        await Console.Error.WriteLineAsync("Choose what to measure: retrieval, answers, judge or sources.");
         return 1;
 }
 
@@ -58,8 +63,8 @@ async Task MeasureRetrievalAsync()
     var scores = new List<RetrievalScore>();
     foreach (var question in evalSet.Questions.Where(question => question.IsAnswerable))
     {
-        var citations = await assistant.SearchAsync(question.Question, RetrievalScore.SearchLimit, cancellation.Token);
-        scores.Add(RetrievalScore.Create(question, citations));
+        var results = await assistant.SearchAsync(question.Question, RetrievalScore.SearchLimit, cancellation.Token);
+        scores.Add(RetrievalScore.Create(question, [.. results.Select(result => result.Citation)]));
         Console.WriteLine($"{(scores[^1].IsComplete ? "Found" : "Missed"),-8} {question.Id}");
     }
 
@@ -87,14 +92,20 @@ async Task MeasureAnswersAsync()
 
     using var chatClient = await ollama.CreateJudgeAsync(judgeModel, cancellation.Token);
     var judge = new AnswerJudge(chatClient);
+    var sourceJudge = new SourceJudge(chatClient);
     var scores = new List<AnswerScore>();
     foreach (var (question, answer) in answers)
     {
         var verdict = AnswerScore.NeedsJudge(question, answer)
             ? await judge.JudgeAsync(question, answer.Answer, cancellation.Token)
             : null;
-        scores.Add(new AnswerScore(question, answer, verdict));
-        Console.WriteLine($"{scores[^1].Grade,-8} {question.Id}");
+        var sentences = answer.Found
+            ? await sourceJudge.JudgeAsync(
+                question.Question, answer.Answer, await GetSourcesAsync(question, answer), cancellation.Token)
+            : [];
+        scores.Add(new AnswerScore(question, answer, verdict) { Sentences = sentences });
+        Console.WriteLine(
+            $"{scores[^1].Grade,-8} {question.Id}: {sentences.Count(sentence => sentence.Supported)} of {sentences.Count} sentences supported");
     }
 
     await WriteAsync(Report.ForAnswers(today, run, judgeModel, laws, scores));
@@ -114,6 +125,36 @@ async Task MeasureJudgeAsync()
     }
 
     await WriteAsync(Report.ForJudge(today, judgeModel, scores));
+}
+
+async Task MeasureSourceJudgeAsync()
+{
+    using var chatClient = await ollama.CreateJudgeAsync(judgeModel, cancellation.Token);
+    var judge = new SourceJudge(chatClient);
+    var scores = new List<SourceCalibrationScore>();
+    foreach (var answer in SourceCalibration.Load())
+    {
+        var question = evalSet.Questions.Single(question => question.Id == answer.Id);
+        foreach (var example in answer.Sentences)
+        {
+            var check = await judge.JudgeSentenceAsync(
+                question.Question, answer.Answer, example.Text, answer.Sources, cancellation.Token);
+            scores.Add(new SourceCalibrationScore(question, example, check));
+            Console.WriteLine($"{(scores[^1].Agrees ? "Same" : "Differs"),-8} {question.Id}: {example.Text}");
+        }
+    }
+
+    await WriteAsync(Report.ForSourceJudge(today, judgeModel, scores));
+}
+
+// The answer only names its sources. The same search gives their text.
+async Task<IReadOnlyDictionary<int, string>> GetSourcesAsync(EvalQuestion question, AssistantAnswer answer)
+{
+    var results = await assistant.SearchAsync(question.Question, RetrievalScore.SourceCount, cancellation.Token);
+
+    return answer.Sources.ToDictionary(source => source.Number, source => results[source.Number - 1] is var result && result.Citation == source.Citation
+        ? result.Text
+        : throw new InvalidDataException($"Search does not return source {source.Number} of '{question.Id}'."));
 }
 
 // Always import: the report must name the version of the law that was used.

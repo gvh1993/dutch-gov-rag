@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using DutchGovRag.Evals;
-using Microsoft.Extensions.AI;
 
 namespace DutchGovRag.UnitTests.Evals;
 
@@ -29,22 +28,5 @@ public class AnswerJudgeTests
         var judge = () => new AnswerJudge(chatClient).JudgeAsync(Question, "Core. [1]", CancellationToken.None);
 
         await judge.Should().ThrowAsync<InvalidDataException>();
-    }
-
-    private sealed class StubChatClient(string reply) : IChatClient
-    {
-        public Task<ChatResponse> GetResponseAsync(
-            IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)));
-
-        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-        public void Dispose()
-        {
-        }
     }
 }

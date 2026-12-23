@@ -7,7 +7,7 @@ public class AnswerScoreTests
 {
     private static readonly EvalQuestion Answerable = new("id", "Question?", ["Core.", "Detail."], ["A", "B"]);
     private static readonly EvalQuestion Unanswerable = new("id", "Question?", [], []);
-    private static readonly AssistantAnswer Found = new(true, "Reply. [1]", [new("A"), new("X")]);
+    private static readonly AssistantAnswer Found = new(true, "Reply. [1]", [new(1, "A"), new(2, "X")]);
     private static readonly AssistantAnswer NotFound = new(false, "Dat weet ik niet.", []);
 
     [Test]
@@ -36,10 +36,22 @@ public class AnswerScoreTests
     }
 
     [Test]
+    public void IsSupported_GivenOneUnsupportedSentence_ShouldBeFalseWhateverTheGrade()
+    {
+        var complete = new Verdict([new PointCheck("Quote.", true), new PointCheck("Quote.", true)]);
+        var supported = new AnswerScore(Answerable, Found, complete) { Sentences = [new("Reply. [1]", "Quote.", true)] };
+        var madeUp = supported with { Sentences = [.. supported.Sentences, new("Made up. [1]", "", false)] };
+
+        supported.IsSupported.Should().BeTrue();
+        madeUp.IsSupported.Should().BeFalse();
+        madeUp.Grade.Should().Be(Grade.Correct);
+    }
+
+    [Test]
     public void CitesNeededArticles_ShouldRequireAllOfThem()
     {
         new AnswerScore(Answerable, Found, Verdict: null).CitesNeededArticles.Should().BeFalse();
-        new AnswerScore(Answerable, Found with { Sources = [new("B"), new("A")] }, Verdict: null).CitesNeededArticles.Should().BeTrue();
+        new AnswerScore(Answerable, Found with { Sources = [new(1, "B"), new(2, "A")] }, Verdict: null).CitesNeededArticles.Should().BeTrue();
     }
 
     [Test]

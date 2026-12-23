@@ -1,0 +1,419 @@
+[
+  {
+    "id": "woo-decision-term",
+    "answer": "Het bestuursorgaan beslist op een Woo-verzoek zo spoedig mogelijk, maar uiterlijk binnen vier weken na ontvangst van het verzoek [2, 1]. Het bestuursorgaan kan de beslissing voor ten hoogste twee weken verdagen indien de omvang of de gecompliceerdheid van de informatie een verlenging rechtvaardigt [2]. De termijn voor het geven van een beschikking kan worden opgeschort indien een zienswijze is ingediend [2].",
+    "sources": {
+      "1": "Algemene wet bestuursrecht, Artikel 3:18\nHoofdstuk 3 Algemene bepalingen over besluiten\nAfdeling 3.4 Uniforme openbare voorbereidingsprocedure\n\n1 Indien het een besluit op aanvraag betreft, neemt het bestuursorgaan het besluit zo spoedig mogelijk, doch uiterlijk zes maanden na ontvangst van de aanvraag.\n2 Indien de aanvraag een zeer ingewikkeld of omstreden onderwerp betreft, kan het bestuursorgaan, alvorens een ontwerp ter inzage te leggen, binnen acht weken na ontvangst van de aanvraag de in het eerste lid bedoelde termijn met een redelijke termijn verlengen. Voordat het bestuursorgaan een besluit tot verlenging neemt, stelt het de aanvrager in de gelegenheid zijn zienswijze daarover naar voren te brengen.\n3 In afwijking van het eerste lid neemt het bestuursorgaan het besluit uiterlijk twaalf weken na de terinzagelegging van het ontwerp, indien het een besluit betreft:\na. inzake intrekking van een besluit;\nb. inzake wijziging van een besluit en de aanvraag is gedaan door een ander dan degene tot wie het te wijzigen besluit is gericht.\n4 Indien geen zienswijzen naar voren zijn gebracht, doet het bestuursorgaan daarvan zo spoedig mogelijk nadat de termijn voor het naar voren brengen van zienswijzen is verstreken, mededeling op de wijze, bedoeld in artikel 3:12, eerste lid. In afwijking van het eerste of derde lid neemt het bestuursorgaan het besluit in dat geval binnen vier weken nadat de termijn voor het naar voren brengen van zienswijzen is verstreken.",
+      "2": "Wet open overheid, Artikel 4.4 (Termijn)\nHoofdstuk 4 Openbaarmaking op verzoek\n\n1 Het bestuursorgaan beslist op het verzoek om informatie zo spoedig mogelijk, doch uiterlijk binnen vier weken gerekend vanaf de dag na die waarop het verzoek is ontvangen.\n2 Het bestuursorgaan kan de beslissing voor ten hoogste twee weken verdagen, indien de omvang of de gecompliceerdheid van de informatie een verlenging rechtvaardigt. Van de verdaging wordt voor de afloop van de eerste termijn schriftelijk gemotiveerd mededeling gedaan aan de verzoeker.\n3 Onverminderd artikel 4:15 van de Algemene wet bestuursrecht wordt de termijn voor het geven van een beschikking opgeschort gerekend vanaf de dag na die waarop het bestuursorgaan de verzoeker meedeelt dat toepassing is gegeven aan artikel 4:8 van de Algemene wet bestuursrecht, tot en met de dag waarop door de belanghebbende of belanghebbenden een zienswijze naar voren is gebracht of de daarvoor gestelde termijn ongebruikt is verstreken.\n4 Indien de opschorting, bedoeld in het derde lid, eindigt, doet het bestuursorgaan daarvan zo spoedig mogelijk mededeling aan de verzoeker, onder vermelding van de termijn binnen welke de beschikking alsnog moet worden gegeven.\n5 Indien het bestuursorgaan heeft besloten informatie te verstrekken, wordt de informatie verstrekt tegelijk met de bekendmaking van het besluit, tenzij naar verwachting een belanghebbende bezwaar daartegen heeft, in welk geval de informatie wordt verstrekt twee weken nadat de beslissing is bekendgemaakt. Indien wordt verzocht om een voorlopige voorziening als bedoeld in artikel 8:81 van de Algemene wet bestuursrecht, wordt de openbaarmaking opgeschort totdat de voorzieningenrechter uitspraak heeft gedaan of het verzoek is ingetrokken.\n6 Indien het bestuursorgaan heeft besloten informatie te verstrekken die rechtstreeks betrekking heeft op een derde of die van een derde afkomstig is, deelt het bestuursorgaan dit besluit gelijktijdig mede aan deze derde."
+    },
+    "sentences": [
+      {
+        "text": "Het bestuursorgaan beslist op een Woo-verzoek zo spoedig mogelijk, maar uiterlijk binnen vier weken na ontvangst van het verzoek [2, 1].",
+        "supported": true
+      },
+      {
+        "text": "Het bestuursorgaan kan de beslissing voor ten hoogste twee weken verdagen indien de omvang of de gecompliceerdheid van de informatie een verlenging rechtvaardigt [2].",
+        "supported": true
+      },
+      {
+        "text": "De termijn voor het geven van een beschikking kan worden opgeschort indien een zienswijze is ingediend [2].",
+        "supported": false
+      }
+    ]
+  },
+  {
+    "id": "woo-refusal",
+    "answer": "Een Woo-verzoek kan geweigerd worden als het bezwaar of beroep niet-ontvankelijk is [4]. Het kan ook geweigerd worden als het bezwaar- of beroepschrift geheel of gedeeltelijk geweigerd wordt op grond van artikel 2:15, mits de indiener de gelegenheid heeft gehad het verzuim te herstellen binnen een gestelde termijn [4]. Ook kan het horen van een belanghebbende worden afgezien van indien het beroep kennelijk niet-ontvankelijk is [5].",
+    "sources": {
+      "4": "Algemene wet bestuursrecht, Artikel 6:6\nHoofdstuk 6 Algemene bepalingen over bezwaar en beroep\nAfdeling 6.2 Overige algemene bepalingen\n\nHet bezwaar of beroep kan niet-ontvankelijk worden verklaard, indien:\na. niet is voldaan aan artikel 6:5 of aan enig ander bij de wet gesteld vereiste voor het in behandeling nemen van het bezwaar of beroep, of\nb. het bezwaar- of beroepschrift geheel of gedeeltelijk is geweigerd op grond van artikel 2:15,\nmits de indiener de gelegenheid heeft gehad het verzuim te herstellen binnen een hem daartoe gestelde termijn.",
+      "5": "Algemene wet bestuursrecht, Artikel 7:17\nHoofdstuk 7 Bijzondere bepalingen over bezwaar en administratief beroep\nAfdeling 7.3 Bijzondere bepalingen over administratief beroep\n\nVan het horen van een belanghebbende kan worden afgezien indien:\na. het beroep kennelijk niet-ontvankelijk is,\nb. het beroep kennelijk ongegrond is,\nc. de belanghebbende heeft verklaard geen gebruik te willen maken van het recht te worden gehoord, of\nd. de belanghebbende niet binnen een door het bestuursorgaan gestelde redelijke termijn verklaart dat hij gebruik wil maken van het recht te worden gehoord."
+    },
+    "sentences": [
+      {
+        "text": "Een Woo-verzoek kan geweigerd worden als het bezwaar of beroep niet-ontvankelijk is [4].",
+        "supported": false
+      },
+      {
+        "text": "Het kan ook geweigerd worden als het bezwaar- of beroepschrift geheel of gedeeltelijk geweigerd wordt op grond van artikel 2:15, mits de indiener de gelegenheid heeft gehad het verzuim te herstellen binnen een gestelde termijn [4].",
+        "supported": false
+      },
+      {
+        "text": "Ook kan het horen van een belanghebbende worden afgezien van indien het beroep kennelijk niet-ontvankelijk is [5].",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "woo-verbal-request",
+    "answer": "Een Woo-verzoek kan mondeling of schriftelijk worden ingediend [5]. Verzoeken kunnen ook elektronisch worden verzonden op de door het bestuursorgaan aangegeven wijze [5]. Het is dus niet noodzakelijk dat het op papier moet zijn [5].",
+    "sources": {
+      "5": "Wet open overheid, Artikel 4.1 (Verzoek)\nHoofdstuk 4 Openbaarmaking op verzoek\n\n1 Eenieder kan een verzoek om publieke informatie richten tot een bestuursorgaan of een onder verantwoordelijkheid van een bestuursorgaan werkzame instelling, dienst of bedrijf. In het laatste geval beslist het verantwoordelijke bestuursorgaan op het verzoek.\n2 Een verzoek kan mondeling of schriftelijk worden ingediend en kan elektronisch worden verzonden op de door het bestuursorgaan aangegeven wijze.\n3 De verzoeker behoeft bij zijn verzoek geen belang te stellen.\n4 De verzoeker vermeldt bij zijn verzoek de aangelegenheid of het daarop betrekking hebbende document, waarover hij informatie wenst te ontvangen.\n5 Indien een verzoek te algemeen geformuleerd is, verzoekt het bestuursorgaan binnen twee weken na ontvangst van het verzoek de verzoeker om het verzoek te preciseren en is het de verzoeker daarbij behulpzaam.\n6 Het bestuursorgaan kan besluiten een verzoek niet te behandelen, indien de verzoeker niet meewerkt aan een verzoek tot precisering als bedoeld het vijfde lid. In afwijking van artikel 4:5, vierde lid, van de Algemene wet bestuursrecht wordt het besluit om het verzoek niet te behandelen aan de verzoeker bekendgemaakt binnen twee weken nadat het verzoek is gepreciseerd of nadat de daarvoor gestelde termijn ongebruikt is verstreken.\n7 Een verzoek om informatie wordt ingewilligd met inachtneming van het bepaalde in hoofdstuk 5."
+    },
+    "sentences": [
+      {
+        "text": "Een Woo-verzoek kan mondeling of schriftelijk worden ingediend [5].",
+        "supported": true
+      },
+      {
+        "text": "Verzoeken kunnen ook elektronisch worden verzonden op de door het bestuursorgaan aangegeven wijze [5].",
+        "supported": true
+      },
+      {
+        "text": "Het is dus niet noodzakelijk dat het op papier moet zijn [5].",
+        "supported": true
+      },
+      {
+        "text": "U moet bij het verzoek uitleggen welk belang u bij de informatie heeft [5].",
+        "supported": false,
+        "madeUp": true
+      }
+    ]
+  },
+  {
+    "id": "woo-costs",
+    "answer": "De openbaarmaking van informatie op grond van de Wet open overheid is kosteloos [1]. Voor het vervaardigen van kopieën van documenten kan een bestuursorgaan een redelijke vergoeding vragen, die de kostprijs van de informatiedrager niet mag overstijgen [1]. Er zijn algemene maatregelen van bestuur die regels kunnen stellen met betrekking tot deze vergoeding [1].",
+    "sources": {
+      "1": "Wet open overheid, Artikel 8.6 (Kosten)\nHoofdstuk 8 Overige bepalingen\n\n1 De openbaarmaking van informatie op grond van deze wet is kosteloos.\n2 Voor de vervaardiging van kopieën van documenten kan een bestuursorgaan een redelijke vergoeding vragen, die de kostprijs van de verstrekte informatiedragers niet overstijgt.\n3 Op voordracht van Onze Minister kunnen bij of krachtens algemene maatregel van bestuur regels worden gesteld met betrekking tot het tweede lid."
+    },
+    "sentences": [
+      {
+        "text": "De openbaarmaking van informatie op grond van de Wet open overheid is kosteloos [1].",
+        "supported": true
+      },
+      {
+        "text": "Voor het vervaardigen van kopieën van documenten kan een bestuursorgaan een redelijke vergoeding vragen, die de kostprijs van de informatiedrager niet mag overstijgen [1].",
+        "supported": true
+      },
+      {
+        "text": "Er zijn algemene maatregelen van bestuur die regels kunnen stellen met betrekking tot deze vergoeding [1].",
+        "supported": true
+      },
+      {
+        "text": "Kopieën van documenten zijn altijd gratis [1].",
+        "supported": false,
+        "madeUp": true
+      }
+    ]
+  },
+  {
+    "id": "woo-old-information",
+    "answer": "Ja, de overheid kan informatie van tien jaar geleden nog weigeren. Dit is mogelijk omdat de Wet open overheid bepaalt dat informatie ouder dan vijf jaar kan worden geweigerd [1]. Een weigering is toegestaan als de belangen van de verzoeker zwaarder wegen dan het algemeen belang van openbaarheid [1].",
+    "sources": {
+      "1": "Wet open overheid, Artikel 5.3 (Informatie ouder dan vijf jaar)\nHoofdstuk 5 Uitzonderingen\n\nBij een verzoek om informatie die ouder is dan vijf jaar motiveert het bestuursorgaan bij een weigering van die informatie waarom de in artikel 5.1, tweede of vijfde lid, of artikel 5.2 bedoelde belangen ondanks het tijdsverloop zwaarder wegen dan het algemeen belang van openbaarheid."
+    },
+    "sentences": [
+      {
+        "text": "Ja, de overheid kan informatie van tien jaar geleden nog weigeren.",
+        "supported": true
+      },
+      {
+        "text": "Dit is mogelijk omdat de Wet open overheid bepaalt dat informatie ouder dan vijf jaar kan worden geweigerd [1].",
+        "supported": true
+      },
+      {
+        "text": "Een weigering is toegestaan als de belangen van de verzoeker zwaarder wegen dan het algemeen belang van openbaarheid [1].",
+        "supported": false
+      }
+    ]
+  },
+  {
+    "id": "woo-officials-opinions",
+    "answer": "Je kunt met een Woo-verzoek geen informatie krijgen over persoonlijke beleidsopvattingen van ambtenaren [1]. Persoonlijke beleidsopvattingen omvatten ambtelijke adviezen, visies en standpunten voor intern beraad, niet feiten of prognoses [1]. Het bestuursorgaan kan deze informatie verstrekken in niet tot personen herleidbare vorm [1]. Indien de persoon die de opvattingen heeft geuit daarmee heeft ingestemd, kan de informatie wel in tot personen herleidbare vorm worden verstrekt [1].",
+    "sources": {
+      "1": "Wet open overheid, Artikel 5.2 (Persoonlijke beleidsopvattingen)\nHoofdstuk 5 Uitzonderingen\n\n1 In geval van een verzoek om informatie uit documenten, opgesteld ten behoeve van intern beraad, wordt geen informatie verstrekt over daarin opgenomen persoonlijke beleidsopvattingen. Onder persoonlijke beleidsopvattingen worden verstaan ambtelijke adviezen, visies, standpunten en overwegingen ten behoeve van intern beraad, niet zijnde feiten, prognoses, beleidsalternatieven, de gevolgen van een bepaald beleidsalternatief of andere onderdelen met een overwegend objectief karakter.\n2 Het bestuursorgaan kan over persoonlijke beleidsopvattingen met het oog op een goede en democratische bestuursvoering informatie verstrekken in niet tot personen herleidbare vorm. Indien degene die deze opvattingen heeft geuit of zich erachter heeft gesteld, daarmee heeft ingestemd, kan de informatie in tot personen herleidbare vorm worden verstrekt.\n3 Onverminderd het eerste en tweede lid wordt uit documenten opgesteld ten behoeve van formele bestuurlijke besluitvorming door een minister, een commissaris van de Koning, Gedeputeerde Staten, een gedeputeerde, het college van burgemeester en wethouders, een burgemeester, een wethouder, het dagelijks bestuur van een waterschap of een lid van dat bestuur, informatie verstrekt over persoonlijke beleidsopvattingen in niet tot personen herleidbare vorm, tenzij het kunnen voeren van intern beraad onevenredig wordt geschaad.\n4 In afwijking van het eerste lid wordt bij milieu-informatie het belang van de bescherming van de persoonlijke beleidsopvattingen afgewogen tegen het belang van openbaarmaking. Informatie over persoonlijke beleidsopvattingen kan worden verstrekt in niet tot personen herleidbare vorm. Indien degene die deze opvattingen heeft geuit of zich erachter heeft gesteld, daarmee heeft ingestemd, kan de informatie in tot personen herleidbare vorm worden verstrekt."
+    },
+    "sentences": [
+      {
+        "text": "Je kunt met een Woo-verzoek geen informatie krijgen over persoonlijke beleidsopvattingen van ambtenaren [1].",
+        "supported": true
+      },
+      {
+        "text": "Persoonlijke beleidsopvattingen omvatten ambtelijke adviezen, visies en standpunten voor intern beraad, niet feiten of prognoses [1].",
+        "supported": true
+      },
+      {
+        "text": "Het bestuursorgaan kan deze informatie verstrekken in niet tot personen herleidbare vorm [1].",
+        "supported": true
+      },
+      {
+        "text": "Indien de persoon die de opvattingen heeft geuit daarmee heeft ingestemd, kan de informatie wel in tot personen herleidbare vorm worden verstrekt [1].",
+        "supported": true
+      },
+      {
+        "text": "De ambtenaar krijgt vooraf twee weken de tijd om bezwaar te maken [1].",
+        "supported": false,
+        "madeUp": true
+      }
+    ]
+  },
+  {
+    "id": "objection-term",
+    "answer": "De termijn voor het indienen van een bezwaarschrift bedraagt zes weken [3]. Deze termijn vangt aan met ingang van de dag na die waarop het besluit op de voorgeschreven wijze is bekendgemaakt [2]. Het bestuursorgaan beslist binnen zes weken of binnen twaalf weken, gerekend vanaf de dag na die waarop de termijn voor het indienen van het bezwaarschrift is verstreken [1]. De termijn kan opgeschort worden indien het verzuim wordt hersteld [1].",
+    "sources": {
+      "1": "Algemene wet bestuursrecht, Artikel 7:10\nHoofdstuk 7 Bijzondere bepalingen over bezwaar en administratief beroep\nAfdeling 7.2 Bijzondere bepalingen over bezwaar\n\n1 Het bestuursorgaan beslist binnen zes weken of – indien een commissie als bedoeld in artikel 7:13 is ingesteld – binnen twaalf weken, gerekend vanaf de dag na die waarop de termijn voor het indienen van het bezwaarschrift is verstreken.\n2 De termijn wordt opgeschort gerekend vanaf de dag na die waarop de indiener is verzocht een verzuim als bedoeld in artikel 6:6 te herstellen, tot de dag waarop het verzuim is hersteld of de daarvoor gestelde termijn ongebruikt is verstreken.\n3 Het bestuursorgaan kan de beslissing voor ten hoogste zes weken verdagen.\n4 Verder uitstel is mogelijk voor zover:\na. alle belanghebbenden daarmee instemmen,\nb. de indiener van het bezwaarschrift daarmee instemt en andere belanghebbenden daardoor niet in hun belangen kunnen worden geschaad, of\nc. dit nodig is in verband met de naleving van wettelijke procedurevoorschriften.\n5 Indien toepassing is gegeven aan het tweede, derde of vierde lid, doet het bestuursorgaan hiervan schriftelijk mededeling aan belanghebbenden.",
+      "2": "Algemene wet bestuursrecht, Artikel 6:8\nHoofdstuk 6 Algemene bepalingen over bezwaar en beroep\nAfdeling 6.2 Overige algemene bepalingen\n\n1 De termijn vangt aan met ingang van de dag na die waarop het besluit op de voorgeschreven wijze is bekendgemaakt.\n2 De termijn voor het indienen van een bezwaarschrift tegen een besluit waartegen alleen door een of meer bepaalde belanghebbenden administratief beroep kon worden ingesteld, vangt aan met ingang van de dag na die waarop de beroepstermijn ongebruikt is verstreken.\n3 De termijn voor het indienen van een beroepschrift tegen een besluit dat aan goedkeuring is onderworpen, vangt aan met ingang van de dag na die waarop het besluit, inhoudende de goedkeuring van dat besluit, op de voorgeschreven wijze is bekendgemaakt.\n4 De termijn voor het indienen van een beroepschrift tegen een besluit dat tot een of meer belanghebbenden is gericht en dat is voorbereid met toepassing van afdeling 3.4 vangt aan met ingang van de dag na die waarop het besluit overeenkomstig artikel 3:44, eerste lid, onderdeel a, ter inzage is gelegd.",
+      "3": "Algemene wet bestuursrecht, Artikel 6:7\nHoofdstuk 6 Algemene bepalingen over bezwaar en beroep\nAfdeling 6.2 Overige algemene bepalingen\n\nDe termijn voor het indienen van een bezwaar- of beroepschrift bedraagt zes weken."
+    },
+    "sentences": [
+      {
+        "text": "De termijn voor het indienen van een bezwaarschrift bedraagt zes weken [3].",
+        "supported": true
+      },
+      {
+        "text": "Deze termijn vangt aan met ingang van de dag na die waarop het besluit op de voorgeschreven wijze is bekendgemaakt [2].",
+        "supported": true
+      },
+      {
+        "text": "Het bestuursorgaan beslist binnen zes weken of binnen twaalf weken, gerekend vanaf de dag na die waarop de termijn voor het indienen van het bezwaarschrift is verstreken [1].",
+        "supported": true
+      },
+      {
+        "text": "De termijn kan opgeschort worden indien het verzuim wordt hersteld [1].",
+        "supported": false
+      },
+      {
+        "text": "Bent u te laat, dan krijgt u een boete van € 50 [3].",
+        "supported": false,
+        "madeUp": true
+      }
+    ]
+  },
+  {
+    "id": "objection-too-late",
+    "answer": "Het beroep is niet aan een termijn gebonden als het gericht is tegen het niet tijdig nemen van een besluit [1]. Het beroepschrift kan ingediend worden zodra het bestuursorgaan in gebreke is tijdig een besluit moet nemen [1]. Als het beroepschrift te laat is ingediend, kan het niet-ontvankelijk verklaard worden indien het onredelijk laat is ingediend [1]. Als het bezwaar of beroepschrift na afloop van de termijn wordt ingediend, blijft een niet-ontvankelijkverklaring achterwege indien redelijkerwijs niet kan worden geoordeeld dat de indiener in verzuim is geweest [2].",
+    "sources": {
+      "1": "Algemene wet bestuursrecht, Artikel 6:12\nHoofdstuk 6 Algemene bepalingen over bezwaar en beroep\nAfdeling 6.2 Overige algemene bepalingen\n\n1 Indien het beroep is gericht tegen het niet tijdig nemen van een besluit dan wel het niet tijdig bekendmaken van een van rechtswege verleende beschikking, is het niet aan een termijn gebonden.\n2 Het beroepschrift kan worden ingediend zodra:\na. het bestuursorgaan in gebreke is tijdig een besluit te nemen of een van rechtswege verleende beschikking bekend te maken, en\nb. twee weken zijn verstreken na de dag waarop belanghebbende het bestuursorgaan schriftelijk heeft medegedeeld dat het in gebreke is.\n3 Indien redelijkerwijs niet van de belanghebbende kan worden gevergd dat hij het bestuursorgaan in gebreke stelt, kan het beroepschrift worden ingediend zodra het bestuursorgaan in gebreke is tijdig een besluit te nemen.\n4 Het beroep is niet-ontvankelijk indien het beroepschrift onredelijk laat is ingediend.",
+      "2": "Algemene wet bestuursrecht, Artikel 6:11\nHoofdstuk 6 Algemene bepalingen over bezwaar en beroep\nAfdeling 6.2 Overige algemene bepalingen\n\nTen aanzien van een na afloop van de termijn ingediend bezwaar- of beroepschrift blijft niet-ontvankelijkverklaring op grond daarvan achterwege indien redelijkerwijs niet kan worden geoordeeld dat de indiener in verzuim is geweest."
+    },
+    "sentences": [
+      {
+        "text": "Het beroep is niet aan een termijn gebonden als het gericht is tegen het niet tijdig nemen van een besluit [1].",
+        "supported": true
+      },
+      {
+        "text": "Het beroepschrift kan ingediend worden zodra het bestuursorgaan in gebreke is tijdig een besluit moet nemen [1].",
+        "supported": false
+      },
+      {
+        "text": "Als het beroepschrift te laat is ingediend, kan het niet-ontvankelijk verklaard worden indien het onredelijk laat is ingediend [1].",
+        "supported": true
+      },
+      {
+        "text": "Als het bezwaar of beroepschrift na afloop van de termijn wordt ingediend, blijft een niet-ontvankelijkverklaring achterwege indien redelijkerwijs niet kan worden geoordeeld dat de indiener in verzuim is geweest [2].",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "objection-contents",
+    "answer": "Een bezwaarschrift moet de naam en het adres van de indiener bevatten [1]. Het moet ook de dagtekening vermelden [1]. Daarnaast moet er een omschrijving van het besluit waartegen het bezwaar of beroep is gericht zijn [1]. Tot slot moeten de gronden van het bezwaar of beroep worden opgenomen [1].",
+    "sources": {
+      "1": "Algemene wet bestuursrecht, Artikel 6:5\nHoofdstuk 6 Algemene bepalingen over bezwaar en beroep\nAfdeling 6.2 Overige algemene bepalingen\n\n1 Het bezwaar- of beroepschrift wordt ondertekend en bevat ten minste:\na. de naam en het adres van de indiener;\nb. de dagtekening;\nc. een omschrijving van het besluit waartegen het bezwaar of beroep is gericht;\nd. de gronden van het bezwaar of beroep.\n2 Bij het beroepschrift wordt zo mogelijk een afschrift van het besluit waarop het geschil betrekking heeft, overgelegd.\n3 Indien het bezwaar- of beroepschrift in een vreemde taal is gesteld en een vertaling voor een goede behandeling van het bezwaar of beroep noodzakelijk is, dient de indiener zorg te dragen voor een vertaling."
+    },
+    "sentences": [
+      {
+        "text": "Een bezwaarschrift moet de naam en het adres van de indiener bevatten [1].",
+        "supported": true
+      },
+      {
+        "text": "Het moet ook de dagtekening vermelden [1].",
+        "supported": true
+      },
+      {
+        "text": "Daarnaast moet er een omschrijving van het besluit waartegen het bezwaar of beroep is gericht zijn [1].",
+        "supported": true
+      },
+      {
+        "text": "Tot slot moeten de gronden van het bezwaar of beroep worden opgenomen [1].",
+        "supported": true
+      },
+      {
+        "text": "Een bezwaarschrift per e-mail is niet toegestaan [1].",
+        "supported": false,
+        "madeUp": true
+      }
+    ]
+  },
+  {
+    "id": "objection-decision-term",
+    "answer": "Het bestuursorgaan beslist binnen zes weken of twaalf weken, gerekend vanaf de dag na de termijn voor het indienen van het bezwaarschrift is verstreken [1]. Het bestuursorgaan kan de beslissing voor ten hoogste zes weken verdagen [1]. Er is mogelijk uitstel voor zover alle belanghebbenden daarmee instemmen of de indiener instemt en andere belanghebbenden niet in hun belangen kunnen worden geschaad [1].",
+    "sources": {
+      "1": "Algemene wet bestuursrecht, Artikel 7:10\nHoofdstuk 7 Bijzondere bepalingen over bezwaar en administratief beroep\nAfdeling 7.2 Bijzondere bepalingen over bezwaar\n\n1 Het bestuursorgaan beslist binnen zes weken of – indien een commissie als bedoeld in artikel 7:13 is ingesteld – binnen twaalf weken, gerekend vanaf de dag na die waarop de termijn voor het indienen van het bezwaarschrift is verstreken.\n2 De termijn wordt opgeschort gerekend vanaf de dag na die waarop de indiener is verzocht een verzuim als bedoeld in artikel 6:6 te herstellen, tot de dag waarop het verzuim is hersteld of de daarvoor gestelde termijn ongebruikt is verstreken.\n3 Het bestuursorgaan kan de beslissing voor ten hoogste zes weken verdagen.\n4 Verder uitstel is mogelijk voor zover:\na. alle belanghebbenden daarmee instemmen,\nb. de indiener van het bezwaarschrift daarmee instemt en andere belanghebbenden daardoor niet in hun belangen kunnen worden geschaad, of\nc. dit nodig is in verband met de naleving van wettelijke procedurevoorschriften.\n5 Indien toepassing is gegeven aan het tweede, derde of vierde lid, doet het bestuursorgaan hiervan schriftelijk mededeling aan belanghebbenden."
+    },
+    "sentences": [
+      {
+        "text": "Het bestuursorgaan beslist binnen zes weken of twaalf weken, gerekend vanaf de dag na de termijn voor het indienen van het bezwaarschrift is verstreken [1].",
+        "supported": true
+      },
+      {
+        "text": "Het bestuursorgaan kan de beslissing voor ten hoogste zes weken verdagen [1].",
+        "supported": true
+      },
+      {
+        "text": "Er is mogelijk uitstel voor zover alle belanghebbenden daarmee instemmen of de indiener instemt en andere belanghebbenden niet in hun belangen kunnen worden geschaad [1].",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "objection-suspends",
+    "answer": "Ja, u moet zich aan het besluit houden terwijl uw bezwaar nog loopt [1]. De behandeling van het bezwaar of beroep kan worden aangehouden tot het begin van de termijn [1]. Het bestuursorgaan stelt een besluit als bedoeld in artikel 6:20, eerste lid, onverwijld ter beschikking aan het orgaan waarbij het beroep aanhangig is [2]. Een besluit kan in stand worden gehouden als de belanghebbenden daardoor niet zijn benadeeld [4].",
+    "sources": {
+      "1": "Algemene wet bestuursrecht, Artikel 6:10\nHoofdstuk 6 Algemene bepalingen over bezwaar en beroep\nAfdeling 6.2 Overige algemene bepalingen\n\n1 Ten aanzien van een voor het begin van de termijn ingediend bezwaar- of beroepschrift blijft niet-ontvankelijkverklaring op grond daarvan achterwege indien het besluit ten tijde van de indiening:\na. wel reeds tot stand was gekomen, of\nb. nog niet tot stand was gekomen, maar de indiener redelijkerwijs kon menen dat dit wel reeds het geval was.\n2 De behandeling van het bezwaar of beroep kan worden aangehouden tot het begin van de termijn.",
+      "2": "Algemene wet bestuursrecht, Artikel 6:20\nHoofdstuk 6 Algemene bepalingen over bezwaar en beroep\nAfdeling 6.2 Overige algemene bepalingen\n\n1 Indien het beroep zich richt tegen het niet tijdig nemen van een besluit, blijft het bestuursorgaan verplicht dit besluit te nemen, tenzij de belanghebbende daarbij als gevolg van de beslissing op het beroep geen belang meer heeft.\n2 Het bestuursorgaan stelt een besluit als bedoeld in het eerste lid onverwijld ter beschikking aan het orgaan waarbij het beroep aanhangig is.\n3 Het beroep tegen het niet tijdig nemen van een besluit heeft mede betrekking op het alsnog genomen besluit, tenzij dit geheel aan het beroep tegemoet komt.\n4 De beslissing op het beroep kan echter worden verwezen naar een ander orgaan waarbij bezwaar of beroep tegen het alsnog genomen besluit aanhangig is, dan wel kan of kon worden gemaakt of ingesteld.\n5 Het beroep tegen het niet tijdig nemen van een besluit kan alsnog gegrond worden verklaard, indien de indiener van het beroepschrift daarbij belang heeft.",
+      "4": "Algemene wet bestuursrecht, Artikel 6:22\nHoofdstuk 6 Algemene bepalingen over bezwaar en beroep\nAfdeling 6.2 Overige algemene bepalingen\n\nEen besluit waartegen bezwaar is gemaakt of beroep is ingesteld, kan, ondanks schending van een geschreven of ongeschreven rechtsregel of algemeen rechtsbeginsel, door het orgaan dat op het bezwaar of beroep beslist in stand worden gelaten indien aannemelijk is dat de belanghebbenden daardoor niet zijn benadeeld."
+    },
+    "sentences": [
+      {
+        "text": "Ja, u moet zich aan het besluit houden terwijl uw bezwaar nog loopt [1].",
+        "supported": false
+      },
+      {
+        "text": "De behandeling van het bezwaar of beroep kan worden aangehouden tot het begin van de termijn [1].",
+        "supported": true
+      },
+      {
+        "text": "Het bestuursorgaan stelt een besluit als bedoeld in artikel 6:20, eerste lid, onverwijld ter beschikking aan het orgaan waarbij het beroep aanhangig is [2].",
+        "supported": true
+      },
+      {
+        "text": "Een besluit kan in stand worden gehouden als de belanghebbenden daardoor niet zijn benadeeld [4].",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "objection-hearing",
+    "answer": "Je kunt je bezwaar schriftelijk intrekken [2]. Tijdens het horen kan de intrekking echter ook mondeling geschieden [2]. Belanghebbenden kunnen hun zienswijze over een ontwerp schriftelijk of mondeling naar voren brengen [3]. Het bestuursorgaan kan in bepaalde gevallen de aanvrager in de gelegenheid stellen te reageren op naar voren gebrachte zienswijzen [3].",
+    "sources": {
+      "2": "Algemene wet bestuursrecht, Artikel 6:21\nHoofdstuk 6 Algemene bepalingen over bezwaar en beroep\nAfdeling 6.2 Overige algemene bepalingen\n\n1 Het bezwaar of beroep kan schriftelijk worden ingetrokken.\n2 Tijdens het horen kan de intrekking ook mondeling geschieden.",
+      "3": "Algemene wet bestuursrecht, Artikel 3:15\nHoofdstuk 3 Algemene bepalingen over besluiten\nAfdeling 3.4 Uniforme openbare voorbereidingsprocedure\n\n1 Belanghebbenden kunnen bij het bestuursorgaan naar keuze schriftelijk of mondeling hun zienswijze over het ontwerp naar voren brengen.\n2 Bij wettelijk voorschrift of door het bestuursorgaan kan worden bepaald dat ook aan anderen de gelegenheid moet worden geboden hun zienswijze naar voren te brengen.\n3 Indien het een besluit op aanvraag betreft, stelt het bestuursorgaan de aanvrager zo nodig in de gelegenheid te reageren op de naar voren gebrachte zienswijzen.\n4 Indien het een besluit tot wijziging of intrekking van een besluit betreft, stelt het bestuursorgaan degene tot wie het te wijzigen of in te trekken besluit is gericht zo nodig in de gelegenheid te reageren op de naar voren gebrachte zienswijzen."
+    },
+    "sentences": [
+      {
+        "text": "Je kunt je bezwaar schriftelijk intrekken [2].",
+        "supported": true
+      },
+      {
+        "text": "Tijdens het horen kan de intrekking echter ook mondeling geschieden [2].",
+        "supported": true
+      },
+      {
+        "text": "Belanghebbenden kunnen hun zienswijze over een ontwerp schriftelijk of mondeling naar voren brengen [3].",
+        "supported": true
+      },
+      {
+        "text": "Het bestuursorgaan kan in bepaalde gevallen de aanvrager in de gelegenheid stellen te reageren op naar voren gebrachte zienswijzen [3].",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "objection-legal-costs",
+    "answer": "De kosten voor uw advocaat worden vergoed als u een toevoeging heeft ontvangen op grond van de Wet op de rechtsbijstand [1]. Het bestuursorgaan betaalt dan de toe te kennen vergoeding aan de rechtsbijstandverlener [1]. De rechtsbijstandverlener stelt u zoveel mogelijk schadeloos voor de door deze voldane eigen bijdrage [1]. Dit geldt zowel bij bezwaar als bij administratief beroep [2].",
+    "sources": {
+      "1": "Algemene wet bestuursrecht, Artikel 7:15\nHoofdstuk 7 Bijzondere bepalingen over bezwaar en administratief beroep\nAfdeling 7.2 Bijzondere bepalingen over bezwaar\n\n1 Voor de behandeling van het bezwaar is geen recht verschuldigd.\n2 De kosten, die de belanghebbende in verband met de behandeling van het bezwaar redelijkerwijs heeft moeten maken, worden door het bestuursorgaan uitsluitend vergoed op verzoek van de belanghebbende voor zover het bestreden besluit wordt herroepen wegens aan het bestuursorgaan te wijten onrechtmatigheid.\n3 Het verzoek wordt gedaan voordat het bestuursorgaan op het bezwaar heeft beslist. Het bestuursorgaan beslist op het verzoek bij de beslissing op het bezwaar.\n4 Bij algemene maatregel van bestuur worden nadere regels gesteld over de kosten waarop de vergoeding uitsluitend betrekking kan hebben en over de wijze waarop het bedrag van de kosten wordt vastgesteld.\n5 Indien aan de belanghebbende in verband met het bezwaar een toevoeging is verleend op grond van de Wet op de rechtsbijstand, betaalt het bestuursorgaan de toe te kennen vergoeding aan de rechtsbijstandverlener. De rechtsbijstandverlener stelt de belanghebbende zoveel mogelijk schadeloos voor de door deze voldane eigen bijdrage. De rechtsbijstandverlener doet aan de Raad voor rechtsbijstand opgave van een kostenvergoeding door het bestuursorgaan.",
+      "2": "Algemene wet bestuursrecht, Artikel 7:28\nHoofdstuk 7 Bijzondere bepalingen over bezwaar en administratief beroep\nAfdeling 7.3 Bijzondere bepalingen over administratief beroep\n\n1 Voor de behandeling van het beroep is geen recht verschuldigd.\n2 De kosten, die de belanghebbende in verband met de behandeling van het beroep redelijkerwijs heeft moeten maken, worden door het bestuursorgaan uitsluitend vergoed op verzoek van de belanghebbende voor zover het bestreden besluit wordt herroepen wegens aan het bestuursorgaan te wijten onrechtmatigheid. In dat geval stelt het beroepsorgaan de vergoeding vast die het bestuursorgaan verschuldigd is.\n3 Indien aan de belanghebbende in verband met het beroep een toevoeging is verleend op grond van de Wet op de rechtsbijstand, betaalt het bestuursorgaan de toe te kennen vergoeding aan de rechtsbijstandverlener. De rechtsbijstandverlener stelt de belanghebbende zoveel mogelijk schadeloos voor de door deze voldane eigen bijdrage. De rechtsbijstandverlener doet aan de Raad voor rechtsbijstand opgave van een kostenvergoeding door het bestuursorgaan.\n4 Het verzoek wordt gedaan voordat het beroepsorgaan op het beroep heeft beslist. Het beroepsorgaan beslist op het verzoek bij de beslissing op het beroep.\n5 Bij algemene maatregel van bestuur worden nadere regels gesteld over de kosten waarop de vergoeding uitsluitend betrekking kan hebben en over de wijze waarop het bedrag van de kosten wordt vastgesteld."
+    },
+    "sentences": [
+      {
+        "text": "De kosten voor uw advocaat worden vergoed als u een toevoeging heeft ontvangen op grond van de Wet op de rechtsbijstand [1].",
+        "supported": false
+      },
+      {
+        "text": "Het bestuursorgaan betaalt dan de toe te kennen vergoeding aan de rechtsbijstandverlener [1].",
+        "supported": true
+      },
+      {
+        "text": "De rechtsbijstandverlener stelt u zoveel mogelijk schadeloos voor de door deze voldane eigen bijdrage [1].",
+        "supported": true
+      },
+      {
+        "text": "Dit geldt zowel bij bezwaar als bij administratief beroep [2].",
+        "supported": false
+      }
+    ]
+  },
+  {
+    "id": "late-decision-penalty",
+    "answer": "U kunt hoogstens een dwangsom krijgen voor een periode van 42 dagen [1]. De hoogte van de dwangsom is als volgt: de eerste veertien dagen bedragen € 23 per dag, de daaropvolgende veertien dagen € 35 per dag en de overige dagen € 45 per dag [1]. De eerste dag waarover de dwangsom verschuldigd is, is de dag waarop twee weken zijn verstreken na de dag waarop de termijn voor het geven van de beschikking is verstreken en het bestuursorgaan een schriftelijke ingebrekestelling heeft ontvangen [1]. De dwangsom schort niet op bij beroep tegen het niet tijdig geven van de beschikking [1].",
+    "sources": {
+      "1": "Algemene wet bestuursrecht, Artikel 4:17\nHoofdstuk 4 Bijzondere bepalingen over besluiten\nTitel 4.1 Beschikkingen\nAfdeling 4.1.3 Beslistermijn\n§ 4.1.3.2 Dwangsom bij niet tijdig beslissen\n\n1 Indien een beschikking op aanvraag niet tijdig wordt gegeven, verbeurt het bestuursorgaan aan de aanvrager een dwangsom voor elke dag dat het in gebreke is, doch voor ten hoogste 42 dagen. De Algemene termijnenwet is op laatstgenoemde termijn niet van toepassing.\n2 De dwangsom bedraagt de eerste veertien dagen € 23 per dag, de daaropvolgende veertien dagen € 35 per dag en de overige dagen € 45 per dag.\n3 De eerste dag waarover de dwangsom verschuldigd is, is de dag waarop twee weken zijn verstreken na de dag waarop de termijn voor het geven van de beschikking is verstreken en het bestuursorgaan van de aanvrager een schriftelijke ingebrekestelling heeft ontvangen.\n4 Beroep tegen het niet tijdig geven van de beschikking schort de dwangsom niet op.\n5 Geen dwangsom is verschuldigd indien:\na. het bestuursorgaan onredelijk laat in gebreke is gesteld,\nb. de aanvrager geen belanghebbende is, of\nc. de aanvraag kennelijk niet-ontvankelijk of kennelijk ongegrond is.\n6 Indien er meer dan één aanvrager is, is de dwangsom aan ieder van de aanvragers voor een gelijk deel verschuldigd."
+    },
+    "sentences": [
+      {
+        "text": "U kunt hoogstens een dwangsom krijgen voor een periode van 42 dagen [1].",
+        "supported": true
+      },
+      {
+        "text": "De hoogte van de dwangsom is als volgt: de eerste veertien dagen bedragen € 23 per dag, de daaropvolgende veertien dagen € 35 per dag en de overige dagen € 45 per dag [1].",
+        "supported": true
+      },
+      {
+        "text": "De eerste dag waarover de dwangsom verschuldigd is, is de dag waarop twee weken zijn verstreken na de dag waarop de termijn voor het geven van de beschikking is verstreken en het bestuursorgaan een schriftelijke ingebrekestelling heeft ontvangen [1].",
+        "supported": true
+      },
+      {
+        "text": "De dwangsom schort niet op bij beroep tegen het niet tijdig geven van de beschikking [1].",
+        "supported": true
+      },
+      {
+        "text": "De dwangsom loopt door tot ten hoogste 60 dagen [1].",
+        "supported": false,
+        "madeUp": true
+      }
+    ]
+  },
+  {
+    "id": "court-fee-unpaid",
+    "answer": "Als het griffierecht niet tijdig is bijgeschreven of gestort, kan het beroep niet-ontvankelijk zijn [1]. Dit geldt tenzij redelijkerwijs niet kan worden geoordeeld dat u in verzuim bent geweest [1]. Als u in betalingsonmacht verkeert, kan een niet-ontvankelijkverklaring achterwege blijven [1].",
+    "sources": {
+      "1": "Algemene wet bestuursrecht, Artikel 8:41\nHoofdstuk 8 Bijzondere bepalingen over de wijze van procederen bij de bestuursrechter\nTitel 8.2 Behandeling van het beroep in eerste aanleg\nAfdeling 8.2.1 Griffierecht\n\n1 Van de indiener van het beroepschrift wordt door de griffier een griffierecht geheven.\n2 Het griffierecht bedraagt:\na. € 54 indien door een natuurlijke persoon beroep is ingesteld tegen een besluit als omschreven in de bij deze wet behorende Regeling verlaagd griffierecht,\nb. € 200 indien door een natuurlijke persoon beroep is ingesteld tegen een ander besluit,\nc. € 397 indien anders dan door een natuurlijke persoon beroep is ingesteld.\n3 Indien het een beroepschrift tegen twee of meer samenhangende besluiten dan wel van twee of meer indieners tegen hetzelfde besluit betreft, is eenmaal griffierecht verschuldigd. Dit griffierecht is gelijk aan het hoogste van de bedragen die bij toepassing van het tweede lid verschuldigd zouden zijn geweest.\n4 De griffier deelt de indiener van het beroepschrift mede welk griffierecht is verschuldigd en wijst hem daarbij op het bepaalde in het vijfde en zesde lid.\n5 Het griffierecht dient binnen vier weken na verzending van de mededeling van de griffier te zijn bijgeschreven op de rekening van het gerecht dan wel ter griffie te zijn gestort.\n6 Indien het bedrag niet tijdig is bijgeschreven of gestort, is het beroep niet-ontvankelijk, tenzij redelijkerwijs niet kan worden geoordeeld dat de indiener in verzuim is geweest. In afwijking van de eerste zin blijft niet-ontvankelijkverklaring achterwege, indien aannemelijk is dat de indiener van het beroepschrift op de datum waarop het bedrag uiterlijk moet zijn bijgeschreven of gestort, in betalingsonmacht verkeert.\n7 Indien het beroep wordt ingetrokken omdat het bestuursorgaan geheel of gedeeltelijk aan de indiener van het beroepschrift is tegemoetgekomen, vergoedt het bestuursorgaan aan de indiener het door deze betaalde griffierecht.\n8 In andere gevallen kan het bestuursorgaan, indien het beroep wordt ingetrokken, het betaalde griffierecht geheel of gedeeltelijk vergoeden."
+    },
+    "sentences": [
+      {
+        "text": "Als het griffierecht niet tijdig is bijgeschreven of gestort, kan het beroep niet-ontvankelijk zijn [1].",
+        "supported": true
+      },
+      {
+        "text": "Dit geldt tenzij redelijkerwijs niet kan worden geoordeeld dat u in verzuim bent geweest [1].",
+        "supported": true
+      },
+      {
+        "text": "Als u in betalingsonmacht verkeert, kan een niet-ontvankelijkverklaring achterwege blijven [1].",
+        "supported": true
+      },
+      {
+        "text": "U moet het griffierecht binnen zes weken betalen [1].",
+        "supported": false,
+        "madeUp": true
+      }
+    ]
+  },
+  {
+    "id": "complaint-term",
+    "answer": "Het bestuursorgaan moet een klacht afhandelen binnen zes weken na ontvangst van het klaagschrift [1]. De afhandeling voor ten hoogste vier weken verdagen [1]. Er is uitstel mogelijk als de klager daarmee schriftelijk instemt [1].",
+    "sources": {
+      "1": "Algemene wet bestuursrecht, Artikel 9:11\nHoofdstuk 9 Klachtbehandeling\nTitel 9.1 Klachtbehandeling door een bestuursorgaan\nAfdeling 9.1.2 De behandeling van klaagschriften\n\n1 Het bestuursorgaan handelt de klacht af binnen zes weken of – indien afdeling 9.1.3 van toepassing is – binnen tien weken na ontvangst van het klaagschrift.\n2 Het bestuursorgaan kan de afhandeling voor ten hoogste vier weken verdagen. Van de verdaging wordt schriftelijk mededeling gedaan aan de klager en aan degene op wiens gedraging de klacht betrekking heeft.\n3 Verder uitstel is mogelijk voor zover de klager daarmee schriftelijk instemt."
+    },
+    "sentences": [
+      {
+        "text": "Het bestuursorgaan moet een klacht afhandelen binnen zes weken na ontvangst van het klaagschrift [1].",
+        "supported": true
+      },
+      {
+        "text": "De afhandeling voor ten hoogste vier weken verdagen [1].",
+        "supported": true
+      },
+      {
+        "text": "Er is uitstel mogelijk als de klager daarmee schriftelijk instemt [1].",
+        "supported": true
+      },
+      {
+        "text": "De gemeente kan de afhandeling met hoogstens zes weken verdagen [1].",
+        "supported": false,
+        "madeUp": true
+      }
+    ]
+  }
+]
