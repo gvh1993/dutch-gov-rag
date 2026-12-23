@@ -7,6 +7,9 @@ public sealed class SearchLawsHandler(
     IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
     IChunkSearch chunkSearch)
 {
+    /// <summary>Longest question that a host may accept, in characters.</summary>
+    public const int MaxQuestionLength = 1000;
+
     public async Task<IReadOnlyList<SearchResult>> HandleAsync(string question, Reader reader, int limit, CancellationToken cancellationToken)
     {
         var embedding = await embeddingGenerator.GenerateVectorAsync(question, cancellationToken: cancellationToken);

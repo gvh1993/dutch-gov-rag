@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\DutchGovRag.Api\DutchGovRag.Api.csproj" />
+    <!-- An alias, because both hosts have a class Program. -->
+    <ProjectReference Include="..\..\src\DutchGovRag.Web\DutchGovRag.Web.csproj" Aliases="web" />
   </ItemGroup>
 
 </Project>

@@ -11,7 +11,7 @@ A trace could also hold the question, the prompt and the answer. That helps whil
 
 ## Decision
 
-- The API records traces, metrics and logs with OpenTelemetry, an open standard that nearly every monitoring product can receive. Nothing is sent until `OTEL_EXPORTER_OTLP_ENDPOINT` is set; the Aspire AppHost sets it to its own dashboard.
+- The API and the chat page record traces, metrics and logs with OpenTelemetry, an open standard that nearly every monitoring product can receive. Nothing is sent until `OTEL_EXPORTER_OTLP_ENDPOINT` is set; the Aspire AppHost sets it to its own dashboard.
 - The model clients are recorded with `UseOpenTelemetry` of Microsoft.Extensions.AI. It follows the conventions of OpenTelemetry for generative AI, so the names stay the same with another provider.
 - The text of questions, sources and answers is never recorded. This is fixed in code, not a setting, because settings can turn it on unnoticed: Aspire 17 asks for the text of messages with `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT`, and for complete query strings, which contain the question of a search. The tests use the same settings.
 - Health probes are left out. They run all the time and would hide the real requests.

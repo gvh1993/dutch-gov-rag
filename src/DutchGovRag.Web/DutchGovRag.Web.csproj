@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\DutchGovRag.Application\DutchGovRag.Application.csproj" />
+    <ProjectReference Include="..\DutchGovRag.Infrastructure\DutchGovRag.Infrastructure.csproj" />
+    <ProjectReference Include="..\DutchGovRag.ServiceDefaults\DutchGovRag.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DutchGovRag.WebTests" />
+  </ItemGroup>
+
+</Project>

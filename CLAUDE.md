@@ -17,7 +17,7 @@ dotnet test --project tests/DutchGovRag.UnitTests --treenode-filter "/*/*/Docume
 # Tests against the real open data. Run them after changing Infrastructure/Bwb or questions.json.
 dotnet test --project tests/DutchGovRag.IntegrationTests --treenode-filter "/*/*/*/*[Category=Live]"
 
-# The whole assistant: PostgreSQL, Ollama, Keycloak and the API on http://localhost:5080
+# The whole assistant: PostgreSQL, Ollama, Keycloak, the API on http://localhost:5080 and the chat page on http://localhost:5090
 dotnet run --project src/DutchGovRag.AppHost
 ```
 
@@ -27,21 +27,22 @@ dotnet run --project src/DutchGovRag.AppHost
 
 ## Architecture
 
-- Dependencies point inwards: Api → Infrastructure → Application → Domain. `LayerDependencyTests` enforces it. If one fails, move the code; do not relax the test.
+- Dependencies point inwards: Api and Web → Infrastructure → Application → Domain. `LayerDependencyTests` enforces it. If one fails, move the code; do not relax the test.
+- `Api` and `Web` are two hosts on the same layers. `Web` calls the handlers directly, not the HTTP API, and they do not know each other ([ADR 11](docs/adr/0011-a-chat-page-on-the-application-layer.md)). What both need goes in `ServiceDefaults`, and a rule that must hold in both goes in `Application`.
 - Code is grouped per feature. An endpoint has its own folder (`Api/Features/<Feature>/<UseCase>`) with its request and response, and calls one handler in `Application/Features/<Feature>`.
 - Add a port to `Application` together with its first use case, not before.
 - Use models only through `IEmbeddingGenerator` and `IChatClient`. Ollama types stay in `Infrastructure`.
 - Package versions go in `Directory.Packages.props`, not in a project file.
-- The PostgreSQL image is named in `AppHost.cs` and in `RagApiFactory.cs`, the Keycloak image in `AppHost.cs` and in `SecurityTests.cs`. Change both.
+- The PostgreSQL image is named in `AppHost.cs` and in `RagApiFactory.cs`, the Keycloak image in `AppHost.cs`, `SecurityTests.cs` and `WebFactory.cs`. Change all of them.
 
 ## Rules that must not break
 
-- **No answer without a valid citation.** Citations and links come from the database, never from the model ([ADR 4](docs/adr/0004-only-answers-with-valid-citations.md)).
+- **No answer without a valid citation.** Citations and links come from the database, never from the model. Show text of the model as text, never as HTML or Markdown ([ADR 4](docs/adr/0004-only-answers-with-valid-citations.md)).
 - **One chunk, one citation.** Do not combine articles in a chunk ([ADR 2](docs/adr/0002-one-citation-per-chunk.md)).
 - **Public sources only.** Use official open data, and do not work around the bot protection of a website. Never commit personal data; use made-up data for examples and tests.
 - **Free and local by default.** Ask before adding a paid service or anything that needs an account.
 - **Every endpoint needs a token**, except the health probes ([ADR 9](docs/adr/0009-login-with-openid-connect.md)). Decide in code what a user may see or do, never in a prompt.
-- **An endpoint that calls the language model** gets the rate limit `RateLimitExtensions.LanguageModelPolicy`.
+- **A handler that calls the language model for a user** takes a lease of `AnswerLimiter` first.
 - **Search only what the user may read.** The filter is in the database query, and a document without groups is for nobody ([ADR 10](docs/adr/0010-access-per-document-in-the-query.md)).
 - **Importing needs the role `law-importer` or `document-importer`** and stays limited to Development until step 4 of the roadmap.
 

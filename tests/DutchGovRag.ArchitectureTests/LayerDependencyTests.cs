@@ -1,35 +1,42 @@
+extern alias web;
+
 using System.Reflection;
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Domain.Legislation;
 using DutchGovRag.Infrastructure;
+using DutchGovRag.ServiceDefaults.Telemetry;
 using NetArchTest.Rules;
 
 namespace DutchGovRag.ArchitectureTests;
 
-/// <summary>Dependencies point inwards: Api → Infrastructure → Application → Domain.</summary>
+/// <summary>Dependencies point inwards: the hosts (Api and Web) → Infrastructure → Application → Domain.</summary>
 public class LayerDependencyTests
 {
     private const string ApplicationNamespace = "DutchGovRag.Application";
     private const string InfrastructureNamespace = "DutchGovRag.Infrastructure";
     private const string ApiNamespace = "DutchGovRag.Api";
+    private const string WebNamespace = "DutchGovRag.Web";
+    private const string ServiceDefaultsNamespace = "DutchGovRag.ServiceDefaults";
 
     private static readonly Assembly Domain = typeof(Law).Assembly;
     private static readonly Assembly Application = typeof(ILawSource).Assembly;
     private static readonly Assembly Infrastructure = typeof(InfrastructureServiceCollection).Assembly;
+    private static readonly Assembly ServiceDefaults = typeof(TelemetryExtensions).Assembly;
     private static readonly Assembly Api = typeof(Program).Assembly;
+    private static readonly Assembly Web = typeof(web::DutchGovRag.Web.Components.Pages.Home).Assembly;
 
     [Test]
     public void Domain_ShouldNotDependOnOtherLayersOrFrameworks() =>
         Types.InAssembly(Domain)
             .ShouldNot()
-            .HaveDependencyOnAny(ApplicationNamespace, InfrastructureNamespace, ApiNamespace, "Microsoft", "Npgsql")
+            .HaveDependencyOnAny(ApplicationNamespace, InfrastructureNamespace, ServiceDefaultsNamespace, ApiNamespace, WebNamespace, "Microsoft", "Npgsql")
             .ShouldPass();
 
     [Test]
     public void Application_ShouldNotDependOnOuterLayers() =>
         Types.InAssembly(Application)
             .ShouldNot()
-            .HaveDependencyOnAny(InfrastructureNamespace, ApiNamespace)
+            .HaveDependencyOnAny(InfrastructureNamespace, ServiceDefaultsNamespace, ApiNamespace, WebNamespace)
             .ShouldPass();
 
     [Test]
@@ -40,15 +47,30 @@ public class LayerDependencyTests
             .ShouldPass();
 
     [Test]
-    public void Infrastructure_ShouldNotDependOnApi() =>
+    public void Infrastructure_ShouldNotDependOnHosts() =>
         Types.InAssembly(Infrastructure)
             .ShouldNot()
-            .HaveDependencyOn(ApiNamespace)
+            .HaveDependencyOnAny(ServiceDefaultsNamespace, ApiNamespace, WebNamespace)
             .ShouldPass();
 
     [Test]
-    public void Api_ShouldNotDependOnDatabaseOrModelLibraries() =>
-        Types.InAssembly(Api)
+    public void ServiceDefaults_ShouldNotDependOnHosts() =>
+        Types.InAssembly(ServiceDefaults)
+            .ShouldNot()
+            .HaveDependencyOnAny(ApiNamespace, WebNamespace)
+            .ShouldPass();
+
+    /// <summary>The API and the chat page can change without each other.</summary>
+    [Test]
+    public void Hosts_ShouldNotDependOnEachOther()
+    {
+        Types.InAssembly(Api).ShouldNot().HaveDependencyOn(WebNamespace).ShouldPass();
+        Types.InAssembly(Web).ShouldNot().HaveDependencyOn(ApiNamespace).ShouldPass();
+    }
+
+    [Test]
+    public void Hosts_ShouldNotDependOnDatabaseOrModelLibraries() =>
+        Types.InAssemblies([Api, Web, ServiceDefaults])
             .ShouldNot()
             .HaveDependencyOnAny("Npgsql", "OllamaSharp")
             .ShouldPass();

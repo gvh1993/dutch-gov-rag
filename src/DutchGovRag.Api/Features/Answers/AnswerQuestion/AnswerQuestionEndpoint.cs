@@ -1,6 +1,6 @@
 using System.Security.Claims;
-using DutchGovRag.Api.Security;
 using DutchGovRag.Application.Features.Answers;
+using DutchGovRag.ServiceDefaults.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace DutchGovRag.Api.Features.Answers.AnswerQuestion;
@@ -8,11 +8,9 @@ namespace DutchGovRag.Api.Features.Answers.AnswerQuestion;
 /// <summary><c>POST /answers</c>: answers a question from the imported laws, with citations.</summary>
 internal static class AnswerQuestionEndpoint
 {
-    public static void MapAnswerQuestion(this IEndpointRouteBuilder routes) => routes
-        .MapPost("/answers", HandleAsync)
-        .RequireRateLimiting(RateLimitExtensions.LanguageModelPolicy);
+    public static void MapAnswerQuestion(this IEndpointRouteBuilder routes) => routes.MapPost("/answers", HandleAsync);
 
-    private static async Task<Results<Ok<AnswerQuestionResponse>, ValidationProblem>> HandleAsync(
+    private static async Task<Results<Ok<AnswerQuestionResponse>, ValidationProblem, StatusCodeHttpResult>> HandleAsync(
         AnswerQuestionRequest request, ClaimsPrincipal user, AnswerQuestionHandler handler, CancellationToken cancellationToken)
     {
         if (!QuestionRules.IsValid(request.Question))
@@ -20,6 +18,11 @@ internal static class AnswerQuestionEndpoint
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["question"] = [QuestionRules.Message] });
         }
 
-        return TypedResults.Ok(AnswerQuestionResponse.From(await handler.HandleAsync(request.Question, user.ToReader(), cancellationToken)));
+        return await handler.HandleAsync(request.Question, user.ToReader(), cancellationToken) switch
+        {
+            AnswerResult.Found found => TypedResults.Ok(AnswerQuestionResponse.From(found.Answer)),
+            AnswerResult.Busy => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
+            _ => TypedResults.Ok(AnswerQuestionResponse.NotFound),
+        };
     }
 }
