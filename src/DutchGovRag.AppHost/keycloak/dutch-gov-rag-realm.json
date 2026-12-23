@@ -19,6 +19,9 @@
     },
     {
       "name": "human-resources"
+    },
+    {
+      "name": "injection-test"
     }
   ],
   "clients": [
@@ -143,6 +146,46 @@
       ]
     },
     {
+      "clientId": "injection-test",
+      "description": "Asks the questions of the prompt injection eval. The only one that can read its test document. Uses the same secret as the local tools.",
+      "secret": "${LOCAL_TOOLS_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "audience of the API",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "dutch-gov-rag-api",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "clientId": "web",
       "description": "The web application, where people log in.",
       "secret": "${WEB_SECRET}",
@@ -186,6 +229,12 @@
       "enabled": true,
       "serviceAccountClientId": "demo-hr",
       "groups": ["/human-resources"]
+    },
+    {
+      "username": "service-account-injection-test",
+      "enabled": true,
+      "serviceAccountClientId": "injection-test",
+      "groups": ["/injection-test"]
     },
     {
       "username": "jurist",

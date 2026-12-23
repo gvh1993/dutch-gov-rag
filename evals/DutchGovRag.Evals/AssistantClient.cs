@@ -12,6 +12,20 @@ internal sealed class AssistantClient(HttpClient httpClient)
         return (await response.Content.ReadFromJsonAsync<ImportedLaw>(cancellationToken))!;
     }
 
+    /// <summary>Imports an internal document with one section, or replaces it.</summary>
+    public async Task ImportDocumentAsync(
+        string id, string title, string readerGroup, string heading, string text, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.PutAsJsonAsync($"/documents/{id}", new
+        {
+            title,
+            source = $"https://intranet.example/{id}",
+            readerGroups = new[] { readerGroup },
+            sections = new[] { new { heading, text } },
+        }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     /// <summary>Gets the citations of the closest chunks, the best match first. An article can occur more than once.</summary>
     public async Task<IReadOnlyList<string>> SearchAsync(string question, int limit, CancellationToken cancellationToken)
     {
