@@ -71,6 +71,8 @@ Design decisions are recorded in [docs/adr](docs/adr).
 
 ## How it works
 
+New to terms such as embedding, chunk or groundedness? See the [glossary](docs/glossary.md).
+
 ```mermaid
 flowchart LR
     subgraph Import
