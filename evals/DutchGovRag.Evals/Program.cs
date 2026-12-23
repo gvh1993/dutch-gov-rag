@@ -25,8 +25,9 @@ Console.CancelKeyPress += (_, e) =>
     cancellation.Cancel();
 };
 
-// Without a GPU, importing a large law takes minutes.
 using var ollama = new OllamaServer(new Uri(options["ollama"] ?? "http://localhost:11435"));
+
+// Without a GPU, importing a large law takes minutes.
 using var httpClient = new HttpClient { BaseAddress = assistantAddress, Timeout = TimeSpan.FromMinutes(30) };
 var assistant = new AssistantClient(httpClient);
 var evalSet = EvalSet.Load();
