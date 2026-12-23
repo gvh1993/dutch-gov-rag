@@ -24,13 +24,18 @@ public static class InfrastructureServiceCollection
     /// <summary>Tag of the health checks that must pass before the service receives traffic.</summary>
     public const string ReadyTag = "ready";
 
+    /// <summary>Name of the traces and metrics of the language models: which model, how long, and how many tokens.</summary>
+    public const string ModelTelemetryName = "DutchGovRag.Models";
+
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString(ConnectionStringName)
             ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is missing.");
 
         // Registered through a factory, so the container disposes the data source and its connection pool.
-        services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString)
+            .ConfigureTracing(tracing => tracing.ConfigureCommandFilter(command => command.CommandText != VectorStoreHealthCheck.Query))
+            .Build());
 
         services.AddSingleton<PostgresChunkStore>();
         services.AddSingleton<IChunkWriter>(provider => provider.GetRequiredService<PostgresChunkStore>());

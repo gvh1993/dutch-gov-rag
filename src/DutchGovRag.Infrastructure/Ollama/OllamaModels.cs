@@ -11,6 +11,9 @@ namespace DutchGovRag.Infrastructure.Ollama;
 /// The language models, served by Ollama. Each has a connection string with its address and name,
 /// such as <c>Endpoint=http://localhost:11434;Model=bge-m3</c>.
 /// </summary>
+/// <remarks>
+/// The clients are singletons, because each one has its own meter. A client per request would restart the metrics every time.
+/// </remarks>
 internal static class OllamaModels
 {
     /// <summary>
@@ -28,13 +31,20 @@ internal static class OllamaModels
     /// <summary>On a CPU, a batch of embeddings or an answer can take minutes.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
 
+    /// <summary>After this time a new connection is made, which picks up a changed address of the server.</summary>
+    private static readonly TimeSpan ConnectionLifetime = TimeSpan.FromMinutes(5);
+
     /// <summary>Adds the model that turns text into vectors.</summary>
     public static IServiceCollection AddEmbeddingModel(this IServiceCollection services, IConfiguration configuration, string connectionName)
     {
         var model = services.AddOllamaHttpClient(configuration, connectionName);
 
-        return services.AddTransient<IEmbeddingGenerator<string, Embedding<float>>>(provider =>
-            CreateClient(provider, connectionName, model));
+        // Never record the text, not even when an environment variable asks for it: a question can contain personal data.
+        return services.AddSingleton(provider => new EmbeddingGeneratorBuilder<string, Embedding<float>>(CreateClient(provider, connectionName, model))
+            .UseOpenTelemetry(
+                sourceName: InfrastructureServiceCollection.ModelTelemetryName,
+                configure: telemetry => telemetry.EnableSensitiveData = false)
+            .Build());
     }
 
     /// <summary>Adds the model that writes answers.</summary>
@@ -42,11 +52,15 @@ internal static class OllamaModels
     {
         var model = services.AddOllamaHttpClient(configuration, connectionName);
 
-        return services.AddTransient(provider => new ChatClientBuilder(CreateClient(provider, connectionName, model))
+        return services.AddSingleton(provider => new ChatClientBuilder(CreateClient(provider, connectionName, model))
             .ConfigureOptions(options => options
                 .AddOllamaOption(OllamaOption.NumCtx, ContextLength)
                 // Reasoning first makes a small model much slower on a CPU, for questions that are answered by one or two articles.
                 .AddOllamaOption(OllamaOption.Think, false))
+            // The same rule as for the embeddings: no questions, sources or answers in the telemetry.
+            .UseOpenTelemetry(
+                sourceName: InfrastructureServiceCollection.ModelTelemetryName,
+                configure: telemetry => telemetry.EnableSensitiveData = false)
             .Build());
     }
 
@@ -63,11 +77,14 @@ internal static class OllamaModels
         };
         var endpoint = new Uri((string)settings["Endpoint"]);
 
+        // A singleton keeps its HttpClient, so the connections are refreshed here and not by the factory.
         services.AddHttpClient(connectionName, client =>
-        {
-            client.BaseAddress = endpoint;
-            client.Timeout = Timeout;
-        });
+            {
+                client.BaseAddress = endpoint;
+                client.Timeout = Timeout;
+            })
+            .UseSocketsHttpHandler((handler, _) => handler.PooledConnectionLifetime = ConnectionLifetime)
+            .SetHandlerLifetime(System.Threading.Timeout.InfiniteTimeSpan);
 
         return (string)settings["Model"];
     }
