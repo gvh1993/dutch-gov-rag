@@ -6,7 +6,7 @@ namespace DutchGovRag.Application.Features.Import;
 /// Splits a law into chunks along its own structure. A chunk never spans two articles, so every chunk has exactly
 /// one citation. An article that is too long is split between blocks, never within a sentence.
 /// </summary>
-public static class LawChunker
+public static class DocumentChunker
 {
     /// <summary>
     /// Target size of the article text in a chunk, in characters: roughly 500 tokens of Dutch.
@@ -14,10 +14,10 @@ public static class LawChunker
     /// </summary>
     public const int MaxTextLength = 2000;
 
-    public static IReadOnlyList<LawChunk> Split(Law law) =>
+    public static IReadOnlyList<DocumentChunk> Split(Law law) =>
         [.. law.Articles.SelectMany(article => Split(law, article))];
 
-    private static IEnumerable<LawChunk> Split(Law law, Article article)
+    private static IEnumerable<DocumentChunk> Split(Law law, Article article)
     {
         var citation = $"{law.Title}, {article.Label}";
 
@@ -26,7 +26,7 @@ public static class LawChunker
             [article.Title is null ? citation : $"{citation} ({article.Title})", .. article.Path]);
 
         return GroupBlocks(article.Blocks)
-            .Select(text => new LawChunk(citation, $"{heading}\n\n{text}", article.Source));
+            .Select(text => new DocumentChunk(citation, $"{heading}\n\n{text}", article.Source));
     }
 
     private static IEnumerable<string> GroupBlocks(IReadOnlyList<string> blocks)

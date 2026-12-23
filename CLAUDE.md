@@ -12,7 +12,7 @@ dotnet build DutchGovRag.slnx
 dotnet test --solution DutchGovRag.slnx --treenode-filter "/*/*/*/*[Category!=Live]"
 
 # One test class
-dotnet test --project tests/DutchGovRag.UnitTests --treenode-filter "/*/*/LawChunkerTests/*"
+dotnet test --project tests/DutchGovRag.UnitTests --treenode-filter "/*/*/DocumentChunkerTests/*"
 
 # Tests against the real open data. Run them after changing Infrastructure/Bwb or questions.json.
 dotnet test --project tests/DutchGovRag.IntegrationTests --treenode-filter "/*/*/*/*[Category=Live]"

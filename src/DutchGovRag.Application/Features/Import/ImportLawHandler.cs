@@ -28,7 +28,7 @@ public sealed class ImportLawHandler(
             return null;
         }
 
-        var chunks = LawChunker.Split(law);
+        var chunks = DocumentChunker.Split(law);
         var embedded = new List<EmbeddedChunk>(chunks.Count);
 
         foreach (var batch in chunks.Chunk(BatchSize))

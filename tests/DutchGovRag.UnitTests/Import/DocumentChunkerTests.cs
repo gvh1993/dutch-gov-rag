@@ -4,16 +4,16 @@ using DutchGovRag.Domain.Legislation;
 
 namespace DutchGovRag.UnitTests.Import;
 
-public class LawChunkerTests
+public class DocumentChunkerTests
 {
     private static readonly Uri Source = new("https://wetten.overheid.nl/BWBR0005537");
 
     [Test]
     public void Split_GivenShortArticle_ShouldGiveOneChunkWithItsContext()
     {
-        var chunks = LawChunker.Split(LawWith(Article("Artikel 1", "1 First.", "2 Second.")));
+        var chunks = DocumentChunker.Split(LawWith(Article("Artikel 1", "1 First.", "2 Second.")));
 
-        chunks.Should().Equal(new LawChunk(
+        chunks.Should().Equal(new DocumentChunk(
             "Testwet, Artikel 1",
             "Testwet, Artikel 1 (Scope)\nHoofdstuk 1\n\n1 First.\n2 Second.",
             Source));
@@ -22,7 +22,7 @@ public class LawChunkerTests
     [Test]
     public void Split_GivenTwoShortArticles_ShouldNotCombineThem()
     {
-        var chunks = LawChunker.Split(LawWith(Article("Artikel 1", "First."), Article("Artikel 2", "Second.")));
+        var chunks = DocumentChunker.Split(LawWith(Article("Artikel 1", "First."), Article("Artikel 2", "Second.")));
 
         chunks.Select(chunk => chunk.Citation).Should().Equal("Testwet, Artikel 1", "Testwet, Artikel 2");
     }
@@ -34,7 +34,7 @@ public class LawChunkerTests
         var b = new string('b', 799);
         var c = new string('c', 10);
 
-        var chunks = LawChunker.Split(LawWith(Article("Artikel 1", a, b, c)));
+        var chunks = DocumentChunker.Split(LawWith(Article("Artikel 1", a, b, c)));
 
         // a + newline + b is exactly the maximum, so c starts the second chunk.
         chunks.Should().HaveCount(2);
@@ -45,9 +45,9 @@ public class LawChunkerTests
     [Test]
     public void Split_GivenBlockLongerThanMaximum_ShouldKeepItWhole()
     {
-        var block = new string('a', LawChunker.MaxTextLength + 1);
+        var block = new string('a', DocumentChunker.MaxTextLength + 1);
 
-        var chunks = LawChunker.Split(LawWith(Article("Artikel 1", block)));
+        var chunks = DocumentChunker.Split(LawWith(Article("Artikel 1", block)));
 
         chunks.Should().ContainSingle().Which.Text.Should().EndWith(block);
     }

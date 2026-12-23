@@ -4,4 +4,4 @@ namespace DutchGovRag.Application.Features.Import;
 /// <param name="Citation">For example "Algemene wet bestuursrecht, Artikel 3:4".</param>
 /// <param name="Text">The citation and headings, followed by the text of (a part of) the article.</param>
 /// <param name="Source">Public link to the article.</param>
-public sealed record LawChunk(string Citation, string Text, Uri Source);
+public sealed record DocumentChunk(string Citation, string Text, Uri Source);

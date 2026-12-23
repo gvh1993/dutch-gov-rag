@@ -90,7 +90,7 @@ internal sealed class PostgresChunkStore(NpgsqlDataSource dataSource) : IChunkWr
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
-            var chunk = new LawChunk(reader.GetString(0), reader.GetString(1), new Uri(reader.GetString(2)));
+            var chunk = new DocumentChunk(reader.GetString(0), reader.GetString(1), new Uri(reader.GetString(2)));
             results.Add(new SearchResult(chunk, reader.GetDouble(3)));
         }
 
