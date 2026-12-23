@@ -1,4 +1,4 @@
-// Local development environment: PostgreSQL with pgvector, Ollama, Keycloak and the API, with the Aspire dashboard for logs and health.
+// Local development environment: PostgreSQL with pgvector, Ollama, Keycloak, the API and the web application, with the Aspire dashboard for logs and health.
 // Run with `dotnet run --project src/DutchGovRag.AppHost` (or `aspire run`).
 // Options: `-- --Gpu Nvidia` (or AMD), `-- --ChatModel <name>` and `-- --WriteQuestions true`; see the README.
 var builder = DistributedApplication.CreateBuilder(args);
@@ -36,12 +36,18 @@ var keycloak = builder.AddKeycloak("keycloak", port: 8180)
     // Plain HTTP on this machine only: otherwise curl and the evals must trust the development certificate of Aspire.
     .WithoutHttpsCertificate()
     .WithRealmImport("keycloak")
-    // Not a real secret: this Keycloak only listens on this machine, and the evals must know the value.
-    // The realm file has no secret in it, so another environment has to choose its own.
-    .WithEnvironment("LOCAL_TOOLS_SECRET", "local-development-only");
+    // Not real secrets: this Keycloak only listens on this machine, and the evals must know the first value.
+    // The realm file has no secrets in it, so another environment has to choose its own.
+    .WithEnvironment("LOCAL_TOOLS_SECRET", "local-development-only")
+    .WithEnvironment("WEB_SECRET", "local-development-only")
+    // The people to try the chat page with. They are off unless this is set.
+    .WithEnvironment("DEMO_USERS_ENABLED", "true")
+    .WithEnvironment("DEMO_USER_PASSWORD", "demo");
 #pragma warning restore ASPIRECERTIFICATES001
 
-builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.csproj")
+var realm = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/dutch-gov-rag");
+
+var api = builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
     .WithReference(embeddings)
@@ -49,9 +55,22 @@ builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.csproj")
     .WithReference(chat)
     .WaitFor(chat)
     .WithEnvironment("Import__WriteQuestions", builder.Configuration["WriteQuestions"] ?? "false")
-    .WithEnvironment("Authentication__Schemes__Bearer__Authority", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/dutch-gov-rag"))
+    .WithEnvironment("Authentication__Schemes__Bearer__Authority", realm)
     // Without this setting the API refuses a login server without HTTPS.
     .WithEnvironment("Authentication__Schemes__Bearer__RequireHttpsMetadata", "false")
+    .WaitFor(keycloak)
+    .WithHttpHealthCheck("/health/ready");
+
+// A fixed port (launchSettings.json), because the login server only sends users back to an address that it knows.
+builder.AddDotnetProject("web", "../DutchGovRag.Web/DutchGovRag.Web.csproj")
+    .WithReference(database)
+    .WithReference(embeddings)
+    .WithReference(chat)
+    // Not to call it: the API creates the tables, and importing goes through it.
+    .WaitFor(api)
+    .WithEnvironment("Login__Authority", realm)
+    .WithEnvironment("Login__RequireHttpsMetadata", "false")
+    .WithEnvironment("Login__ClientSecret", "local-development-only")
     .WaitFor(keycloak)
     .WithHttpHealthCheck("/health/ready");
 

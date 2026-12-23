@@ -15,7 +15,7 @@ The language model cannot do this. It does not know who the user is, and text in
 - Every endpoint needs a token, unless it explicitly allows anonymous requests. Only the health probes do. So a new endpoint is never open by accident.
 - Importing also needs the role `law-importer`, from the claim `roles`. It stays limited to Development for now.
 - The local environment uses Keycloak, with the hosting integration of Aspire. It is open source (Apache 2.0), and easy to host yourself. Its configuration is one file, [dutch-gov-rag-realm.json](../../src/DutchGovRag.AppHost/keycloak/dutch-gov-rag-realm.json), which is imported again on every start. A test logs in to a real Keycloak with that file.
-- There is only a login for tools, such as the evals. A login for people comes with the chat UI.
+- The API itself only has a login for tools, such as the evals. The login for people is part of the chat page; see [ADR 11](0011-a-chat-page-on-the-application-layer.md).
 
 ## Why not something else?
 

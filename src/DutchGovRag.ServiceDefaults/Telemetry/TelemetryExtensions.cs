@@ -1,12 +1,15 @@
-using DutchGovRag.Api.Health;
+using DutchGovRag.ServiceDefaults.Health;
 using DutchGovRag.Infrastructure;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
-namespace DutchGovRag.Api.Telemetry;
+namespace DutchGovRag.ServiceDefaults.Telemetry;
 
-internal static class TelemetryExtensions
+public static class TelemetryExtensions
 {
     /// <summary>Standard OpenTelemetry setting. Aspire sets it to the address of its dashboard.</summary>
     private const string EndpointSetting = "OTEL_EXPORTER_OTLP_ENDPOINT";

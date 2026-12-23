@@ -15,7 +15,7 @@ This is a showcase of building AI applications responsibly, for two things that 
 
 **The AI proposes, code checks, a person decides.**
 
-- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so.
+- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. The page says that you are talking to an AI. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so.
 - *Planned:* the application will extract data from incoming mail, code will validate it and calculate deadlines, and nothing will be recorded until an employee approves it. Corrections become new test cases.
 
 **You stay in control of your data and your platform.** Sovereign also means that you can easily host it yourself, or move it.
@@ -25,7 +25,11 @@ This is a showcase of building AI applications responsibly, for two things that 
 
 ## Example
 
-*"Within how much time must the government decide on my Woo request?"* (the Woo is the Dutch open government act). This is an unedited response, on a machine without a GPU, with only the Woo imported:
+The chat page, with a question about a made-up internal document:
+
+![The question "Tot welk bedrag mag ik zelfstandig schikken?" with an answer, a numbered reference and a link to the source](docs/images/chat.png)
+
+The same from the API: *"Within how much time must the government decide on my Woo request?"* (the Woo is the Dutch open government act). This is an unedited response, on a machine without a GPU, with only the Woo imported:
 
 ```json
 {
@@ -65,6 +69,8 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 | `DutchGovRag.Application` | Use cases and the ports they need, such as search |
 | `DutchGovRag.Infrastructure` | Adapters: PostgreSQL with pgvector, and the language models in Ollama |
 | `DutchGovRag.Api` | HTTP API (minimal APIs) |
+| `DutchGovRag.Web` | Chat page (Blazor, rendered on the server). Calls the use cases directly, not through the API |
+| `DutchGovRag.ServiceDefaults` | What the API and the chat page share: telemetry, health probes, and who the user is |
 | `DutchGovRag.AppHost` | Local environment with [Aspire](https://aspire.dev) |
 
 Design decisions are recorded in [docs/adr](docs/adr).
@@ -94,6 +100,7 @@ flowchart LR
 4. Every chunk gets an embedding from a local model and is stored in PostgreSQL. A question is matched on meaning, not on exact words. See [ADR 3](docs/adr/0003-local-embeddings-with-bge-m3.md).
 5. Search only looks at laws and at internal documents that the user may read. See [ADR 10](docs/adr/0010-access-per-document-in-the-query.md).
 6. For an answer, a local language model gets the five closest chunks and may only use those. A reply without a valid citation is not shown. See [ADR 4](docs/adr/0004-only-answers-with-valid-citations.md).
+7. The chat page and the API use the same handler, so the same rules for access and citations apply. See [ADR 11](docs/adr/0011-a-chat-page-on-the-application-layer.md).
 
 ## Limitations
 
@@ -103,8 +110,9 @@ flowchart LR
 - **Four in ten answers are not fully right.** 12 of 20 test answers are correct, 4 are partly correct and 4 are wrong or missing.
 - **The score does not count made-up claims.** An answer that contains everything it should, and also something wrong, still counts as correct. So the real score can be lower; see step 7 of the [roadmap](#roadmap).
 - **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
+- **Every question stands on its own.** The assistant does not remember the previous question, and the chat page does not keep a history.
 - **Annexes of laws are not included yet.**
-- **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes.
+- **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes. A user who leaves a group keeps access on the chat page for at most one hour.
 
 ## Getting started
 
@@ -114,7 +122,7 @@ You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) an
 dotnet run --project src/DutchGovRag.AppHost
 ```
 
-This starts PostgreSQL with pgvector, Ollama, Keycloak (the login server) and the API. The first start downloads the language models (about 5.8 GB). The console shows the address of the Aspire dashboard, which links to all of them.
+This starts PostgreSQL with pgvector, Ollama, Keycloak (the login server), the API and the chat page. The first start downloads the language models (about 5.8 GB). The console shows the address of the Aspire dashboard, which links to all of them.
 
 ### With a GPU, or another model
 
@@ -138,7 +146,7 @@ It is off by default, because it is not measured yet and takes about 15 seconds 
 
 ### Try it
 
-Import a law by its BWB id, the number in its address on wetten.overheid.nl, and ask a question. The address of the API is in the dashboard; this example uses `http://localhost:5080`:
+First import a law by its BWB id, the number in its address on wetten.overheid.nl. The address of the API is in the dashboard; this example uses `http://localhost:5080`:
 
 ```bash
 # Every request needs an access token. This one is for tools on your own machine, and is valid for five minutes.
@@ -146,7 +154,11 @@ TOKEN=$(dotnet run --project evals/DutchGovRag.Evals -- token)
 
 # Wet open overheid. Takes about half a minute on a CPU; a large law takes several minutes.
 curl -X PUT http://localhost:5080/laws/BWBR0045754 -H "Authorization: Bearer $TOKEN"
+```
 
+Then open the chat page on `http://localhost:5090`, log in as `jurist` with password `demo`, and ask a question. Or ask the API:
+
+```bash
 curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"question":"Binnen hoeveel tijd moet de overheid op mijn Woo-verzoek beslissen?"}'
 ```
 
@@ -161,20 +173,24 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](docs/adr/0009-login-with-openid-connect.md).
 
-Every user has limits, so one user cannot keep the language model busy for everyone: 60 requests per minute, and one answer at a time. Above that the API replies `429 Too Many Requests`. Change them with the settings `RateLimits:RequestsPerMinute` and `RateLimits:AnswersAtOnce`. The counts are kept in memory, so with more than one instance of the API each instance counts for itself.
+Every user has limits, so one user cannot keep the language model busy for everyone: one answer at a time, in the API and on the chat page, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the chat page asks the user to wait. Change them with the settings `RateLimits:AnswersAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the chat page and every extra instance count for themselves.
 
 ### Access per document
 
 Laws are public, but the documents of an organisation are not. Every document has groups that may read it, and the database query only searches the documents of the user's own groups. So the language model never gets a text that the user may not see. See [ADR 10](docs/adr/0010-access-per-document-in-the-query.md).
 
-To try it, import the [made-up documents](samples/internal-documents) and ask the same question as two different employees:
+To try it, import the [made-up documents](samples/internal-documents):
 
 ```bash
 TOKEN=$(dotnet run --project evals/DutchGovRag.Evals -- token)
 for id in werkinstructie-bezwaar regeling-functioneringsgesprekken; do
   curl -X PUT http://localhost:5080/documents/$id -H "Authorization: Bearer $TOKEN" --json @samples/internal-documents/$id.json
 done
+```
 
+Then ask *"Tot welk bedrag mag ik zelfstandig schikken?"* (up to which amount may I settle by myself?) on the chat page as two different employees: `jurist`, a lawyer, and `personeelsadviseur`, who works in HR. The password of both is `demo`. The same with the API:
+
+```bash
 for client in demo-legal demo-hr; do
   TOKEN=$(dotnet run --project evals/DutchGovRag.Evals -- token --client $client)
   curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"question":"Tot welk bedrag mag ik zelfstandig schikken?"}'
@@ -193,7 +209,7 @@ The Aspire dashboard shows a trace of every question, with the model, the time a
 | Find the closest articles (PostgreSQL) | 0.004 s | |
 | Write the answer (gemma4:e2b) | 41 s | 1,837 read, 92 written |
 
-The questions and answers themselves are never recorded, because they can contain personal data. See [ADR 8](docs/adr/0008-telemetry-without-questions.md). The API uses OpenTelemetry, so other monitoring products can receive the data too: set `OTEL_EXPORTER_OTLP_ENDPOINT` to their address. Without it, nothing is sent.
+The questions and answers themselves are never recorded, because they can contain personal data. See [ADR 8](docs/adr/0008-telemetry-without-questions.md). The API and the chat page use OpenTelemetry, so other monitoring products can receive the data too: set `OTEL_EXPORTER_OTLP_ENDPOINT` to their address. Without it, nothing is sent.
 
 ## Tests
 
@@ -201,7 +217,7 @@ The questions and answers themselves are never recorded, because they can contai
 dotnet test --solution DutchGovRag.slnx
 ```
 
-The integration tests start their own PostgreSQL and Keycloak containers, so Docker must be running. CI runs the build and tests on every pull request.
+The integration tests and the tests of the chat page start their own PostgreSQL and Keycloak containers, so Docker must be running. CI runs the build and tests on every pull request.
 
 Tests in the category `Live` use the real open data repository, to check that the data still has the expected format. They run weekly and when the code that reads laws changes. To leave them out locally:
 
@@ -257,9 +273,9 @@ The report of the answers names the model and the median time per answer. To see
 - [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server. Also:
   - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks
   - access per document (done): search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
-- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
+- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources (done), database schema and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
   - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
-  - one page of accountability: purpose, risks, limitations and who decides. The chat UI says that you are talking to an AI
+  - one page of accountability: purpose, risks, limitations and who decides. The chat UI already says that you are talking to an AI
 - [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data. Evals measure per field how often the extracted data is right, and the attacks of step 3 are repeated in mail
 - [ ] **6. Comparison with Microsoft Foundry:** the same evals on the local version and on a version with Azure services, comparing quality, speed and cost
 - [ ] **7. Groundedness:** check for every sentence of an answer whether the cited article supports it. The evals now only see what is missing, so a complete answer with a made-up time limit still counts as correct

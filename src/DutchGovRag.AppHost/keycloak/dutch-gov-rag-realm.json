@@ -141,6 +141,31 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "web",
+      "description": "The web application, where people log in.",
+      "secret": "${WEB_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:5090/signin-oidc"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5090/signout-callback-oidc"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -160,6 +185,38 @@
       "username": "service-account-demo-hr",
       "enabled": true,
       "serviceAccountClientId": "demo-hr",
+      "groups": ["/human-resources"]
+    },
+    {
+      "username": "jurist",
+      "enabled": "${DEMO_USERS_ENABLED:false}",
+      "firstName": "Jeroen",
+      "lastName": "Jurist",
+      "email": "jurist@example.com",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": ["/legal"]
+    },
+    {
+      "username": "personeelsadviseur",
+      "enabled": "${DEMO_USERS_ENABLED:false}",
+      "firstName": "Petra",
+      "lastName": "Personeelsadviseur",
+      "email": "personeelsadviseur@example.com",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
       "groups": ["/human-resources"]
     }
   ]
