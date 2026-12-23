@@ -36,14 +36,14 @@
                 }
                 else
                 {
-                    <a href="@part.Source.Link" title="@part.Source.Citation" target="_blank" rel="noopener">@part.Text</a>
+                    <a href="@part.Source.Link.AbsoluteUri" title="@part.Source.Citation" target="_blank" rel="noopener">@part.Text</a>
                 }
             }</p>
             <h3>Bronnen</h3>
             <ul>
                 @foreach (var source in answer.Sources)
                 {
-                    <li>[@source.Number] <a href="@source.Link" target="_blank" rel="noopener">@source.Citation</a></li>
+                    <li>[@source.Number] <a href="@source.Link.AbsoluteUri" target="_blank" rel="noopener">@source.Citation</a></li>
                 }
             </ul>
             <p class="model">Geschreven door het taalmodel @answer.Model</p>

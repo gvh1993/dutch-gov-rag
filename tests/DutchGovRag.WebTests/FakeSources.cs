@@ -46,7 +46,7 @@ internal sealed class FakeSources : IChunkSearch, IChatClient, IEmbeddingGenerat
         Task.FromResult<IReadOnlyList<SearchResult>>(
         [
             new SearchResult(new DocumentChunk(
-                $"Document voor {string.Join(", ", reader.Groups)}", "Vier weken.", new Uri("https://intranet.example/document")), 1),
+                $"Document voor {string.Join(", ", reader.Groups)}", "Vier weken.", new Uri("https://intranet.example/document?name=R%26D")), 1),
         ]);
 
     public async Task<ChatResponse> GetResponseAsync(

@@ -40,6 +40,8 @@ var keycloak = builder.AddKeycloak("keycloak", port: 8180)
     // The realm file has no secrets in it, so another environment has to choose its own.
     .WithEnvironment("LOCAL_TOOLS_SECRET", "local-development-only")
     .WithEnvironment("WEB_SECRET", "local-development-only")
+    // The people to try the chat page with. They are off unless this is set.
+    .WithEnvironment("DEMO_USERS_ENABLED", "true")
     .WithEnvironment("DEMO_USER_PASSWORD", "demo");
 #pragma warning restore ASPIRECERTIFICATES001
 

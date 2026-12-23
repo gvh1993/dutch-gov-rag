@@ -16,6 +16,15 @@ internal sealed partial class TestBrowser(Uri application, HttpMessageHandler ap
     /// <summary>Where the browser is now, after following every redirect.</summary>
     private Uri? _address;
 
+    /// <summary>Removes a cookie of the application, as if it has expired. ASP.NET Core can split it in parts, such as "nameC1".</summary>
+    public void ForgetCookie(string name)
+    {
+        foreach (var key in _cookies.Keys.Where(key => key.Site == application.Authority && key.Name.StartsWith(name, StringComparison.Ordinal)).ToList())
+        {
+            _cookies.Remove(key);
+        }
+    }
+
     public Task<Page> OpenAsync(string address) => SendAsync(HttpMethod.Get, new Uri(_address ?? application, address), form: null);
 
     /// <summary>Submits the form on a page that contains <paramref name="field"/>, with its hidden fields.</summary>

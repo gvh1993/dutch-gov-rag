@@ -23,6 +23,7 @@ public sealed class WebFactory : WebApplicationFactory<Program>, IAsyncInitializ
         .WithResourceMapping(FilePath.Of("dutch-gov-rag-realm.json"), DirectoryPath.Of("/opt/keycloak/data/import/"))
         .WithEnvironment("LOCAL_TOOLS_SECRET", Secret)
         .WithEnvironment("WEB_SECRET", Secret)
+        .WithEnvironment("DEMO_USERS_ENABLED", "true")
         .WithEnvironment("DEMO_USER_PASSWORD", Secret)
         .WithCommand("--import-realm")
         .Build();

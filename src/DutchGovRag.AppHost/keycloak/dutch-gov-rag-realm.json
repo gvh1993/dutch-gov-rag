@@ -189,7 +189,7 @@
     },
     {
       "username": "jurist",
-      "enabled": true,
+      "enabled": "${DEMO_USERS_ENABLED:false}",
       "firstName": "Jeroen",
       "lastName": "Jurist",
       "email": "jurist@example.com",
@@ -205,7 +205,7 @@
     },
     {
       "username": "personeelsadviseur",
-      "enabled": true,
+      "enabled": "${DEMO_USERS_ENABLED:false}",
       "firstName": "Petra",
       "lastName": "Personeelsadviseur",
       "email": "personeelsadviseur@example.com",

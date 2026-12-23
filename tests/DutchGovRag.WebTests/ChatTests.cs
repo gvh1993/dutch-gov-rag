@@ -96,15 +96,13 @@ public class ChatTests(WebFactory factory)
     }
 
     [Test]
-    [Arguments("Input.Question")]
-    [Arguments("Uitloggen")]
-    public async Task Form_GivenNoLoginAnymore_ShouldExplainIt(string form)
+    public async Task Question_GivenNoLoginAnymore_ShouldExplainIt()
     {
         var (browser, page) = await factory.LogInAsync("jurist");
         using var _ = browser;
         using var withoutCookies = factory.OpenBrowser();
 
-        var after = await withoutCookies.SubmitAsync(page, form, []);
+        var after = await withoutCookies.SubmitAsync(page, "Input.Question", []);
 
         after.Status.Should().Be(HttpStatusCode.OK);
         after.Address.AbsolutePath.Should().Be("/session-expired");
@@ -116,7 +114,7 @@ public class ChatTests(WebFactory factory)
     {
         var page = await AskAsync("jurist", FakeSources.Question);
 
-        page.Html.Should().Contain("Binnen vier weken [<a href=\"https://intranet.example/document\"");
+        page.Html.Should().Contain("Binnen vier weken [<a href=\"https://intranet.example/document?name=R%26D\"");
         page.Html.Should().Contain("fake-model");
     }
 
@@ -176,6 +174,22 @@ public class ChatTests(WebFactory factory)
 
         after.Address.AbsolutePath.Should().StartWith("/realms/dutch-gov-rag/");
         after.Html.Should().Contain("password", "the next user has to log in");
+    }
+
+    /// <summary>The page has expired, but the session at Keycloak has not: the next user must not get into it.</summary>
+    [Test]
+    public async Task Logout_GivenNoLoginAnymore_ShouldStillEndTheSessionAtKeycloak()
+    {
+        var (browser, page) = await factory.LogInAsync("jurist");
+        using var _ = browser;
+        browser.ForgetCookie("assistant");
+
+        var confirm = await browser.SubmitAsync(page, "Uitloggen", []);
+        await browser.SubmitAsync(confirm, "confirmLogout", new() { ["confirmLogout"] = "Logout" });
+        var next = await browser.OpenAsync("http://localhost:5090/");
+
+        next.Address.AbsolutePath.Should().StartWith("/realms/dutch-gov-rag/");
+        next.Html.Should().Contain("password");
     }
 
     private async Task<Page> AskAsync(string user, string question, WebApplicationFactory<Program>? web = null)

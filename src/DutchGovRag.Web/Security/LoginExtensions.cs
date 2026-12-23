@@ -52,6 +52,7 @@ internal static class LoginExtensions
                 options.MapInboundClaims = false;
                 options.TokenValidationParameters.NameClaimType = "name";
                 options.Events.OnTokenValidated = KeepIdToken;
+                options.Events.OnRedirectToIdentityProviderForSignOut = NameThisApplication;
                 options.Events.OnRedirectToIdentityProvider = ExplainWhenFormCannotContinue;
             });
 
@@ -71,6 +72,14 @@ internal static class LoginExtensions
     {
         context.Properties!.StoreTokens(
             [new AuthenticationToken { Name = OpenIdConnectParameterNames.IdToken, Value = context.TokenEndpointResponse!.IdToken }]);
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Without an id token, the provider needs to know which application asks. It then asks the user to confirm.</summary>
+    private static Task NameThisApplication(RedirectContext context)
+    {
+        context.ProtocolMessage.ClientId = context.Options.ClientId;
 
         return Task.CompletedTask;
     }
@@ -96,10 +105,11 @@ internal static class LoginExtensions
         routes.MapGet("/login", () => TypedResults.Challenge(
             new AuthenticationProperties { RedirectUri = "/" }, [OpenIdConnectDefaults.AuthenticationScheme])).AllowAnonymous();
 
-        // Ends the session here and at the provider. Otherwise the next login would not ask for a password.
+        // Ends the session here and at the provider. Otherwise the next login would not ask for a password. Also for a
+        // user whose cookie has expired, because the session at the provider can still exist.
         routes.MapPost("/logout", () => TypedResults.SignOut(
             new AuthenticationProperties { RedirectUri = "/" },
-            [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]));
+            [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme])).AllowAnonymous();
     }
 
     /// <summary>
