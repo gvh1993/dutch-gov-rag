@@ -41,6 +41,7 @@ dotnet run --project src/DutchGovRag.AppHost
 - **Public sources only.** Use official open data, and do not work around the bot protection of a website. Never commit personal data; use made-up data for examples and tests.
 - **Free and local by default.** Ask before adding a paid service or anything that needs an account.
 - **Every endpoint needs a token**, except the health probes ([ADR 9](docs/adr/0009-login-with-openid-connect.md)). Decide in code what a user may see or do, never in a prompt.
+- **An endpoint that calls the language model** gets the rate limit `RateLimitExtensions.LanguageModelPolicy`.
 - **Importing needs the role `law-importer`** and stays limited to Development until step 4 of the roadmap.
 
 ## Evals

@@ -147,6 +147,8 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](docs/adr/0009-login-with-openid-connect.md).
 
+Every user has limits, so one user cannot keep the language model busy for everyone: 60 requests per minute, and one answer at a time. Above that the API replies `429 Too Many Requests`. Change them with the settings `RateLimits:RequestsPerMinute` and `RateLimits:AnswersAtOnce`. The counts are kept in memory, so with more than one instance of the API each instance counts for itself.
+
 ### See what happens
 
 The Aspire dashboard shows a trace of every question, with the model, the time and the number of tokens of each step. For the question above, on four CPU cores with the models already loaded:
@@ -212,7 +214,7 @@ The report names the model and the median time per answer. To see whether the mo
 - [x] **0. Foundation:** solution structure, local environment, CI with build and tests
 - [x] **1. Basic RAG:** ingest and chunk laws, local embeddings with Ollama, answers with citations
 - [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after. After that a larger set of questions, with the expected answers reviewed by a person
-- [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting, and an MCP server. Also:
+- [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server. Also:
   - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks
   - access per document: search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
 - [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes. Also:
