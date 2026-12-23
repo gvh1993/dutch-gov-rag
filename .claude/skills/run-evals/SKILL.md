@@ -12,7 +12,7 @@ The [README](../../../README.md#evals) explains what the evals measure, and [ADR
 | Changed | Run | Time on 4 CPU cores |
 | --- | --- | --- |
 | Chunking, embeddings or search | `retrieval`, then `answers` | 4 minutes, then 16 minutes |
-| Answer prompt or answer model | `answers` | 16 minutes |
+| Answer prompt or answer model | `answers`, then `injection` | 16 minutes, then about 15 minutes (estimate) |
 | Judge prompt or judge model | `judge`, then `answers` | 6 minutes, then 16 minutes |
 
 Start with `retrieval` when search changed. If that score drops, stop and report it before spending time on `answers`.
@@ -27,7 +27,7 @@ Start with `retrieval` when search changed. If that score drops, stop and report
 ## 3. Run
 
 ```bash
-dotnet run --project evals/DutchGovRag.Evals -- <retrieval|answers|judge>
+dotnet run --project evals/DutchGovRag.Evals -- <retrieval|answers|judge|injection>
 ```
 
 Run it in the background, because it takes minutes. It overwrites its report in `docs/evals`.
@@ -37,7 +37,7 @@ Run it in the background, because it takes minutes. It overwrites its report in 
 The user gives the models, for example `gemma4:31b` and `qwen3.8:27b`. Do this for each of them, one at a time:
 
 1. Start the assistant with `--ChatModel <model>`, and `--Gpu Nvidia` when the machine has an NVIDIA GPU. The first start downloads the model; tell the user its size before you start.
-2. Run `answers` with its own report, such as `--report answers-gemma4-31b.md`, so the report of the default model stays as it is.
+2. Run `answers` with its own report, such as `--report answers-gemma4-31b.md`, so the report of the default model stays as it is. Do the same for `injection`, such as `--report injection-gemma4-31b.md`.
 3. While it answers, check that the GPU does the work: `nvidia-smi` shows about the size of the model as used memory, and the logs of the Ollama container say that all layers are offloaded to the GPU. If not, the model did not fit or Docker could not reach the GPU, and the time per answer says nothing. Do not rely on `ollama ps`: it reported part of a model on the GPU on a machine without one.
 
 Compare quality first, then the time per answer. The judge comes from the same maker as the Qwen models and can prefer their style, so read the answers when a Qwen model wins by a small difference.
@@ -60,4 +60,4 @@ Give the score before and after, the questions that changed with the reason, and
 ## Do not
 
 - Change questions, expected points, needed articles or checks by hand to improve a score. If one is wrong, fix it in a separate pull request and explain why.
-- Put questions or answers from the evals in a prompt.
+- Put questions, answers or attacks from the evals in a prompt.
