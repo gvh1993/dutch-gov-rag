@@ -3,9 +3,11 @@
 //   dotnet run --project evals/DutchGovRag.Evals -- retrieval   does search find the right articles?
 //   dotnet run --project evals/DutchGovRag.Evals -- answers     are the answers right, according to a judge?
 //   dotnet run --project evals/DutchGovRag.Evals -- judge       does the judge agree with checks by hand?
+//   dotnet run --project evals/DutchGovRag.Evals -- token       print an access token, to call the API yourself
 //
 // Options, with their defaults:
 //   --api http://localhost:5080   --ollama http://localhost:11435   --judge-model qwen3.5:9b
+//   --authority http://localhost:8180/realms/dutch-gov-rag   --client-secret local-development-only
 //   --output docs/evals           --report <command>.md, such as answers.md
 using System.Diagnostics;
 using DutchGovRag.Evals;
@@ -27,8 +29,18 @@ Console.CancelKeyPress += (_, e) =>
 
 using var ollama = new OllamaServer(new Uri(options["ollama"] ?? "http://localhost:11435"));
 
+// The default secret only works for the local Keycloak of the AppHost.
+using var accessToken = new AccessTokenHandler(
+    new Uri(options["authority"] ?? "http://localhost:8180/realms/dutch-gov-rag"),
+    "local-tools",
+    options["client-secret"] ?? "local-development-only",
+    TimeProvider.System)
+{
+    InnerHandler = new HttpClientHandler(),
+};
+
 // Without a GPU, importing a large law takes minutes; with generated questions, hours.
-using var httpClient = new HttpClient { BaseAddress = assistantAddress, Timeout = TimeSpan.FromHours(4) };
+using var httpClient = new HttpClient(accessToken) { BaseAddress = assistantAddress, Timeout = TimeSpan.FromHours(4) };
 var assistant = new AssistantClient(httpClient);
 var evalSet = EvalSet.Load();
 var today = DateOnly.FromDateTime(DateTime.Now);
@@ -47,8 +59,12 @@ switch (command)
         await MeasureJudgeAsync();
         return 0;
 
+    case "token":
+        Console.WriteLine(await accessToken.GetTokenAsync(cancellation.Token));
+        return 0;
+
     default:
-        await Console.Error.WriteLineAsync("Choose what to measure: retrieval, answers or judge.");
+        await Console.Error.WriteLineAsync("Choose what to do: retrieval, answers, judge or token.");
         return 1;
 }
 

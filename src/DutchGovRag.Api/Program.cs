@@ -2,6 +2,7 @@ using DutchGovRag.Api.Features.Answers.AnswerQuestion;
 using DutchGovRag.Api.Features.Laws.ImportLaw;
 using DutchGovRag.Api.Features.Search.SearchLaws;
 using DutchGovRag.Api.Health;
+using DutchGovRag.Api.Security;
 using DutchGovRag.Api.Telemetry;
 using DutchGovRag.Application;
 using DutchGovRag.Application.Features.Import;
@@ -10,6 +11,8 @@ using DutchGovRag.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddTelemetry();
+builder.AddSecurity();
+builder.AddRateLimits();
 
 builder.Services.AddApplication(builder.Configuration.GetSection("Import").Get<ImportOptions>() ?? new ImportOptions());
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -21,6 +24,10 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
+// After the login, because the limits are per user.
+app.UseRateLimiter();
 
 app.MapHealthEndpoints();
 app.MapSearchLaws();
@@ -28,7 +35,7 @@ app.MapAnswerQuestion();
 
 if (app.Environment.IsDevelopment())
 {
-    // Importing is expensive and changes data, and the API has no authentication. So it is not available elsewhere.
+    // Importing is expensive and changes data. It needs its own role, and stays limited to Development for now.
     app.MapImportLaw();
 
     await app.Services.CreateDatabaseSchemaAsync();

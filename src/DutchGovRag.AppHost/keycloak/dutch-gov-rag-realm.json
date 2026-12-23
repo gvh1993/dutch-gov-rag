@@ -1,0 +1,52 @@
+{
+  "realm": "dutch-gov-rag",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "law-importer",
+        "description": "May import and replace laws."
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "local-tools",
+      "description": "The evals and curl on a developer machine. Not a person, so it logs in with a secret.",
+      "secret": "${LOCAL_TOOLS_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "audience of the API",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "dutch-gov-rag-api",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-local-tools",
+      "enabled": true,
+      "serviceAccountClientId": "local-tools",
+      "realmRoles": ["law-importer"]
+    }
+  ]
+}

@@ -111,7 +111,7 @@ You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) an
 dotnet run --project src/DutchGovRag.AppHost
 ```
 
-This starts PostgreSQL with pgvector, Ollama and the API. The first start downloads the language models (about 5.8 GB). The console shows the address of the Aspire dashboard, which links to all of them.
+This starts PostgreSQL with pgvector, Ollama, Keycloak (the login server) and the API. The first start downloads the language models (about 5.8 GB). The console shows the address of the Aspire dashboard, which links to all of them.
 
 ### With a GPU, or another model
 
@@ -138,19 +138,26 @@ It is off by default, because it is not measured yet and takes about 15 seconds 
 Import a law by its BWB id, the number in its address on wetten.overheid.nl, and ask a question. The address of the API is in the dashboard; this example uses `http://localhost:5080`:
 
 ```bash
-# Wet open overheid. Takes about half a minute on a CPU; a large law takes several minutes.
-curl -X PUT http://localhost:5080/laws/BWBR0045754
+# Every request needs an access token. This one is for tools on your own machine, and is valid for five minutes.
+TOKEN=$(dotnet run --project evals/DutchGovRag.Evals -- token)
 
-curl http://localhost:5080/answers --json '{"question":"Binnen hoeveel tijd moet de overheid op mijn Woo-verzoek beslissen?"}'
+# Wet open overheid. Takes about half a minute on a CPU; a large law takes several minutes.
+curl -X PUT http://localhost:5080/laws/BWBR0045754 -H "Authorization: Bearer $TOKEN"
+
+curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"question":"Binnen hoeveel tijd moet de overheid op mijn Woo-verzoek beslissen?"}'
 ```
 
-| Endpoint | Purpose |
-| --- | --- |
-| `PUT /laws/{id}` | Import or replace a law (Development only) |
-| `POST /answers` | Answer a question, with citations |
-| `GET /search?question=...&limit=5` | The articles closest to a question, with their source |
-| `/health/live` | The process responds |
-| `/health/ready` | PostgreSQL is reachable and offers pgvector |
+| Endpoint | Purpose | Access |
+| --- | --- | --- |
+| `PUT /laws/{id}` | Import or replace a law (Development only) | Role `law-importer` |
+| `POST /answers` | Answer a question, with citations | Logged in |
+| `GET /search?question=...&limit=5` | The articles closest to a question, with their source | Logged in |
+| `/health/live` | The process responds | Everyone |
+| `/health/ready` | PostgreSQL is reachable and offers pgvector | Everyone |
+
+The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](docs/adr/0009-login-with-openid-connect.md).
+
+Every user has limits, so one user cannot keep the language model busy for everyone: 60 requests per minute, and one answer at a time. Above that the API replies `429 Too Many Requests`. Change them with the settings `RateLimits:RequestsPerMinute` and `RateLimits:AnswersAtOnce`. The counts are kept in memory, so with more than one instance of the API each instance counts for itself.
 
 ### See what happens
 
@@ -170,7 +177,7 @@ The questions and answers themselves are never recorded, because they can contai
 dotnet test --solution DutchGovRag.slnx
 ```
 
-The integration tests start their own PostgreSQL containers, so Docker must be running. CI runs the build and tests on every pull request.
+The integration tests start their own PostgreSQL and Keycloak containers, so Docker must be running. CI runs the build and tests on every pull request.
 
 Tests in the category `Live` use the real open data repository, to check that the data still has the expected format. They run weekly and when the code that reads laws changes. To leave them out locally:
 
@@ -202,7 +209,7 @@ dotnet run --project evals/DutchGovRag.Evals -- answers
 dotnet run --project evals/DutchGovRag.Evals -- judge
 ```
 
-Each command updates its report in `docs/evals`. On four CPU cores they take about 4, 16 and 6 minutes. The first two import the laws again. The API is expected on `http://localhost:5080` and Ollama on `http://localhost:11435`; use `--api` and `--ollama` for other addresses.
+Each command updates its report in `docs/evals`. On four CPU cores they take about 4, 16 and 6 minutes. The first two import the laws again. The API is expected on `http://localhost:5080` and Ollama on `http://localhost:11435`; use `--api` and `--ollama` for other addresses. The evals log in to the local Keycloak by themselves.
 
 To compare another answer model, start the assistant with it and give the report its own name:
 
@@ -223,7 +230,7 @@ The report of the answers names the model and the median time per answer. To see
 - [x] **0. Foundation:** solution structure, local environment, CI with build and tests
 - [x] **1. Basic RAG:** ingest and chunk laws, local embeddings with Ollama, answers with citations
 - [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after. After that a larger set of questions, with the expected answers reviewed by a person
-- [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication and rate limiting, and an MCP server. Also:
+- [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server. Also:
   - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks
   - access per document: search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
 - [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes. Also:
