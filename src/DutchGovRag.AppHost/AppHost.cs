@@ -28,18 +28,18 @@ var embeddings = ollama.AddModel("embeddings", "bge-m3");
 var chat = ollama.AddModel("chat", builder.Configuration["ChatModel"] ?? "gemma4:e2b");
 
 // The login server. It has no volume: every start imports the realm again, so the file is always what runs.
-// A plain container, because the Keycloak integration of Aspire is still a preview.
 // A fixed port, because the address is part of every token and the evals use it too. The tests use the same image (SecurityTests).
-var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.8")
-    .WithArgs("start-dev", "--import-realm")
-    .WithBindMount("keycloak", "/opt/keycloak/data/import", isReadOnly: true)
-    .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
-    .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", builder.AddParameter("keycloak-admin-password", new GenerateParameterDefault(), secret: true))
+#pragma warning disable ASPIRECERTIFICATES001 // WithoutHttpsCertificate is still experimental.
+var keycloak = builder.AddKeycloak("keycloak", port: 8180)
+    // The default tag of the integration can change with an update of Aspire.
+    .WithImageTag("26.8")
+    // Plain HTTP on this machine only: otherwise curl and the evals must trust the development certificate of Aspire.
+    .WithoutHttpsCertificate()
+    .WithRealmImport("keycloak")
     // Not a real secret: this Keycloak only listens on this machine, and the evals must know the value.
     // The realm file has no secret in it, so another environment has to choose its own.
-    .WithEnvironment("LOCAL_TOOLS_SECRET", "local-development-only")
-    .WithHttpEndpoint(port: 8180, targetPort: 8080)
-    .WithHttpHealthCheck("/realms/dutch-gov-rag");
+    .WithEnvironment("LOCAL_TOOLS_SECRET", "local-development-only");
+#pragma warning restore ASPIRECERTIFICATES001
 
 builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.csproj")
     .WithReference(database)
