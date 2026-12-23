@@ -27,8 +27,8 @@ Console.CancelKeyPress += (_, e) =>
 
 using var ollama = new OllamaServer(new Uri(options["ollama"] ?? "http://localhost:11435"));
 
-// Without a GPU, importing a large law takes minutes.
-using var httpClient = new HttpClient { BaseAddress = assistantAddress, Timeout = TimeSpan.FromMinutes(30) };
+// Without a GPU, importing a large law takes minutes; with generated questions, hours.
+using var httpClient = new HttpClient { BaseAddress = assistantAddress, Timeout = TimeSpan.FromHours(4) };
 var assistant = new AssistantClient(httpClient);
 var evalSet = EvalSet.Load();
 var today = DateOnly.FromDateTime(DateTime.Now);

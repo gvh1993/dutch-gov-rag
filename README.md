@@ -121,6 +121,16 @@ dotnet run --project src/DutchGovRag.AppHost -- --Gpu Nvidia --ChatModel gemma4:
 
 Any chat model in the [Ollama library](https://ollama.com/library) works. `gemma4:31b` is a download of 20 GB and is meant for 32 GB of GPU memory. Docker must be able to reach the GPU: on Windows with the WSL 2 backend and a recent driver ([Docker documentation](https://docs.docker.com/desktop/features/gpu/)), on Linux with the NVIDIA Container Toolkit.
 
+### Search with generated questions (experimental)
+
+A law often uses other words than a citizen. With `--WriteQuestions true`, the chat model writes up to three questions in plain language for every part of a law during the import, and search uses those as well. They only help to find an article, and are never shown.
+
+```bash
+dotnet run --project src/DutchGovRag.AppHost -- --Gpu Nvidia --ChatModel gemma4:31b --WriteQuestions true
+```
+
+It is off by default, because it is not measured yet and takes about 15 seconds per chunk on four CPU cores: more than two hours for the Awb. Import a law again after you turn it on or off.
+
 ### Try it
 
 Import a law by its BWB id, the number in its address on wetten.overheid.nl, and ask a question. The address of the API is in the dashboard; this example uses `http://localhost:5080`:
@@ -186,7 +196,13 @@ To compare another answer model, start the assistant with it and give the report
 dotnet run --project evals/DutchGovRag.Evals -- answers --report answers-gemma4-31b.md
 ```
 
-The report names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
+To measure search with [generated questions](#search-with-generated-questions-experimental), only run `retrieval`; every run writes the questions again:
+
+```bash
+dotnet run --project evals/DutchGovRag.Evals -- retrieval --report retrieval-questions.md
+```
+
+The report of the answers names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
 
 ## Roadmap
 

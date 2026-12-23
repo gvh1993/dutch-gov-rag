@@ -15,7 +15,7 @@ public class ImportLawHandlerTests
         var source = new StubLawSource(articleCount: 1);
         var time = new FixedTime(new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.Zero));
 
-        await new ImportLawHandler(source, new IndexEmbeddingGenerator(), new RecordingWriter(), time).HandleAsync(Id, CancellationToken.None);
+        await CreateHandler(source, new RecordingWriter(), time).HandleAsync(Id, CancellationToken.None);
 
         source.RequestedDate.Should().Be(new DateOnly(2027, 1, 1));
     }
@@ -25,12 +25,15 @@ public class ImportLawHandlerTests
     {
         var writer = new RecordingWriter();
 
-        await new ImportLawHandler(new StubLawSource(articleCount: 40), new IndexEmbeddingGenerator(), writer, TimeProvider.System)
-            .HandleAsync(Id, CancellationToken.None);
+        await CreateHandler(new StubLawSource(articleCount: 40), writer, TimeProvider.System).HandleAsync(Id, CancellationToken.None);
 
         writer.Chunks.Select(chunk => (chunk.Chunk.Citation, chunk.Embedding.Span[0]))
             .Should().Equal(Enumerable.Range(1, 40).Select(number => ($"Testwet, Artikel {number}", (float)number)));
     }
+
+    /// <summary>By default no questions are written, so a missing chat client is no problem.</summary>
+    private static ImportLawHandler CreateHandler(ILawSource source, IChunkWriter writer, TimeProvider time) =>
+        new(source, new IndexEmbeddingGenerator(), new QuestionWriter(chatClient: null!), writer, new ImportOptions(), time);
 
     private sealed class StubLawSource(int articleCount) : ILawSource
     {

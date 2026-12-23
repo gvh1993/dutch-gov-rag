@@ -8,9 +8,11 @@ namespace DutchGovRag.Application;
 /// <summary>Registers the use cases.</summary>
 public static class ApplicationServiceCollection
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services) =>
+    public static IServiceCollection AddApplication(this IServiceCollection services, ImportOptions importOptions) =>
         services
             .AddSingleton(TimeProvider.System)
+            .AddSingleton(importOptions)
+            .AddTransient<QuestionWriter>()
             .AddTransient<ImportLawHandler>()
             .AddTransient<SearchLawsHandler>()
             .AddTransient<AnswerQuestionHandler>();

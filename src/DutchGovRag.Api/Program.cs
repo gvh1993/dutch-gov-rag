@@ -3,11 +3,12 @@ using DutchGovRag.Api.Features.Laws.ImportLaw;
 using DutchGovRag.Api.Features.Search.SearchLaws;
 using DutchGovRag.Api.Health;
 using DutchGovRag.Application;
+using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddApplication();
+builder.Services.AddApplication(builder.Configuration.GetSection("Import").Get<ImportOptions>() ?? new ImportOptions());
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // RFC 9457 problem details for every error.
