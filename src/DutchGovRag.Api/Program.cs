@@ -11,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddTelemetry();
 builder.AddSecurity();
+builder.AddRateLimits();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -24,6 +25,8 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
+// After the login, because the limits are per user.
+app.UseRateLimiter();
 
 app.MapHealthEndpoints();
 app.MapSearchLaws();

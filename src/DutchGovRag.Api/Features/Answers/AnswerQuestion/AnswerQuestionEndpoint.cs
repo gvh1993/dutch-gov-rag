@@ -1,3 +1,4 @@
+using DutchGovRag.Api.Security;
 using DutchGovRag.Application.Features.Answers;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -6,7 +7,9 @@ namespace DutchGovRag.Api.Features.Answers.AnswerQuestion;
 /// <summary><c>POST /answers</c>: answers a question from the imported laws, with citations.</summary>
 internal static class AnswerQuestionEndpoint
 {
-    public static void MapAnswerQuestion(this IEndpointRouteBuilder routes) => routes.MapPost("/answers", HandleAsync);
+    public static void MapAnswerQuestion(this IEndpointRouteBuilder routes) => routes
+        .MapPost("/answers", HandleAsync)
+        .RequireRateLimiting(RateLimitExtensions.LanguageModelPolicy);
 
     private static async Task<Results<Ok<AnswerQuestionResponse>, ValidationProblem>> HandleAsync(
         AnswerQuestionRequest request, AnswerQuestionHandler handler, CancellationToken cancellationToken)

@@ -19,6 +19,7 @@ internal static class TestTokens
 
     public static RsaSecurityKey CreateKey() => new(RSA.Create(2048)) { KeyId = Guid.NewGuid().ToString() };
 
+    /// <summary>A token of a new user every time, because the limits are per user and tests run at the same time.</summary>
     public static string Create(
         string audience = Audience, string issuer = Issuer, string role = LawImporter, TimeSpan? validFor = null, SecurityKey? key = null)
     {
@@ -31,7 +32,7 @@ internal static class TestTokens
             IssuedAt = expires.AddHours(-1),
             NotBefore = expires.AddHours(-1),
             Expires = expires,
-            Claims = new Dictionary<string, object> { ["sub"] = "test", ["roles"] = new[] { role } },
+            Claims = new Dictionary<string, object> { ["sub"] = Guid.NewGuid().ToString(), ["roles"] = new[] { role } },
             SigningCredentials = new SigningCredentials(key ?? Key, SecurityAlgorithms.RsaSha256),
         });
     }
