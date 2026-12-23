@@ -3,16 +3,12 @@
   <ItemGroup>
     <ProjectReference Include="..\DutchGovRag.Application\DutchGovRag.Application.csproj" />
     <ProjectReference Include="..\DutchGovRag.Infrastructure\DutchGovRag.Infrastructure.csproj" />
+    <ProjectReference Include="..\DutchGovRag.ServiceDefaults\DutchGovRag.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
-    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
-    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
-    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
-    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
-    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" />
   </ItemGroup>
 
 </Project>

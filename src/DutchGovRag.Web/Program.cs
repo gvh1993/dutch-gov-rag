@@ -1,11 +1,17 @@
-using DutchGovRag.Web.Assistant;
+using DutchGovRag.Application;
+using DutchGovRag.Infrastructure;
+using DutchGovRag.ServiceDefaults.Health;
+using DutchGovRag.ServiceDefaults.Telemetry;
 using DutchGovRag.Web.Components;
 using DutchGovRag.Web.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddTelemetry();
 builder.AddLogin();
-builder.AddAssistant();
+
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 // Only static server-side rendering: the browser gets HTML, and there is no connection to keep open.
 builder.Services.AddRazorComponents();
@@ -16,9 +22,8 @@ app.UseExceptionHandler("/error", createScopeForErrors: true);
 app.UseContentSecurityPolicy();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseAccessToken();
 
-app.MapGet("/health/live", () => TypedResults.Ok()).AllowAnonymous();
+app.MapHealthEndpoints();
 app.MapStaticAssets().AllowAnonymous();
 app.MapLogin();
 // ASP.NET Core refuses forms that are posted from another site, for all Razor components.

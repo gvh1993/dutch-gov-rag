@@ -1,8 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- No reference to the other projects: the web application only knows the HTTP API. -->
   <ItemGroup>
-    <PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" />
+    <ProjectReference Include="..\DutchGovRag.Application\DutchGovRag.Application.csproj" />
+    <ProjectReference Include="..\DutchGovRag.Infrastructure\DutchGovRag.Infrastructure.csproj" />
+    <ProjectReference Include="..\DutchGovRag.ServiceDefaults\DutchGovRag.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>

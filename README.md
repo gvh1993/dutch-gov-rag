@@ -69,7 +69,8 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 | `DutchGovRag.Application` | Use cases and the ports they need, such as search |
 | `DutchGovRag.Infrastructure` | Adapters: PostgreSQL with pgvector, and the language models in Ollama |
 | `DutchGovRag.Api` | HTTP API (minimal APIs) |
-| `DutchGovRag.Web` | Chat page (Blazor, rendered on the server). It only knows the HTTP API, not the projects above |
+| `DutchGovRag.Web` | Chat page (Blazor, rendered on the server). Calls the use cases directly, not through the API |
+| `DutchGovRag.ServiceDefaults` | What the API and the chat page share: telemetry, health probes, and who the user is |
 | `DutchGovRag.AppHost` | Local environment with [Aspire](https://aspire.dev) |
 
 Design decisions are recorded in [docs/adr](docs/adr).
@@ -99,7 +100,7 @@ flowchart LR
 4. Every chunk gets an embedding from a local model and is stored in PostgreSQL. A question is matched on meaning, not on exact words. See [ADR 3](docs/adr/0003-local-embeddings-with-bge-m3.md).
 5. Search only looks at laws and at internal documents that the user may read. See [ADR 10](docs/adr/0010-access-per-document-in-the-query.md).
 6. For an answer, a local language model gets the five closest chunks and may only use those. A reply without a valid citation is not shown. See [ADR 4](docs/adr/0004-only-answers-with-valid-citations.md).
-7. The chat page asks the API in the name of the logged-in user, so the same access rules apply. See [ADR 11](docs/adr/0011-a-separate-web-application-for-the-chat-page.md).
+7. The chat page and the API use the same handler, so the same rules for access and citations apply. See [ADR 11](docs/adr/0011-a-chat-page-on-the-application-layer.md).
 
 ## Limitations
 
@@ -111,8 +112,7 @@ flowchart LR
 - **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
 - **Every question stands on its own.** The assistant does not remember the previous question, and the chat page does not keep a history.
 - **Annexes of laws are not included yet.**
-- **The chat page has no telemetry yet.** Traces start at the API.
-- **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes.
+- **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes. A user who leaves a group keeps access on the chat page for at most one hour.
 
 ## Getting started
 
@@ -163,7 +163,7 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](docs/adr/0009-login-with-openid-connect.md).
 
-Every user has limits, so one user cannot keep the language model busy for everyone: 60 requests per minute, and one answer at a time. Above that the API replies `429 Too Many Requests`. Change them with the settings `RateLimits:RequestsPerMinute` and `RateLimits:AnswersAtOnce`. The counts are kept in memory, so with more than one instance of the API each instance counts for itself.
+Every user has limits, so one user cannot keep the language model busy for everyone: one answer at a time, in the API and on the chat page, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the chat page asks the user to wait. Change them with the settings `RateLimits:AnswersAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the chat page and every extra instance count for themselves.
 
 ### Access per document
 
@@ -199,7 +199,7 @@ The Aspire dashboard shows a trace of every question, with the model, the time a
 | Find the closest articles (PostgreSQL) | 0.004 s | |
 | Write the answer (gemma4:e2b) | 41 s | 1,837 read, 92 written |
 
-The questions and answers themselves are never recorded, because they can contain personal data. See [ADR 8](docs/adr/0008-telemetry-without-questions.md). The API uses OpenTelemetry, so other monitoring products can receive the data too: set `OTEL_EXPORTER_OTLP_ENDPOINT` to their address. Without it, nothing is sent.
+The questions and answers themselves are never recorded, because they can contain personal data. See [ADR 8](docs/adr/0008-telemetry-without-questions.md). The API and the chat page use OpenTelemetry, so other monitoring products can receive the data too: set `OTEL_EXPORTER_OTLP_ENDPOINT` to their address. Without it, nothing is sent.
 
 ## Tests
 

@@ -1,9 +1,7 @@
-using Duende.AccessTokenManagement.OpenIdConnect;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace DutchGovRag.Web.Security;
@@ -11,8 +9,15 @@ namespace DutchGovRag.Web.Security;
 internal static class LoginExtensions
 {
     /// <summary>
-    /// Logs users in with an OpenID Connect provider. The tokens stay on the server side of the application: they are in
-    /// an encrypted cookie that scripts in the browser cannot read. Every page needs a login unless it says otherwise.
+    /// How long the groups of a login are used. After that the provider is asked again, also when the user is active;
+    /// that needs no password while the session at the provider lasts. So a user who leaves a group, or whose account is
+    /// blocked, can read its documents for at most this long.
+    /// </summary>
+    private static readonly TimeSpan SessionLength = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Logs users in with an OpenID Connect provider. Who they are and their groups are in an encrypted cookie that scripts
+    /// in the browser cannot read. Every page needs a login unless it says otherwise.
     /// </summary>
     public static void AddLogin(this WebApplicationBuilder builder)
     {
@@ -24,7 +29,12 @@ internal static class LoginExtensions
                 options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
                 options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
             })
-            .AddCookie(options => options.Cookie.Name = "assistant")
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = "assistant";
+                options.ExpireTimeSpan = SessionLength;
+                options.SlidingExpiration = false;
+            })
             .AddOpenIdConnect(options =>
             {
                 options.Authority = Required("Authority");
@@ -38,16 +48,12 @@ internal static class LoginExtensions
                 options.CorrelationCookie.SameSite = SameSiteMode.Lax;
                 options.NonceCookie.SameSite = SameSiteMode.Lax;
 
-                options.SaveTokens = true;
                 // Keep the names of the claims as they are in the token.
                 options.MapInboundClaims = false;
                 options.TokenValidationParameters.NameClaimType = "name";
+                options.Events.OnTokenValidated = KeepIdToken;
                 options.Events.OnRedirectToIdentityProvider = ExplainWhenFormCannotContinue;
             });
-
-        // Renews the access token, which is only valid for some minutes.
-        builder.Services.AddOpenIdConnectAccessTokenManagement();
-        builder.Services.AddScoped<AccessToken>();
 
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -56,6 +62,17 @@ internal static class LoginExtensions
         string Required(string name) => settings[name] is { Length: > 0 } value
             ? value
             : throw new InvalidOperationException($"Setting 'Login:{name}' is missing.");
+    }
+
+    /// <summary>
+    /// The provider needs this token to log out without a question. The access token is not kept: nothing here uses it.
+    /// </summary>
+    private static Task KeepIdToken(TokenValidatedContext context)
+    {
+        context.Properties!.StoreTokens(
+            [new AuthenticationToken { Name = OpenIdConnectParameterNames.IdToken, Value = context.TokenEndpointResponse!.IdToken }]);
+
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -72,22 +89,6 @@ internal static class LoginExtensions
 
         return Task.CompletedTask;
     }
-
-    /// <summary>
-    /// Gets the access token before a page starts, and renews it when needed. The new tokens go into the cookie, which is
-    /// no longer possible when the first part of a page has been sent. So this cannot wait until the page calls the API.
-    /// </summary>
-    public static void UseAccessToken(this WebApplication app) => app.Use(async (context, next) =>
-    {
-        var isPage = context.GetEndpoint()?.Metadata.GetMetadata<ComponentTypeMetadata>() is not null;
-        if (isPage && context.User.Identity?.IsAuthenticated is true)
-        {
-            var result = await context.GetUserAccessTokenAsync(ct: context.RequestAborted);
-            context.RequestServices.GetRequiredService<AccessToken>().Value = result.Succeeded ? result.Token.AccessToken.ToString() : null;
-        }
-
-        await next(context);
-    });
 
     public static void MapLogin(this IEndpointRouteBuilder routes)
     {

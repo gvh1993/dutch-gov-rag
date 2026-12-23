@@ -1,15 +1,16 @@
 using DotNet.Testcontainers.Builders;
-using DutchGovRag.Web.Assistant;
+using DutchGovRag.Application.Features.Search;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.Keycloak;
 using TUnit.Core.Interfaces;
 
 namespace DutchGovRag.WebTests;
 
-/// <summary>Starts the web application once, with a real Keycloak to log in and a fake API to answer.</summary>
+/// <summary>Starts the web application once, with a real Keycloak to log in, and fakes for the database and the models.</summary>
 public sealed class WebFactory : WebApplicationFactory<Program>, IAsyncInitializer
 {
     private const string Secret = "only-for-this-test";
@@ -26,7 +27,7 @@ public sealed class WebFactory : WebApplicationFactory<Program>, IAsyncInitializ
         .WithCommand("--import-realm")
         .Build();
 
-    internal FakeApi Api { get; } = new();
+    internal FakeSources Sources { get; } = new();
 
     public async Task InitializeAsync()
     {
@@ -48,14 +49,19 @@ public sealed class WebFactory : WebApplicationFactory<Program>, IAsyncInitializ
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseSetting("Assistant:Address", "http://api.test");
+        builder.UseSetting("ConnectionStrings:ragdb", "Host=127.0.0.1;Port=1");
+        builder.UseSetting("ConnectionStrings:embeddings", "Endpoint=http://127.0.0.1:1;Model=unused");
+        builder.UseSetting("ConnectionStrings:chat", "Endpoint=http://127.0.0.1:1;Model=unused");
+        // Tests that run at the same time log in as the same user.
+        builder.UseSetting("RateLimits:AnswersAtOnce", "100");
         builder.UseSetting("Login:Authority", new Uri(new Uri(_keycloak.GetBaseAddress()), "realms/dutch-gov-rag").AbsoluteUri);
         builder.UseSetting("Login:RequireHttpsMetadata", "false");
         builder.UseSetting("Login:ClientSecret", Secret);
 
         builder.ConfigureTestServices(services => services
-            .AddHttpClient<AssistantClient>()
-            .ConfigurePrimaryHttpMessageHandler(() => Api));
+            .AddSingleton<IChunkSearch>(Sources)
+            .AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(Sources)
+            .AddSingleton<IChatClient>(Sources));
     }
 
     public override async ValueTask DisposeAsync()

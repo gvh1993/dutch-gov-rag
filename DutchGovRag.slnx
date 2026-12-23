@@ -16,6 +16,7 @@
     <Project Path="src/DutchGovRag.Application/DutchGovRag.Application.csproj" />
     <Project Path="src/DutchGovRag.Domain/DutchGovRag.Domain.csproj" />
     <Project Path="src/DutchGovRag.Infrastructure/DutchGovRag.Infrastructure.csproj" />
+    <Project Path="src/DutchGovRag.ServiceDefaults/DutchGovRag.ServiceDefaults.csproj" />
     <Project Path="src/DutchGovRag.Web/DutchGovRag.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -27,8 +27,8 @@ dotnet run --project src/DutchGovRag.AppHost
 
 ## Architecture
 
-- Dependencies point inwards: Api → Infrastructure → Application → Domain. `LayerDependencyTests` enforces it. If one fails, move the code; do not relax the test.
-- `Web` is a separate application. It uses the HTTP API in the name of the user and has no reference to the other projects ([ADR 11](docs/adr/0011-a-separate-web-application-for-the-chat-page.md)).
+- Dependencies point inwards: Api and Web → Infrastructure → Application → Domain. `LayerDependencyTests` enforces it. If one fails, move the code; do not relax the test.
+- `Api` and `Web` are two hosts on the same layers. `Web` calls the handlers directly, not the HTTP API, and they do not know each other ([ADR 11](docs/adr/0011-a-chat-page-on-the-application-layer.md)). What both need goes in `ServiceDefaults`, and a rule that must hold in both goes in `Application`.
 - Code is grouped per feature. An endpoint has its own folder (`Api/Features/<Feature>/<UseCase>`) with its request and response, and calls one handler in `Application/Features/<Feature>`.
 - Add a port to `Application` together with its first use case, not before.
 - Use models only through `IEmbeddingGenerator` and `IChatClient`. Ollama types stay in `Infrastructure`.
@@ -42,7 +42,7 @@ dotnet run --project src/DutchGovRag.AppHost
 - **Public sources only.** Use official open data, and do not work around the bot protection of a website. Never commit personal data; use made-up data for examples and tests.
 - **Free and local by default.** Ask before adding a paid service or anything that needs an account.
 - **Every endpoint needs a token**, except the health probes ([ADR 9](docs/adr/0009-login-with-openid-connect.md)). Decide in code what a user may see or do, never in a prompt.
-- **An endpoint that calls the language model** gets the rate limit `RateLimitExtensions.LanguageModelPolicy`.
+- **A handler that calls the language model for a user** takes a lease of `AnswerLimiter` first.
 - **Search only what the user may read.** The filter is in the database query, and a document without groups is for nobody ([ADR 10](docs/adr/0010-access-per-document-in-the-query.md)).
 - **Importing needs the role `law-importer` or `document-importer`** and stays limited to Development until step 4 of the roadmap.
 

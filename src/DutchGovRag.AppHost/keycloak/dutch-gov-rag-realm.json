@@ -155,22 +155,14 @@
       },
       "protocolMappers": [
         {
-          "name": "audience of the API",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "config": {
-            "included.custom.audience": "dutch-gov-rag-api",
-            "access.token.claim": "true"
-          }
-        },
-        {
           "name": "groups",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-group-membership-mapper",
           "config": {
             "claim.name": "groups",
             "full.path": "true",
-            "access.token.claim": "true"
+            "id.token.claim": "true",
+            "access.token.claim": "false"
           }
         }
       ]

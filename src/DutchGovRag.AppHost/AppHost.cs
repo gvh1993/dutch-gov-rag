@@ -60,12 +60,15 @@ var api = builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.cs
 
 // A fixed port (launchSettings.json), because the login server only sends users back to an address that it knows.
 builder.AddDotnetProject("web", "../DutchGovRag.Web/DutchGovRag.Web.csproj")
-    .WithEnvironment("Assistant__Address", api.GetEndpoint("http"))
+    .WithReference(database)
+    .WithReference(embeddings)
+    .WithReference(chat)
+    // Not to call it: the API creates the tables, and importing goes through it.
     .WaitFor(api)
     .WithEnvironment("Login__Authority", realm)
     .WithEnvironment("Login__RequireHttpsMetadata", "false")
     .WithEnvironment("Login__ClientSecret", "local-development-only")
     .WaitFor(keycloak)
-    .WithHttpHealthCheck("/health/live");
+    .WithHttpHealthCheck("/health/ready");
 
 builder.Build().Run();

@@ -33,7 +33,6 @@ internal static partial class AnswerParser
                 [.. numbers.Select(number => new AnswerSource(number, sources[number - 1].Citation, sources[number - 1].Source))]);
     }
 
-    /// <summary>Matches "[1]" and "[1, 3]".</summary>
-    [GeneratedRegex(@"\[\s*(?<number>[0-9]+)(\s*,\s*(?<number>[0-9]+))*\s*\]")]
+    [GeneratedRegex(Answer.ReferencePattern)]
     private static partial Regex Reference();
 }

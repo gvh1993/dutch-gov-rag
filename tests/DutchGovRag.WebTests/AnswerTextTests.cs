@@ -1,11 +1,12 @@
 using AwesomeAssertions;
-using DutchGovRag.Web.Assistant;
+using DutchGovRag.Application.Features.Answers;
+using DutchGovRag.Web.Components;
 
 namespace DutchGovRag.WebTests;
 
 public class AnswerTextTests
 {
-    private static readonly AssistantSource[] Sources =
+    private static readonly AnswerSource[] Sources =
     [
         new(1, "Testwet, Artikel 1", new Uri("https://wetten.overheid.nl/1")),
         new(3, "Testwet, Artikel 3", new Uri("https://wetten.overheid.nl/3")),

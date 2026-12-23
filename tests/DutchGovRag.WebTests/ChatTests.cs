@@ -1,10 +1,9 @@
 using System.Net;
 using AwesomeAssertions;
-using Duende.AccessTokenManagement.OpenIdConnect;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace DutchGovRag.WebTests;
 
@@ -50,50 +49,50 @@ public class ChatTests(WebFactory factory)
     [Test]
     [Arguments("jurist", "/legal")]
     [Arguments("personeelsadviseur", "/human-resources")]
-    public async Task Question_GivenUser_ShouldReachTheApiWithTheirOwnToken(string user, string group)
+    public async Task Question_GivenUser_ShouldSearchWithTheirOwnGroups(string user, string group)
     {
-        var question = $"{FakeApi.Question} Vraag van {user}";
+        var page = await AskAsync(user, FakeSources.Question);
 
-        await AskAsync(user, question);
-
-        var token = new JsonWebToken(factory.Api.Tokens.Single(request => request.Key.Contains(question, StringComparison.Ordinal)).Value);
-        token.Audiences.Should().Contain("dutch-gov-rag-api");
-        token.GetClaim("groups").Value.Should().Be(group);
-        token.Subject.Should().NotBeNullOrEmpty();
+        page.Html.Should().Contain($"Document voor {group}</a>");
     }
 
-    /// <summary>
-    /// The new tokens must also be in the cookie, or the next request would use the old refresh token. A response that
-    /// is already being streamed cannot change a cookie anymore.
-    /// </summary>
+    /// <summary>The groups come from the login, so an old login must not keep giving access, also not to an active user.</summary>
     [Test]
-    public async Task Question_GivenTokenThatAlmostExpires_ShouldRenewAndKeepIt()
+    public async Task Login_GivenMoreThanAnHour_ShouldAskKeycloakAgain()
     {
-        await using var web = WithTokensThatAlmostExpire();
+        var clock = new MovableClock();
+        await using var web = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme, options => options.TimeProvider = clock)));
         var (browser, page) = await factory.LogInAsync("jurist", web);
         using var _ = browser;
-        var cookie = browser.Cookie("assistant");
 
-        var answered = await browser.SubmitAsync(page, "Input.Question", new() { ["Input.Question"] = "Een vraag met een nieuw token" });
+        clock.Advance(TimeSpan.FromMinutes(50));
+        var active = await browser.SubmitAsync(page, "Input.Question", new() { ["Input.Question"] = FakeSources.Question });
+        clock.Advance(TimeSpan.FromMinutes(20));
+        var late = await browser.SubmitAsync(page, "Input.Question", new() { ["Input.Question"] = "Een vraag na een uur" });
+        var again = await browser.OpenAsync("/login");
 
-        answered.Html.Should().Contain("Binnen vier weken");
-        browser.Cookie("assistant").Should().NotBe(cookie);
+        active.Html.Should().Contain("Binnen vier weken");
+        late.Address.AbsolutePath.Should().Be("/session-expired");
+        factory.Sources.Questions.Should().NotContain("Een vraag na een uur");
+        again.Html.Should().Contain("Jeroen Jurist", "the session at Keycloak still exists, so no password is needed");
     }
 
     [Test]
-    public async Task Question_GivenSessionThatEndedAtKeycloak_ShouldAskToLogInAgain()
+    public async Task Question_GivenAnswerInProgress_ShouldBeRefusedForThatUserOnly()
     {
-        await using var web = WithTokensThatAlmostExpire();
-        var (browser, page) = await factory.LogInAsync("jurist", web);
-        using var _ = browser;
-        using var otherTab = factory.OpenBrowser(web);
-        otherTab.CopyCookiesFrom(browser);
-        await browser.SubmitAsync(page, "Uitloggen", []);
+        await using var web = factory.WithWebHostBuilder(builder => builder.UseSetting("RateLimits:AnswersAtOnce", "1"));
+        var slow = AskAsync("jurist", "Een traag antwoord", web);
+        await factory.Sources.WaitForSlowQuestionAsync();
 
-        var answered = await otherTab.SubmitAsync(page, "Input.Question", new() { ["Input.Question"] = "Een vraag na uitloggen" });
+        // Another browser, but the same user.
+        var refused = await AskAsync("jurist", FakeSources.Question, web);
+        var other = await AskAsync("personeelsadviseur", FakeSources.Question, web);
+        factory.Sources.FinishSlowQuestion();
 
-        answered.Html.Should().Contain("Je sessie is verlopen");
-        factory.Api.Tokens.Keys.Should().NotContain(body => body.Contains("Een vraag na uitloggen"));
+        refused.Html.Should().Contain("Je vorige vraag wordt nog beantwoord");
+        other.Html.Should().Contain("Binnen vier weken");
+        (await slow).Html.Should().Contain("Binnen vier weken");
     }
 
     [Test]
@@ -115,44 +114,42 @@ public class ChatTests(WebFactory factory)
     [Test]
     public async Task Answer_GivenReference_ShouldLinkToItsSource()
     {
-        var page = await AskAsync("jurist", FakeApi.Question);
+        var page = await AskAsync("jurist", FakeSources.Question);
 
-        page.Html.Should().Contain("Binnen vier weken [<a href=\"https://wetten.overheid.nl/woo#4.4\"");
-        page.Html.Should().Contain("Wet open overheid, Artikel 4.4</a>").And.Contain("fake-model");
+        page.Html.Should().Contain("Binnen vier weken [<a href=\"https://intranet.example/document\"");
+        page.Html.Should().Contain("fake-model");
     }
 
     [Test]
     public async Task Answer_GivenHtml_ShouldShowItAsText()
     {
-        var page = await AskAsync("jurist", FakeApi.Question);
+        var page = await AskAsync("jurist", FakeSources.Question);
 
         page.Html.Should().NotContain("<script>alert").And.Contain("&lt;script&gt;alert(1)");
     }
 
     [Test]
-    [Arguments("status 401", "Je sessie is verlopen")]
-    [Arguments("status 429", "Je vorige vraag wordt nog beantwoord")]
-    [Arguments("status 500", "niet bereikbaar")]
-    [Arguments("onbereikbaar", "niet bereikbaar")]
-    public async Task Answer_GivenProblem_ShouldExplainIt(string question, string expected)
+    [Arguments("Iets onbekends", "Dat weet ik niet.")]
+    [Arguments("Een storing", "De assistent werkt nu niet.")]
+    public async Task Question_GivenNoAnswer_ShouldExplainWhy(string question, string expected)
     {
         var page = await AskAsync("jurist", question);
 
         page.Status.Should().Be(HttpStatusCode.OK);
-        page.Html.Should().Contain(expected);
+        page.Html.Should().Contain(expected).And.NotContain("Bronnen</h3>");
     }
 
     [Test]
     [Arguments(0, "Vul een vraag in.")]
     [Arguments(1001, "Gebruik hoogstens 1000 tekens.")]
-    public async Task Question_GivenInvalidLength_ShouldNotReachTheApi(int length, string expected)
+    public async Task Question_GivenInvalidLength_ShouldNotBeAnswered(int length, string expected)
     {
         var question = new string('q', length);
 
         var page = await AskAsync("jurist", question);
 
         page.Html.Should().Contain(expected);
-        factory.Api.Tokens.Keys.Should().NotContain(body => body.Contains("\"\"") || body.Contains(new string('q', 1000)));
+        factory.Sources.Questions.Should().NotContain(question);
     }
 
     [Test]
@@ -166,7 +163,7 @@ public class ChatTests(WebFactory factory)
             HttpMethod.Post, new Uri("http://localhost:5090/"), new() { ["_handler"] = "question", ["Input.Question"] = Question }, site: "cross-site");
 
         page.Status.Should().Be(HttpStatusCode.BadRequest);
-        factory.Api.Tokens.Keys.Should().NotContain(body => body.Contains(Question));
+        factory.Sources.Questions.Should().NotContain(Question);
     }
 
     [Test]
@@ -181,17 +178,21 @@ public class ChatTests(WebFactory factory)
         after.Html.Should().Contain("password", "the next user has to log in");
     }
 
-    /// <summary>Renews every token, because it does so ten minutes before the end and a token is valid for five.</summary>
-    private WebApplicationFactory<Program> WithTokensThatAlmostExpire() =>
-        factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.Configure<UserTokenManagementOptions>(options => options.RefreshBeforeExpiration = TimeSpan.FromMinutes(10))));
-
-    private async Task<Page> AskAsync(string user, string question)
+    private async Task<Page> AskAsync(string user, string question, WebApplicationFactory<Program>? web = null)
     {
-        var (browser, page) = await factory.LogInAsync(user);
+        var (browser, page) = await factory.LogInAsync(user, web);
         using (browser)
         {
             return await browser.SubmitAsync(page, "Input.Question", new() { ["Input.Question"] = question });
         }
+    }
+
+    private sealed class MovableClock : TimeProvider
+    {
+        private TimeSpan _moved;
+
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + _moved;
+
+        public void Advance(TimeSpan time) => _moved += time;
     }
 }

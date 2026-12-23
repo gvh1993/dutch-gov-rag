@@ -16,20 +16,6 @@ internal sealed partial class TestBrowser(Uri application, HttpMessageHandler ap
     /// <summary>Where the browser is now, after following every redirect.</summary>
     private Uri? _address;
 
-    /// <summary>The value of a cookie of the application. ASP.NET Core splits a large cookie in parts, such as "nameC1".</summary>
-    public string Cookie(string name) => string.Concat(_cookies
-        .Where(cookie => cookie.Key.Site == application.Authority && cookie.Key.Name.StartsWith(name, StringComparison.Ordinal))
-        .OrderBy(cookie => cookie.Key.Name, StringComparer.Ordinal)
-        .Select(cookie => cookie.Value));
-
-    public void CopyCookiesFrom(TestBrowser other)
-    {
-        foreach (var (key, value) in other._cookies)
-        {
-            _cookies[key] = value;
-        }
-    }
-
     public Task<Page> OpenAsync(string address) => SendAsync(HttpMethod.Get, new Uri(_address ?? application, address), form: null);
 
     /// <summary>Submits the form on a page that contains <paramref name="field"/>, with its hidden fields.</summary>
