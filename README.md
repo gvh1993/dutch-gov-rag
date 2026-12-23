@@ -97,6 +97,7 @@ flowchart LR
 - **A valid citation does not prove that the answer is right or complete.** The code checks that a cited source exists, not that it supports the claim. With the Awb (general administrative law) and the Woo imported, *"Wanneer mag een Woo-verzoek geweigerd worden?"* (when may a Woo request be refused?) gets a convincing answer that misses the grounds for refusal in article 5.1 of the Woo.
 - **Search misses some articles.** It finds everything that is needed for 14 of 17 test questions; see [Evals](#evals).
 - **Four in ten answers are not fully right.** 12 of 20 test answers are correct, 4 are partly correct and 4 are wrong or missing.
+- **The score does not count made-up claims.** An answer that contains everything it should, and also something wrong, still counts as correct. So the real score can be lower; see step 7 of the [roadmap](#roadmap).
 - **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
 - **Annexes of laws are not included yet.**
 
@@ -196,6 +197,7 @@ The report names the model and the median time per answer. To see whether the mo
 - [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes
 - [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data
 - [ ] **6. Comparison with Microsoft Foundry:** the same evals on the local version and on a version with Azure services, comparing quality, speed and cost
+- [ ] **7. Groundedness:** check for every sentence of an answer whether the cited article supports it. The evals now only see what is missing, so a complete answer with a made-up time limit still counts as correct
 
 ## License
 
