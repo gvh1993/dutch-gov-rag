@@ -21,6 +21,7 @@ public static class ApplicationServiceCollection
             .AddTransient<ImportLawHandler>()
             .AddTransient<ImportDocumentHandler>()
             .AddTransient<SearchLawsHandler>()
+            .AddTransient<ReadSourceHandler>()
             .AddSingleton<AnswerLimiter>()
             .AddTransient<AnswerQuestionHandler>();
     }

@@ -8,8 +8,6 @@ namespace DutchGovRag.Api.Features.Search.SearchLaws;
 /// <summary><c>GET /search?question=...&amp;limit=5</c>: finds the parts of the law that are closest to a question.</summary>
 internal static class SearchLawsEndpoint
 {
-    private const int MaxLimit = 20;
-
     public static void MapSearchLaws(this IEndpointRouteBuilder routes) => routes.MapGet("/search", HandleAsync);
 
     private static async Task<Results<Ok<SearchLawsResponse>, ValidationProblem>> HandleAsync(
@@ -21,9 +19,9 @@ internal static class SearchLawsEndpoint
             errors["question"] = [QuestionRules.Message];
         }
 
-        if (limit is < 1 or > MaxLimit)
+        if (limit is < 1 or > SearchLawsHandler.MaxLimit)
         {
-            errors["limit"] = [$"Use a limit from 1 to {MaxLimit}."];
+            errors["limit"] = [$"Use a limit from 1 to {SearchLawsHandler.MaxLimit}."];
         }
 
         return errors.Count > 0

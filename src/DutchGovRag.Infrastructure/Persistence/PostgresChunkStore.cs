@@ -112,7 +112,7 @@ internal sealed class PostgresChunkStore(NpgsqlDataSource dataSource) : IChunkWr
             LIMIT $3
             """);
         command.Parameters.Add(new() { Value = embedding.ToArray() });
-        command.Parameters.Add(new() { Value = (string[])[Reader.Everyone, .. reader.Groups] });
+        command.Parameters.Add(new() { Value = GroupsOf(reader) });
         command.Parameters.Add(new() { Value = limit });
 
         var results = new List<SearchResult>();
@@ -125,4 +125,29 @@ internal sealed class PostgresChunkStore(NpgsqlDataSource dataSource) : IChunkWr
 
         return results;
     }
+
+    public async Task<IReadOnlyList<DocumentChunk>> FindByCitationAsync(string citation, Reader reader, CancellationToken cancellationToken)
+    {
+        // Chunks are inserted in the order of the text, so their ids have that order too.
+        await using var command = dataSource.CreateCommand("""
+            SELECT citation, text, source
+            FROM chunks
+            JOIN documents ON documents.id = chunks.document_id
+            WHERE chunks.citation = $1 AND documents.reader_groups && $2
+            ORDER BY chunks.document_id, chunks.id
+            """);
+        command.Parameters.Add(new() { Value = citation });
+        command.Parameters.Add(new() { Value = GroupsOf(reader) });
+
+        var chunks = new List<DocumentChunk>();
+        await using var rows = await command.ExecuteReaderAsync(cancellationToken);
+        while (await rows.ReadAsync(cancellationToken))
+        {
+            chunks.Add(new DocumentChunk(rows.GetString(0), rows.GetString(1), new Uri(rows.GetString(2))));
+        }
+
+        return chunks;
+    }
+
+    private static string[] GroupsOf(Reader reader) => [Reader.Everyone, .. reader.Groups];
 }

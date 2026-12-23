@@ -186,6 +186,43 @@
       ]
     },
     {
+      "clientId": "ai-tools",
+      "description": "AI applications that a user connects to the MCP server, such as Claude Code (localhost:33419) and VS Code (127.0.0.1:33418). They run on the user's machine and cannot keep a secret. Without a roles mapper, so their tokens can never import.",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:33419/callback",
+        "http://127.0.0.1:33418",
+        "http://127.0.0.1:33418/"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience of the API",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "dutch-gov-rag-api",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "clientId": "web",
       "description": "The web application, where people log in.",
       "secret": "${WEB_SECRET}",
@@ -250,6 +287,9 @@
           "temporary": false
         }
       ],
+      "realmRoles": [
+        "default-roles-dutch-gov-rag"
+      ],
       "groups": ["/legal"]
     },
     {
@@ -265,6 +305,9 @@
           "value": "${DEMO_USER_PASSWORD}",
           "temporary": false
         }
+      ],
+      "realmRoles": [
+        "default-roles-dutch-gov-rag"
       ],
       "groups": ["/human-resources"]
     }

@@ -57,6 +57,24 @@ public class TelemetryTests(RagApiFactory factory)
     }
 
     [Test]
+    public async Task Telemetry_GivenMcpToolCalls_ShouldNotContainArgumentsOrSource()
+    {
+        factory.Laws.Set("BWBR0000013", "Zegelwet", "Bronwoordmcp.");
+        await using var api = new RecordingApi(factory, answer: "");
+        await api.SendAsync(client => client.PutAsync("/laws/BWBR0000013", content: null));
+
+        await api.SendAsync(client => CallToolAsync(client, "search_sources", new { question = "Vraagwoordmcp?" }));
+        await api.SendAsync(client => CallToolAsync(client, "search_sources", new { question = "Vraagwoordmcp?", limit = 0 }));
+        await api.SendAsync(client => CallToolAsync(client, "search_sources", new { question = "Vraagwoordmcp?", limit = "Vraagwoordmcp" }));
+        await api.SendAsync(client => CallToolAsync(client, "read_source", new { citation = "Zegelwet, Artikel 1" }));
+        await api.SendAsync(client => CallToolAsync(client, "read_source", new { citation = "Vraagwoordmcp" }));
+
+        var recorded = api.ReadEverything();
+        recorded.Should().Contain("url.path=/mcp", "otherwise this test proves nothing");
+        recorded.Should().NotContainEquivalentOf("Vraagwoordmcp").And.NotContainEquivalentOf("Bronwoordmcp");
+    }
+
+    [Test]
     public async Task Metrics_GivenTwoQuestions_ShouldAddUpTheirTokens()
     {
         factory.Laws.Set("BWBR0000012", "Fietswet", "Een fiets heeft een bel.");
@@ -80,6 +98,13 @@ public class TelemetryTests(RagApiFactory factory)
         await api.SendAsync(client => client.GetAsync("/search?question=vlieger"));
 
         api.ReadEverything().Should().Contain("url.path=/search").And.NotContain("url.path=/health").And.NotContain("pg_available_extensions");
+    }
+
+    private static Task<HttpResponseMessage> CallToolAsync(HttpClient client, string tool, object arguments)
+    {
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/json, text/event-stream");
+
+        return client.PostAsJsonAsync("/mcp", new { jsonrpc = "2.0", id = 1, method = "tools/call", @params = new { name = tool, arguments } });
     }
 
     /// <summary>The API with the real model clients, which keeps its telemetry in memory.</summary>
