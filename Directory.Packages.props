@@ -7,6 +7,8 @@
   <ItemGroup Label="Aspire">
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <!-- There is no stable version yet. Only used for the local environment. -->
+    <PackageVersion Include="Aspire.Hosting.Keycloak" Version="17.0.2-preview.1.26615.6" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
     <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Ollama" Version="17.0.0" />
     <!-- Transitive dependency of Aspire, pinned to the fix for GHSA-r5w3-c3gf-w53h. Remove once Aspire references it. -->
@@ -18,6 +20,9 @@
   </ItemGroup>
 
   <ItemGroup Label="Api">
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+    <!-- Transitive dependency of JwtBearer, pinned to a version without GHSA-jhxf-6qff-p2jg. Remove once JwtBearer references one. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
@@ -43,6 +48,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+    <PackageVersion Include="Testcontainers.Keycloak" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.22.0" />
     <!-- TUnit's engine only: assertions come from AwesomeAssertions. -->
