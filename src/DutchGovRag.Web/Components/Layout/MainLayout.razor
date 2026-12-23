@@ -1,0 +1,21 @@
+@inherits LayoutComponentBase
+
+<header>
+    <a class="brand" href="/">Wettenassistent</a>
+    <AuthorizeView>
+        <Authorized>
+            <form class="user" method="post" action="/logout">
+                <span>@context.User.Identity?.Name</span>
+                <button type="submit" class="quiet">Uitloggen</button>
+            </form>
+        </Authorized>
+    </AuthorizeView>
+</header>
+
+<main>
+    @Body
+</main>
+
+<footer>
+    Een portfolioproject, geen website van de overheid. <a href="https://github.com/gvh1993/dutch-gov-rag">Broncode op GitHub</a>
+</footer>

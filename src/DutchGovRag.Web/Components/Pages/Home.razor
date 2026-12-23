@@ -1,0 +1,104 @@
+@page "/"
+@attribute [StreamRendering]
+@inject AssistantClient Assistant
+
+<PageTitle>Wettenassistent</PageTitle>
+
+<h1>Stel een vraag over de wet</h1>
+
+<p class="notice">
+    <strong>Je praat met een AI.</strong> Een antwoord kan fout of onvolledig zijn en is geen juridisch advies.
+    Lees altijd de bron. Zet geen persoonsgegevens in je vraag.
+</p>
+
+<EditForm Model="Input" FormName="question" OnValidSubmit="AskAsync" Enhance>
+    <DataAnnotationsValidator />
+    <label for="question">Je vraag</label>
+    <InputTextArea id="question" @bind-Value="Input!.Question" rows="3" maxlength="@QuestionForm.MaxLength" required
+                   placeholder="Bijvoorbeeld: binnen hoeveel tijd moet de overheid op mijn Woo-verzoek beslissen?" />
+    <ValidationMessage For="() => Input!.Question" />
+    <button type="submit" disabled="@_waiting">Vraag stellen</button>
+</EditForm>
+
+<section aria-live="polite">
+    @if (_waiting)
+    {
+        <p class="waiting">Ik zoek in de bronnen en schrijf een antwoord. Zonder snelle videokaart kan dat bijna een minuut duren.</p>
+    }
+    else if (_reply is { Answer: { } answer })
+    {
+        <article class="answer">
+            <h2>Antwoord</h2>
+            <p>@foreach (var part in AnswerText.Split(answer.Answer, answer.Sources))
+            {
+                if (part.Source is null)
+                {
+                    @part.Text
+                }
+                else
+                {
+                    <a href="@part.Source.Link" title="@part.Source.Citation" target="_blank" rel="noopener">@part.Text</a>
+                }
+            }</p>
+            @if (answer.Sources.Count > 0)
+            {
+                <h3>Bronnen</h3>
+                <ul>
+                    @foreach (var source in answer.Sources)
+                    {
+                        <li>[@source.Number] <a href="@source.Link" target="_blank" rel="noopener">@source.Citation</a></li>
+                    }
+                </ul>
+                <p class="model">Geschreven door het taalmodel @answer.Model</p>
+            }
+        </article>
+    }
+    else if (_reply is not null)
+    {
+        <p class="problem" role="alert">
+            @switch (_reply.Problem)
+            {
+                case AssistantProblem.LoginExpired:
+                    <text>Je sessie is verlopen. <a href="/login">Log opnieuw in</a> en stel je vraag nog een keer.</text>
+                    break;
+                case AssistantProblem.TooManyRequests:
+                    <text>Je vorige vraag wordt nog beantwoord, of je stelde te veel vragen in een minuut. Wacht even en probeer het opnieuw.</text>
+                    break;
+                default:
+                    <text>De assistent is nu niet bereikbaar. Probeer het later opnieuw.</text>
+                    break;
+            }
+        </p>
+    }
+</section>
+
+@code {
+    private bool _waiting;
+    private AssistantReply? _reply;
+
+    [SupplyParameterFromForm]
+    private QuestionForm? Input { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task AskAsync()
+    {
+        _waiting = true;
+        // Stops the language model when the user closes the page.
+        _reply = await Assistant.AskAsync(Input!.Question!, HttpContext.RequestAborted);
+        _waiting = false;
+    }
+
+    private sealed class QuestionForm
+    {
+        /// <summary>The same as the API accepts.</summary>
+        public const int MaxLength = 1000;
+
+        [Required(ErrorMessage = "Vul een vraag in.")]
+        [StringLength(MaxLength, ErrorMessage = "Gebruik hoogstens 1000 tekens.")]
+        public string? Question { get; set; }
+    }
+}
