@@ -30,7 +30,9 @@ public static class InfrastructureServiceCollection
             ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is missing.");
 
         // Registered through a factory, so the container disposes the data source and its connection pool.
-        services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString)
+            .ConfigureTracing(tracing => tracing.ConfigureCommandFilter(command => command.CommandText != VectorStoreHealthCheck.Query))
+            .Build());
 
         services.AddSingleton<PostgresChunkStore>();
         services.AddSingleton<IChunkWriter>(provider => provider.GetRequiredService<PostgresChunkStore>());

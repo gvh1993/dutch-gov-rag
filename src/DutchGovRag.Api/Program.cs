@@ -2,10 +2,13 @@ using DutchGovRag.Api.Features.Answers.AnswerQuestion;
 using DutchGovRag.Api.Features.Laws.ImportLaw;
 using DutchGovRag.Api.Features.Search.SearchLaws;
 using DutchGovRag.Api.Health;
+using DutchGovRag.Api.Telemetry;
 using DutchGovRag.Application;
 using DutchGovRag.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddTelemetry();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);

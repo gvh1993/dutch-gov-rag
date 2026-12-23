@@ -37,6 +37,10 @@ public sealed class RagApiFactory : WebApplicationFactory<Program>, IAsyncInitia
         builder.UseSetting("ConnectionStrings:embeddings", "Endpoint=http://127.0.0.1:1;Model=unused");
         builder.UseSetting("ConnectionStrings:chat", "Endpoint=http://127.0.0.1:1;Model=unused");
 
+        // Aspire asks for the text of messages and for complete addresses. The API must not record questions even then.
+        Environment.SetEnvironmentVariable("OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", "true");
+        builder.UseSetting("OTEL_DOTNET_EXPERIMENTAL_ASPNETCORE_DISABLE_URL_QUERY_REDACTION", "true");
+
         builder.ConfigureTestServices(services => services
             .AddSingleton<ILawSource>(Laws)
             .AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new WordEmbeddingGenerator())
