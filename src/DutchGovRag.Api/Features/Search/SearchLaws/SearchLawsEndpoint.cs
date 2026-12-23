@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using DutchGovRag.Api.Security;
 using DutchGovRag.Application.Features.Search;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -11,7 +13,7 @@ internal static class SearchLawsEndpoint
     public static void MapSearchLaws(this IEndpointRouteBuilder routes) => routes.MapGet("/search", HandleAsync);
 
     private static async Task<Results<Ok<SearchLawsResponse>, ValidationProblem>> HandleAsync(
-        SearchLawsHandler handler, CancellationToken cancellationToken, string question = "", int limit = 5)
+        ClaimsPrincipal user, SearchLawsHandler handler, CancellationToken cancellationToken, string question = "", int limit = 5)
     {
         var errors = new Dictionary<string, string[]>();
         if (!QuestionRules.IsValid(question))
@@ -26,6 +28,6 @@ internal static class SearchLawsEndpoint
 
         return errors.Count > 0
             ? TypedResults.ValidationProblem(errors)
-            : TypedResults.Ok(SearchLawsResponse.From(await handler.HandleAsync(question, limit, cancellationToken)));
+            : TypedResults.Ok(SearchLawsResponse.From(await handler.HandleAsync(question, user.ToReader(), limit, cancellationToken)));
     }
 }

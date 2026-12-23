@@ -1,10 +1,12 @@
-using DutchGovRag.Domain.Legislation;
-
 namespace DutchGovRag.Application.Features.Import;
 
 /// <summary>Stores chunks for search.</summary>
 public interface IChunkWriter
 {
-    /// <summary>Replaces all chunks of a law at once, so a search never sees a mix of two versions.</summary>
-    Task ReplaceAsync(BwbId lawId, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken);
+    /// <summary>
+    /// Replaces all chunks of a law or document at once, so a search never sees a mix of two versions, or a new text
+    /// with the old readers. Only <paramref name="readerGroups"/> can find the chunks; nobody can when it is empty.
+    /// </summary>
+    Task ReplaceAsync(
+        string documentId, IReadOnlyList<string> readerGroups, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken);
 }

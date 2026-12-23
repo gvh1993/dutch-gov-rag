@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using DutchGovRag.Api.Security;
 using DutchGovRag.Application.Features.Answers;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,13 +13,13 @@ internal static class AnswerQuestionEndpoint
         .RequireRateLimiting(RateLimitExtensions.LanguageModelPolicy);
 
     private static async Task<Results<Ok<AnswerQuestionResponse>, ValidationProblem>> HandleAsync(
-        AnswerQuestionRequest request, AnswerQuestionHandler handler, CancellationToken cancellationToken)
+        AnswerQuestionRequest request, ClaimsPrincipal user, AnswerQuestionHandler handler, CancellationToken cancellationToken)
     {
         if (!QuestionRules.IsValid(request.Question))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["question"] = [QuestionRules.Message] });
         }
 
-        return TypedResults.Ok(AnswerQuestionResponse.From(await handler.HandleAsync(request.Question, cancellationToken)));
+        return TypedResults.Ok(AnswerQuestionResponse.From(await handler.HandleAsync(request.Question, user.ToReader(), cancellationToken)));
     }
 }
