@@ -1,6 +1,6 @@
 using System.Security.Claims;
-using DutchGovRag.Api.Security;
 using DutchGovRag.Application.Features.Search;
+using DutchGovRag.ServiceDefaults.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace DutchGovRag.Api.Features.Search.SearchLaws;

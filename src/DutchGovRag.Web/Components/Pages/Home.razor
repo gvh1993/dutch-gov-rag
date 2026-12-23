@@ -1,0 +1,66 @@
+@page "/"
+@attribute [StreamRendering]
+
+<PageTitle>Wettenassistent</PageTitle>
+
+<h1>Stel een vraag over de wet</h1>
+
+<p class="notice">
+    <strong>Je praat met een AI.</strong> Een antwoord kan fout of onvolledig zijn en is geen juridisch advies.
+    Lees altijd de bron. Zet geen persoonsgegevens in je vraag.
+</p>
+
+<EditForm Model="Input" FormName="question" OnValidSubmit="AskAsync" Enhance>
+    <DataAnnotationsValidator />
+    <label for="question">Je vraag</label>
+    <InputTextArea id="question" @bind-Value="Input!.Question" rows="3" maxlength="@SearchLawsHandler.MaxQuestionLength" required
+                   placeholder="Bijvoorbeeld: binnen hoeveel tijd moet de overheid op mijn Woo-verzoek beslissen?" />
+    <ValidationMessage For="() => Input!.Question" />
+    <button type="submit" disabled="@_waiting">Vraag stellen</button>
+</EditForm>
+
+<section aria-live="polite">
+    @if (_waiting)
+    {
+        <p class="waiting">Ik zoek in de bronnen en schrijf een antwoord. Zonder snelle videokaart kan dat bijna een minuut duren.</p>
+    }
+    else if (_result is AnswerResult.Found { Answer: var answer })
+    {
+        <article class="answer">
+            <h2>Antwoord</h2>
+            <p>@foreach (var part in AnswerText.Split(answer.Text, answer.Sources))
+            {
+                if (part.Source is null)
+                {
+                    @part.Text
+                }
+                else
+                {
+                    <a href="@part.Source.Link.AbsoluteUri" title="@part.Source.Citation" target="_blank" rel="noopener">@part.Text</a>
+                }
+            }</p>
+            <h3>Bronnen</h3>
+            <ul>
+                @foreach (var source in answer.Sources)
+                {
+                    <li>[@source.Number] <a href="@source.Link.AbsoluteUri" target="_blank" rel="noopener">@source.Citation</a></li>
+                }
+            </ul>
+            <p class="model">Geschreven door het taalmodel @answer.Model</p>
+        </article>
+    }
+    else if (_result is AnswerResult.NotFound)
+    {
+        <article class="answer">
+            <p>Dat weet ik niet. Ik kan het antwoord niet vinden in de geïmporteerde bronnen.</p>
+        </article>
+    }
+    else if (_result is AnswerResult.Busy)
+    {
+        <p class="problem" role="alert">Je vorige vraag wordt nog beantwoord. Wacht even en probeer het opnieuw.</p>
+    }
+    else if (_failed)
+    {
+        <p class="problem" role="alert">De assistent werkt nu niet. Probeer het later opnieuw.</p>
+    }
+</section>

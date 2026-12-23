@@ -8,12 +8,20 @@ namespace DutchGovRag.Application;
 /// <summary>Registers the use cases.</summary>
 public static class ApplicationServiceCollection
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services) =>
-        services
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddOptions<AnswerLimits>()
+            .BindConfiguration("RateLimits")
+            .Validate(limits => limits.AnswersAtOnce > 0, "RateLimits:AnswersAtOnce must be at least 1.")
+            .ValidateOnStart();
+
+        return services
             .AddSingleton(TimeProvider.System)
             .AddTransient<ChunkIndexer>()
             .AddTransient<ImportLawHandler>()
             .AddTransient<ImportDocumentHandler>()
             .AddTransient<SearchLawsHandler>()
+            .AddSingleton<AnswerLimiter>()
             .AddTransient<AnswerQuestionHandler>();
+    }
 }
