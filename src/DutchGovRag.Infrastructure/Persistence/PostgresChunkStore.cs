@@ -20,28 +20,32 @@ internal sealed class PostgresChunkStore(NpgsqlDataSource dataSource) : IChunkWr
 
             CREATE EXTENSION IF NOT EXISTS vector;
 
+            -- A law or an internal document. No default for reader_groups: whoever adds one has to say who may read it.
+            CREATE TABLE IF NOT EXISTS documents (
+                id            text PRIMARY KEY,
+                reader_groups text[] NOT NULL
+            );
+
             -- A database from before the internal documents only has laws, which everyone may read.
             DO $migration$
             BEGIN
                 IF to_regclass('law_chunks') IS NOT NULL THEN
+                    INSERT INTO documents (id, reader_groups) SELECT DISTINCT law_id, '{{{Reader.Everyone}}}'::text[] FROM law_chunks;
                     ALTER TABLE law_chunks RENAME TO chunks;
                     ALTER TABLE chunks RENAME COLUMN law_id TO document_id;
+                    ALTER TABLE chunks ADD FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE;
                     ALTER INDEX ix_law_chunks_law_id RENAME TO ix_chunks_document_id;
-                    ALTER TABLE chunks ADD COLUMN reader_groups text[] NOT NULL DEFAULT '{{{Reader.Everyone}}}';
-                    ALTER TABLE chunks ALTER COLUMN reader_groups DROP DEFAULT;
                 END IF;
             END
             $migration$;
 
-            -- No default for reader_groups: whoever adds a chunk has to say who may read it.
             CREATE TABLE IF NOT EXISTS chunks (
-                id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                document_id   text NOT NULL,
-                reader_groups text[] NOT NULL,
-                citation      text NOT NULL,
-                text          text NOT NULL,
-                source        text NOT NULL,
-                embedding     vector({{OllamaModels.EmbeddingDimensions}}) NOT NULL
+                id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                document_id text NOT NULL REFERENCES documents (id) ON DELETE CASCADE,
+                citation    text NOT NULL,
+                text        text NOT NULL,
+                source      text NOT NULL,
+                embedding   vector({{OllamaModels.EmbeddingDimensions}}) NOT NULL
             );
 
             CREATE INDEX IF NOT EXISTS ix_chunks_document_id ON chunks (document_id);
@@ -57,10 +61,14 @@ internal sealed class PostgresChunkStore(NpgsqlDataSource dataSource) : IChunkWr
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using var batch = new NpgsqlBatch(connection, transaction);
 
-        // Two simultaneous imports of a document would otherwise both insert their chunks.
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        // Also locks the row until the end of the transaction. Two simultaneous imports of a document would otherwise both
+        // insert their chunks.
+        batch.BatchCommands.Add(new NpgsqlBatchCommand("""
+            INSERT INTO documents (id, reader_groups) VALUES ($1, $2)
+            ON CONFLICT (id) DO UPDATE SET reader_groups = EXCLUDED.reader_groups
+            """)
         {
-            Parameters = { new() { Value = documentId } },
+            Parameters = { new() { Value = documentId }, new() { Value = readerGroups.ToArray() } },
         });
         batch.BatchCommands.Add(new NpgsqlBatchCommand("DELETE FROM chunks WHERE document_id = $1")
         {
@@ -70,12 +78,11 @@ internal sealed class PostgresChunkStore(NpgsqlDataSource dataSource) : IChunkWr
         foreach (var (chunk, embedding) in chunks)
         {
             batch.BatchCommands.Add(new NpgsqlBatchCommand(
-                "INSERT INTO chunks (document_id, reader_groups, citation, text, source, embedding) VALUES ($1, $2, $3, $4, $5, $6::real[]::vector)")
+                "INSERT INTO chunks (document_id, citation, text, source, embedding) VALUES ($1, $2, $3, $4, $5::real[]::vector)")
             {
                 Parameters =
                 {
                     new() { Value = documentId },
-                    new() { Value = readerGroups.ToArray() },
                     new() { Value = chunk.Citation },
                     new() { Value = chunk.Text },
                     new() { Value = chunk.Source.OriginalString },
@@ -98,7 +105,8 @@ internal sealed class PostgresChunkStore(NpgsqlDataSource dataSource) : IChunkWr
         await using var command = dataSource.CreateCommand("""
             SELECT citation, text, source, 1 - (embedding <=> $1::real[]::vector) AS similarity
             FROM chunks
-            WHERE reader_groups && $2
+            JOIN documents ON documents.id = chunks.document_id
+            WHERE documents.reader_groups && $2
             ORDER BY embedding <=> $1::real[]::vector
             LIMIT $3
             """);

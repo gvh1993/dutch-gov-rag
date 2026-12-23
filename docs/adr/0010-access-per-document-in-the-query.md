@@ -11,9 +11,9 @@ An instruction in the prompt, such as "do not tell this to other departments", i
 
 ## Decision
 
-- Every chunk has a list of groups that may read it. Laws have the group `everyone`.
+- Every document has a list of groups that may read it, stored once in the table `documents`. Its chunks refer to it. Laws have the group `everyone`.
 - The groups of the user come from the claim `groups` in the access token, never from the request.
-- The search query itself selects the chunks that share a group with the user, before it ranks them. `IChunkSearch` cannot be called without a reader, so new code cannot forget it.
+- The search query itself selects the chunks of documents that share a group with the user, before it ranks them. `IChunkSearch` cannot be called without a reader, so new code cannot forget it.
 - No group means no access: a document without groups is refused at import, and the column in the database has no default value.
 - Importing internal documents needs its own role, `document-importer`, because the importer decides who may read them. The role does not give the right to read.
 - Groups have their full path as name, such as `/legal`. Two groups in different places can have the same short name.
@@ -28,7 +28,7 @@ An instruction in the prompt, such as "do not tell this to other departments", i
 ## Consequences
 
 - An answer never says that a hidden document exists. The user gets "Dat weet ik niet", the same as when there is no document.
-- The rights are copied at import. When they change at the source, the document has to be imported again.
+- The rights are copied at import. When they change at the source, someone has to change them here too. For now that means importing the document again; the database only needs a change of one row, so an endpoint for it can be added without new embeddings.
 - A user who leaves a group keeps access until the token expires; for the local tools that is five minutes.
 - Group names must be the same in the login server and in the import. A typing error hides a document; it does not open it.
 - There are no rights per person and no "everyone except", only groups.
