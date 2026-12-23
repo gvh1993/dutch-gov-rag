@@ -204,10 +204,14 @@ The report names the model and the median time per answer. To see whether the mo
 
 - [x] **0. Foundation:** solution structure, local environment, CI with build and tests
 - [x] **1. Basic RAG:** ingest and chunk laws, local embeddings with Ollama, answers with citations
-- [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after
-- [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), guardrails, authentication and rate limiting, an MCP server
-- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes
-- [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data
+- [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after. After that a larger set of questions, with the expected answers reviewed by a person
+- [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication and rate limiting, and an MCP server. Also:
+  - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks
+  - access per document: search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
+- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources, database schema and imports outside Development, and automatic updates when a law changes. Also:
+  - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
+  - one page of accountability: purpose, risks, limitations and who decides. The chat UI says that you are talking to an AI
+- [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data. Evals measure per field how often the extracted data is right, and the attacks of step 3 are repeated in mail
 - [ ] **6. Comparison with Microsoft Foundry:** the same evals on the local version and on a version with Azure services, comparing quality, speed and cost
 - [ ] **7. Groundedness:** check for every sentence of an answer whether the cited article supports it. The evals now only see what is missing, so a complete answer with a made-up time limit still counts as correct
 
