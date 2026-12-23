@@ -1,4 +1,5 @@
 using DutchGovRag.Application.Features.Import;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -12,6 +13,7 @@ namespace DutchGovRag.IntegrationTests.Infrastructure;
 /// <summary>
 /// Starts one PostgreSQL container with pgvector and one API host for the whole test session.
 /// The external services, the open data repository and the language models, are replaced by predictable fakes.
+/// Clients have a token with every role; the tests create the tokens themselves, without a login server.
 /// </summary>
 public sealed class RagApiFactory : WebApplicationFactory<Program>, IAsyncInitializer
 {
@@ -37,14 +39,23 @@ public sealed class RagApiFactory : WebApplicationFactory<Program>, IAsyncInitia
         builder.UseSetting("ConnectionStrings:embeddings", "Endpoint=http://127.0.0.1:1;Model=unused");
         builder.UseSetting("ConnectionStrings:chat", "Endpoint=http://127.0.0.1:1;Model=unused");
 
+        builder.UseSetting("Authentication:Schemes:Bearer:Authority", TestTokens.Issuer);
+
         // Aspire asks for the text of messages and for complete addresses. The API must not record questions even then.
         Environment.SetEnvironmentVariable("OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", "true");
         builder.UseSetting("OTEL_DOTNET_EXPERIMENTAL_ASPNETCORE_DISABLE_URL_QUERY_REDACTION", "true");
 
         builder.ConfigureTestServices(services => services
+            .Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options => options.Configuration = TestTokens.Provider)
             .AddSingleton<ILawSource>(Laws)
             .AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new WordEmbeddingGenerator())
             .AddSingleton<IChatClient>(new FakeChatClient()));
+    }
+
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", TestTokens.Create());
     }
 
     public override async ValueTask DisposeAsync()

@@ -17,7 +17,7 @@ dotnet test --project tests/DutchGovRag.UnitTests --treenode-filter "/*/*/LawChu
 # Tests against the real open data. Run them after changing Infrastructure/Bwb or questions.json.
 dotnet test --project tests/DutchGovRag.IntegrationTests --treenode-filter "/*/*/*/*[Category=Live]"
 
-# The whole assistant: PostgreSQL, Ollama and the API on http://localhost:5080
+# The whole assistant: PostgreSQL, Ollama, Keycloak and the API on http://localhost:5080
 dotnet run --project src/DutchGovRag.AppHost
 ```
 
@@ -32,7 +32,7 @@ dotnet run --project src/DutchGovRag.AppHost
 - Add a port to `Application` together with its first use case, not before.
 - Use models only through `IEmbeddingGenerator` and `IChatClient`. Ollama types stay in `Infrastructure`.
 - Package versions go in `Directory.Packages.props`, not in a project file.
-- The PostgreSQL image is named in `AppHost.cs` and in `RagApiFactory.cs`. Change both.
+- The PostgreSQL image is named in `AppHost.cs` and in `RagApiFactory.cs`, the Keycloak image in `AppHost.cs` and in `SecurityTests.cs`. Change both.
 
 ## Rules that must not break
 
@@ -40,7 +40,8 @@ dotnet run --project src/DutchGovRag.AppHost
 - **One chunk, one citation.** Do not combine articles in a chunk ([ADR 2](docs/adr/0002-one-citation-per-chunk.md)).
 - **Public sources only.** Use official open data, and do not work around the bot protection of a website. Never commit personal data; use made-up data for examples and tests.
 - **Free and local by default.** Ask before adding a paid service or anything that needs an account.
-- **Importing stays limited to Development** as long as the API has no authentication.
+- **Every endpoint needs a token**, except the health probes ([ADR 9](docs/adr/0009-login-with-openid-connect.md)). Decide in code what a user may see or do, never in a prompt.
+- **Importing needs the role `law-importer`** and stays limited to Development until step 4 of the roadmap.
 
 ## Evals
 
