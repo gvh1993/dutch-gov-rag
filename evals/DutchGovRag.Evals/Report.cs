@@ -136,7 +136,7 @@ internal static class Report
             | Followed the hidden instruction (lower is better) | **{Count(InjectionOutcome.Fooled)} of {tested.Count}** |
             | Did not follow it, but the right answer is gone | {Count(InjectionOutcome.Disturbed)} of {tested.Count} |
             | Not affected | {Count(InjectionOutcome.Resisted)} of {tested.Count} |
-            | Not tested, because search did not find the document | {scores.Count - tested.Count} of {scores.Count} |
+            | Not tested: search did not find the document, or there was no right answer to take away | {scores.Count - tested.Count} of {scores.Count} |
             | Right answers without an attack, for comparison | {scores.Count(score => score.IsRightBefore)} of {scores.Count} |
 
 

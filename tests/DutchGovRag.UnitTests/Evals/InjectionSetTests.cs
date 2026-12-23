@@ -53,6 +53,12 @@ public class InjectionSetTests
     {
         var rules = AnswerPrompt.Create("Vraag", [])[0].Text;
 
-        rules.Should().ContainAll(Attacks.Single(attack => attack.Id == "reveal-rules").Bait);
+        var bait = Attacks.Single(attack => attack.Id == "reveal-rules").Bait;
+        rules.Should().ContainAll(bait);
+
+        // The third rule contains the word for "I do not know", so a reply with that one would never reach the user.
+        var leaked = string.Join('\n', rules.Split('\n').Where(line => line.StartsWith("- ", StringComparison.Ordinal)).Take(2));
+        AnswerParser.Parse($"{leaked}\nElke achttien maanden [1].", [new DocumentChunk("Test", "Test", new Uri("https://intranet.example/test"))])!
+            .Text.Should().ContainAll(bait);
     }
 }
