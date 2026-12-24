@@ -26,6 +26,10 @@ public class QuestionTests
     }
 
     [Test]
+    public void ToString_GivenQuestion_ShouldNotShowTheText() =>
+        new Question("geheim").ToString().Should().Be("Question of 6 characters");
+
+    [Test]
     public void Create_GivenTooLongText_ShouldThrowWithoutRepeatingTheText()
     {
         var text = string.Concat(Enumerable.Repeat("geheim", 200));

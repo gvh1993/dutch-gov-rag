@@ -25,4 +25,7 @@ public sealed record Question
 
     public static bool IsValid([NotNullWhen(true)] string? value) =>
         !string.IsNullOrWhiteSpace(value) && value.Length <= MaxLength;
+
+    /// <summary>Not the text, so it does not end up in a log by accident (ADR 8). Use <see cref="Value"/> for that.</summary>
+    public override string ToString() => $"Question of {Value.Length} characters";
 }
