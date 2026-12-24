@@ -42,7 +42,7 @@ if (app.Environment.IsDevelopment())
     app.MapImportLaw();
     app.MapImportDocument();
 
-    await app.Services.CreateDatabaseSchemaAsync();
+    await app.Services.MigrateDatabaseAsync();
 }
 
 await app.RunAsync();

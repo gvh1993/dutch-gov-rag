@@ -60,6 +60,15 @@ public class DocumentAccessTests(RagApiFactory factory)
         (await FindAsync("dagboek", "/human-resources")).Should().Contain("Document dagboek, 1. Inhoud");
     }
 
+    /// <summary>Also when nobody has imported the document before: then there is no row yet to wait for.</summary>
+    [Test]
+    public async Task Import_GivenSameNewDocumentAtTheSameTime_ShouldStoreItOnce()
+    {
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => ImportAsync("tweeling", "/legal")));
+
+        (await FindAsync("tweeling", "/legal")).Should().ContainSingle(citation => citation == "Document tweeling, 1. Inhoud");
+    }
+
     [Test]
     [Arguments("readerGroups", "geldig", "https://intranet.example", new string[0], "Tekst")]
     [Arguments("readerGroups", "geldig", "https://intranet.example", new[] { " " }, "Tekst")]
