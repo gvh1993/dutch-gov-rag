@@ -19,9 +19,14 @@ internal static class ReadMailEndpoint
             return TypedResults.ValidationProblem(errors);
         }
 
-        return await handler.HandleAsync(request.ToMail(), user.ToReader(), cancellationToken) switch
+        return await handler.HandleAsync(request.ToMail(), user.ToReader().Id, cancellationToken) switch
         {
-            ReadMailResult.Read read => TypedResults.Ok(ReadMailResponse.From(read.Proposal)),
+            ReadMailResult.WooRequest found => TypedResults.Ok(ReadMailResponse.From(found.Proposal, found.Model)),
+            ReadMailResult.OtherMail other => TypedResults.Ok(ReadMailResponse.ForOtherMail(other.Model)),
+            ReadMailResult.TooLong => TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["body"] = [$"The mail is too long. Use at most {ReadMailHandler.MaxMailBytes} bytes of UTF-8, with the sender and subject."],
+            }),
             ReadMailResult.Busy => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
             // The model behind the API failed, not the request.
             _ => TypedResults.StatusCode(StatusCodes.Status502BadGateway),

@@ -1,11 +1,12 @@
 using DutchGovRag.Application.Features.Search;
+using DutchGovRag.Application.Models;
 using DutchGovRag.Domain.Questions;
 using Microsoft.Extensions.AI;
 
 namespace DutchGovRag.Application.Features.Answers;
 
 /// <summary>Answers a question from what the reader may see: finds the closest chunks and lets a language model use only those.</summary>
-public sealed class AnswerQuestionHandler(SearchLawsHandler search, IChatClient chatClient, AnswerLimiter limiter)
+public sealed class AnswerQuestionHandler(SearchLawsHandler search, IChatClient chatClient, ModelLimiter limiter)
 {
     /// <summary>More chunks raise the chance that the right article is included, but make the model slower.</summary>
     private const int SourceCount = 5;

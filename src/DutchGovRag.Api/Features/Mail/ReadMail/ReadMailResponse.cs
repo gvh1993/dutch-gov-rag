@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using DutchGovRag.Application.Features.Mail;
+using DutchGovRag.Domain.WooRequests;
 
 namespace DutchGovRag.Api.Features.Mail.ReadMail;
 
@@ -10,25 +10,33 @@ namespace DutchGovRag.Api.Features.Mail.ReadMail;
 /// <param name="Problems">What an employee has to look at.</param>
 /// <param name="Model">The language model that read the mail.</param>
 internal sealed record ReadMailResponse(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<MailKind>))] MailKind Kind,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<ReadMailResponse.MailKind>))] ReadMailResponse.MailKind Kind,
     string? Applicant,
     IReadOnlyList<string> RequestedInformation,
     string? Period,
     IReadOnlyList<ReadMailResponse.Problem> Problems,
     string? Model)
 {
-    public static ReadMailResponse From(MailProposal proposal) => new(
-        proposal.Kind,
-        proposal.Applicant,
-        proposal.RequestedInformation,
-        proposal.Period,
+    internal enum MailKind
+    {
+        Other,
+        WooRequest,
+    }
+
+    public static ReadMailResponse From(WooRequestProposal proposal, string? model) => new(
+        MailKind.WooRequest,
+        proposal.Applicant?.Text,
+        [.. proposal.RequestedInformation.Select(quote => quote.Text)],
+        proposal.Period?.Text,
         [.. proposal.Problems.Select(problem => new Problem(problem.Field, problem.Reason))],
-        proposal.Model);
+        model);
+
+    public static ReadMailResponse ForOtherMail(string? model) => new(MailKind.Other, null, [], null, [], model);
 
     /// <summary>Not the data, so it does not end up in a log by accident (ADR 8).</summary>
     public override string ToString() => nameof(ReadMailResponse);
 
     internal sealed record Problem(
-        [property: JsonConverter(typeof(JsonStringEnumConverter<MailField>))] MailField Field,
-        [property: JsonConverter(typeof(JsonStringEnumConverter<MailProblemReason>))] MailProblemReason Reason);
+        [property: JsonConverter(typeof(JsonStringEnumConverter<ProposalField>))] ProposalField Field,
+        [property: JsonConverter(typeof(JsonStringEnumConverter<ProblemReason>))] ProblemReason Reason);
 }

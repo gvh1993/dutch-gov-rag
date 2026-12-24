@@ -186,7 +186,7 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](docs/adr/0009-login-with-openid-connect.md).
 
-Every user has limits, so one user cannot keep the language model busy for everyone: one answer or mail at a time, in the API and on the chat page, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the chat page asks the user to wait. Change them with the settings `RateLimits:AnswersAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the chat page and every extra instance count for themselves.
+Every user has limits, so one user cannot keep the language model busy for everyone: one answer or mail at a time, in the API and on the chat page, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the chat page asks the user to wait. Change them with the settings `RateLimits:ModelCallsAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the chat page and every extra instance count for themselves.
 
 ### Access per document
 

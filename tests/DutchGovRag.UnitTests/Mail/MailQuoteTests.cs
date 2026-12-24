@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using DutchGovRag.Application.Features.Mail;
+using DutchGovRag.Domain.Mail;
 
 namespace DutchGovRag.UnitTests.Mail;
 
@@ -20,7 +20,7 @@ public class MailQuoteTests
     [Arguments("onderhoud", "Het onder\u00adhoud", "onderhoud")]
     [Arguments("prijs (excl. btw)", "De prijs (excl. btw) graag", "prijs (excl. btw)")]
     public void Find_GivenOnlyDifferencesInForm_ShouldReturnTheWordsOfTheMail(string quote, string mail, string expected) =>
-        MailQuote.Find(quote, mail).Should().Be(expected);
+        Find(quote, mail).Should().Be(expected);
 
     [Test]
     [Arguments("het adviesrapport", "Ik wil het advies.")]
@@ -31,14 +31,20 @@ public class MailQuoteTests
     [Arguments(" . ", "Ik wil het advies.")]
     [Arguments("", "Ik wil het advies.")]
     public void Find_GivenWordsThatAreNotInTheMail_ShouldReturnNull(string quote, string mail) =>
-        MailQuote.Find(quote, mail).Should().BeNull();
+        Find(quote, mail).Should().BeNull();
 
     /// <summary>An outsider chooses these, and must not be able to make the mail unreadable. Not as arguments: a test name cannot hold them.</summary>
     [Test]
     public void Find_GivenInvalidCharactersInTheMail_ShouldIgnoreThem() =>
-        MailQuote.Find("het advies", "\uFFFE Graag het\uD800 ad\uFFFFvies \uDC00 𓂀").Should().Be("het advies");
+        Find("het advies", "\uFFFE Graag het\uD800 ad\uFFFFvies \uDC00 𓂀").Should().Be("het advies");
 
     [Test]
     public void Find_GivenWordsSpreadOverTwoParts_ShouldReturnNull() =>
-        MailQuote.Find("het advies", "Vraag over het", "advies graag").Should().BeNull();
+        new IncomingMail("eva@example.com", "Vraag over het", "advies graag").FindQuote("het advies").Should().BeNull();
+
+    [Test]
+    public void ToString_GivenQuote_ShouldNotShowTheText() =>
+        new IncomingMail("eva@example.com", "", "geheim").FindQuote("geheim")!.ToString().Should().Be("Quote of 6 characters");
+
+    private static string? Find(string words, string body) => new IncomingMail("eva@example.com", "", body).FindQuote(words)?.Text;
 }

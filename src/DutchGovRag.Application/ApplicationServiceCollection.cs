@@ -1,5 +1,5 @@
-using DutchGovRag.Application.Features.Answers;
 using DutchGovRag.Application.Features.Import;
+using DutchGovRag.Application.Models;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DutchGovRag.Application;
@@ -9,9 +9,9 @@ public static class ApplicationServiceCollection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        services.AddOptions<AnswerLimits>()
+        services.AddOptions<ModelLimits>()
             .BindConfiguration("RateLimits")
-            .Validate(limits => limits.AnswersAtOnce > 0, "RateLimits:AnswersAtOnce must be at least 1.")
+            .Validate(limits => limits.ModelCallsAtOnce > 0, "RateLimits:ModelCallsAtOnce must be at least 1.")
             .ValidateOnStart();
 
         // Every use case is a class whose name ends with Handler, so a new one is registered by itself.
@@ -24,6 +24,6 @@ public static class ApplicationServiceCollection
         return services
             .AddSingleton(TimeProvider.System)
             .AddTransient<ChunkIndexer>()
-            .AddSingleton<AnswerLimiter>();
+            .AddSingleton<ModelLimiter>();
     }
 }

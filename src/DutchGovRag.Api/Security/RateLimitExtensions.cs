@@ -10,7 +10,7 @@ internal static class RateLimitExtensions
 {
     /// <summary>
     /// Limits every user separately, so one user cannot keep the API busy for everyone. The counts are kept in memory:
-    /// with more than one instance of the API, each instance counts for itself. The limit on answers is in AnswerLimiter.
+    /// with more than one instance of the API, each instance counts for itself. The limit on answers is in ModelLimiter.
     /// </summary>
     public static void AddRateLimits(this WebApplicationBuilder builder)
     {

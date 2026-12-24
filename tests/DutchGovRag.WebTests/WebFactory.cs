@@ -54,7 +54,7 @@ public sealed class WebFactory : WebApplicationFactory<Program>, IAsyncInitializ
         builder.UseSetting("ConnectionStrings:embeddings", "Endpoint=http://127.0.0.1:1;Model=unused");
         builder.UseSetting("ConnectionStrings:chat", "Endpoint=http://127.0.0.1:1;Model=unused");
         // Tests that run at the same time log in as the same user.
-        builder.UseSetting("RateLimits:AnswersAtOnce", "100");
+        builder.UseSetting("RateLimits:ModelCallsAtOnce", "100");
         builder.UseSetting("Login:Authority", new Uri(new Uri(_keycloak.GetBaseAddress()), "realms/dutch-gov-rag").AbsoluteUri);
         builder.UseSetting("Login:RequireHttpsMetadata", "false");
         builder.UseSetting("Login:ClientSecret", Secret);

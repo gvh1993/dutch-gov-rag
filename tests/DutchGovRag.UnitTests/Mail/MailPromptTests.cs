@@ -15,8 +15,7 @@ public class MailPromptTests
     [Test]
     public void Create_GivenLongestMail_ShouldAlwaysFitInTheModel()
     {
-        var mail = new IncomingMail(
-            new string('a', IncomingMail.MaxSenderBytes), new string('b', IncomingMail.MaxSubjectBytes), new string('c', IncomingMail.MaxBodyBytes));
+        var mail = new IncomingMail("a", "b", new string('c', ReadMailHandler.MaxMailBytes - 2));
 
         // The model adds a few tokens around every message.
         const int Overhead = 100;
