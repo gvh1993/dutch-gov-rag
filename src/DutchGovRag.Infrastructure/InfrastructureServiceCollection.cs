@@ -3,6 +3,7 @@ using DutchGovRag.Application.Features.Search;
 using DutchGovRag.Infrastructure.Bwb;
 using DutchGovRag.Infrastructure.Ollama;
 using DutchGovRag.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -30,9 +31,18 @@ public static class InfrastructureServiceCollection
             ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is missing.");
 
         // Registered through a factory, so the container disposes the data source and its connection pool.
-        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString)
-            .ConfigureTracing(tracing => tracing.ConfigureCommandFilter(command => command.CommandText != VectorStoreHealthCheck.Query))
-            .Build());
+        services.AddSingleton(_ =>
+        {
+            var builder = new NpgsqlDataSourceBuilder(connectionString)
+                .ConfigureTracing(tracing => tracing.ConfigureCommandFilter(command => command.CommandText != VectorStoreHealthCheck.Query));
+            builder.UseVector();
+
+            return builder.Build();
+        });
+
+        // A factory, because a context belongs to one operation and the store lives as long as the application.
+        services.AddDbContextFactory<RagDbContext>((provider, options) =>
+            options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>(), npgsql => npgsql.UseVector()));
 
         services.AddSingleton<PostgresChunkStore>();
         services.AddSingleton<IChunkWriter>(provider => provider.GetRequiredService<PostgresChunkStore>());
@@ -49,7 +59,10 @@ public static class InfrastructureServiceCollection
         return services;
     }
 
-    /// <summary>Creates the database schema when it does not exist yet.</summary>
-    public static Task CreateDatabaseSchemaAsync(this IServiceProvider services, CancellationToken cancellationToken = default) =>
-        services.GetRequiredService<PostgresChunkStore>().CreateSchemaAsync(cancellationToken);
+    /// <summary>Creates the database schema, or updates an older one, with the migrations that have not run yet.</summary>
+    public static async Task MigrateDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        await using var context = await services.GetRequiredService<IDbContextFactory<RagDbContext>>().CreateDbContextAsync(cancellationToken);
+        await DatabaseMigrator.MigrateAsync(context, cancellationToken);
+    }
 }

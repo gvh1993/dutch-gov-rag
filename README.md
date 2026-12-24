@@ -67,7 +67,7 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 | --- | --- |
 | `DutchGovRag.Domain` | Core concepts, without dependencies |
 | `DutchGovRag.Application` | Use cases and the ports they need, such as search |
-| `DutchGovRag.Infrastructure` | Adapters: PostgreSQL with pgvector, and the language models in Ollama |
+| `DutchGovRag.Infrastructure` | Adapters: PostgreSQL with pgvector through Entity Framework Core, and the language models in Ollama |
 | `DutchGovRag.Api` | HTTP API (minimal APIs), and the MCP server for AI applications |
 | `DutchGovRag.Web` | Chat page (Blazor, rendered on the server). Calls the use cases directly, not through the API |
 | `DutchGovRag.ServiceDefaults` | What the API and the chat page share: telemetry, health probes, and who the user is |
@@ -305,7 +305,7 @@ dotnet run --project evals/DutchGovRag.Evals -- injection
 - [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server (done). Also:
   - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks. The set is ready; next are the first score, and then protection where it is needed
   - access per document (done): search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
-- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources (done), database schema outside Development with migrations of Entity Framework Core ([ADR 14](docs/adr/0014-sql-now-entity-framework-core-in-step-4.md)), imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
+- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources (done), database migrations and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
   - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
   - one page of accountability: purpose, risks, limitations and who decides. The chat UI already says that you are talking to an AI
 - [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data. Evals measure per field how often the extracted data is right, and the attacks of step 3 are repeated in mail

@@ -17,6 +17,9 @@ dotnet test --project tests/DutchGovRag.UnitTests --treenode-filter "/*/*/Docume
 # Tests against the real open data. Run them after changing Infrastructure/Bwb or questions.json.
 dotnet test --project tests/DutchGovRag.IntegrationTests --treenode-filter "/*/*/*/*[Category=Live]"
 
+# After a change of RagDbContext or its entities: make a migration. Run `dotnet tool restore` once first.
+dotnet ef migrations add <Name> --project src/DutchGovRag.Infrastructure --output-dir Persistence/Migrations
+
 # The whole assistant: PostgreSQL, Ollama, Keycloak, the API on http://localhost:5080 and the chat page on http://localhost:5090
 dotnet run --project src/DutchGovRag.AppHost
 ```
@@ -32,7 +35,7 @@ dotnet run --project src/DutchGovRag.AppHost
 - Code is grouped per feature. An endpoint has its own folder (`Api/Features/<Feature>/<UseCase>`) with its request and response, and calls one handler in `Application/Features/<Feature>`.
 - A use case is a class in `Application` whose name ends with `Handler`; it is registered by that name. Rules for input that every host needs go in a type of `Domain`, such as `Question`.
 - Add a port to `Application` together with its first use case, not before.
-- Use models only through `IEmbeddingGenerator` and `IChatClient`. Ollama types stay in `Infrastructure`.
+- Use models only through `IEmbeddingGenerator` and `IChatClient`. Ollama types stay in `Infrastructure`, and so does Entity Framework Core ([ADR 14](docs/adr/0014-entity-framework-core-for-storage.md)).
 - Package versions go in `Directory.Packages.props`, not in a project file.
 - The PostgreSQL image is named in `AppHost.cs` and in `RagApiFactory.cs`, the Keycloak image in `AppHost.cs`, `KeycloakServer.cs` and `WebFactory.cs`. Change all of them.
 
@@ -44,7 +47,7 @@ dotnet run --project src/DutchGovRag.AppHost
 - **Free and local by default.** Ask before adding a paid service or anything that needs an account.
 - **Every endpoint needs a token**, except the health probes and the MCP login metadata ([ADR 9](docs/adr/0009-login-with-openid-connect.md)). Decide in code what a user may see or do, never in a prompt.
 - **A handler that calls the language model for a user** takes a lease of `AnswerLimiter` first.
-- **Search only what the user may read.** The filter is in the database query, and a document without groups is for nobody ([ADR 10](docs/adr/0010-access-per-document-in-the-query.md)).
+- **Search only what the user may read.** The filter is in the database query (every query starts with `ReadableBy`), and a document without groups is for nobody ([ADR 10](docs/adr/0010-access-per-document-in-the-query.md)).
 - **MCP tools only search and read** ([ADR 13](docs/adr/0013-an-mcp-server-that-only-searches-and-reads.md)). They call the handlers in `Application`, and who is asking comes from the token, never from an argument. Their descriptions are instructions for a model: change them with care.
 - **Importing needs the role `law-importer` or `document-importer`** and stays limited to Development until step 4 of the roadmap.
 
