@@ -22,7 +22,7 @@ An instruction in the prompt, such as "do not tell this to other departments", i
 ## Why not something else?
 
 - **Filter the results after the search:** if the five best chunks are all forbidden, nothing is left, although chunks that the user may read exist. It also takes the forbidden text out of the database first.
-- **Row-level security of PostgreSQL** also protects against a query that forgets the filter. There is only one search query now, and it would need a separate database user and a setting per connection. It is worth another look when more code reads chunks.
+- **Row-level security of PostgreSQL** also protects against a query that forgets the filter. Every query that reads chunks starts with the same method in `PostgresChunkStore` ([ADR 14](0014-entity-framework-core-for-storage.md)), and it would need a separate database user and a setting per connection. It is worth another look when more code reads chunks.
 - **A separate index per group** gives the strictest separation, but a document for three groups would be stored and embedded three times.
 
 ## Consequences

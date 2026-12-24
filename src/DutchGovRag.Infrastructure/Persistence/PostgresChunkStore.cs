@@ -1,128 +1,96 @@
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Features.Search;
-using DutchGovRag.Infrastructure.Ollama;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Pgvector;
+using Pgvector.EntityFrameworkCore;
 
 namespace DutchGovRag.Infrastructure.Persistence;
 
-/// <summary>
-/// Stores and searches chunks with pgvector. Vectors are sent as <c>real[]</c> and converted by PostgreSQL,
-/// so no extra type mapping is needed.
-/// </summary>
-internal sealed class PostgresChunkStore(NpgsqlDataSource dataSource) : IChunkWriter, IChunkSearch
+/// <summary>Stores and searches chunks in PostgreSQL with pgvector, through Entity Framework Core (ADR 14).</summary>
+internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> contextFactory) : IChunkWriter, IChunkSearch
 {
-    /// <summary>Creates the extension and table when they do not exist yet.</summary>
-    public async Task CreateSchemaAsync(CancellationToken cancellationToken)
-    {
-        await using var command = dataSource.CreateCommand($$"""
-            -- IF NOT EXISTS does not protect against two instances that start at the same time.
-            SELECT pg_advisory_xact_lock(1);
-
-            CREATE EXTENSION IF NOT EXISTS vector;
-
-            -- A law or an internal document. No default for reader_groups: whoever adds one has to say who may read it.
-            CREATE TABLE IF NOT EXISTS documents (
-                id            text PRIMARY KEY,
-                reader_groups text[] NOT NULL
-            );
-
-            -- A database from before the internal documents only has laws, which everyone may read. When both tables exist,
-            -- an older version ran in between and created an old table again. That one is left alone.
-            DO $migration$
-            BEGIN
-                IF to_regclass('law_chunks') IS NOT NULL AND to_regclass('chunks') IS NULL THEN
-                    INSERT INTO documents (id, reader_groups) SELECT DISTINCT law_id, '{{{Reader.Everyone}}}'::text[] FROM law_chunks;
-                    ALTER TABLE law_chunks RENAME TO chunks;
-                    ALTER TABLE chunks RENAME COLUMN law_id TO document_id;
-                    ALTER TABLE chunks ADD FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE;
-                    ALTER INDEX ix_law_chunks_law_id RENAME TO ix_chunks_document_id;
-                END IF;
-            END
-            $migration$;
-
-            CREATE TABLE IF NOT EXISTS chunks (
-                id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                document_id text NOT NULL REFERENCES documents (id) ON DELETE CASCADE,
-                citation    text NOT NULL,
-                text        text NOT NULL,
-                source      text NOT NULL,
-                embedding   vector({{OllamaModels.EmbeddingDimensions}}) NOT NULL
-            );
-
-            CREATE INDEX IF NOT EXISTS ix_chunks_document_id ON chunks (document_id);
-            """);
-
-        await command.ExecuteNonQueryAsync(cancellationToken);
-    }
-
     public async Task ReplaceAsync(
         string documentId, IReadOnlyList<string> readerGroups, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken)
     {
-        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        await using var batch = new NpgsqlBatch(connection, transaction);
-
-        // Also locks the row until the end of the transaction. Two simultaneous imports of a document would otherwise both
-        // insert their chunks.
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("""
-            INSERT INTO documents (id, reader_groups) VALUES ($1, $2)
-            ON CONFLICT (id) DO UPDATE SET reader_groups = EXCLUDED.reader_groups
-            """)
+        try
         {
-            Parameters = { new() { Value = documentId }, new() { Value = readerGroups.ToArray() } },
-        });
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("DELETE FROM chunks WHERE document_id = $1")
-        {
-            Parameters = { new() { Value = documentId } },
-        });
-
-        foreach (var (chunk, embedding) in chunks)
-        {
-            batch.BatchCommands.Add(new NpgsqlBatchCommand(
-                "INSERT INTO chunks (document_id, citation, text, source, embedding) VALUES ($1, $2, $3, $4, $5::real[]::vector)")
-            {
-                Parameters =
-                {
-                    new() { Value = documentId },
-                    new() { Value = chunk.Citation },
-                    new() { Value = chunk.Text },
-                    new() { Value = chunk.Source.OriginalString },
-                    new() { Value = embedding.ToArray() },
-                },
-            });
+            await TryReplaceAsync(documentId, readerGroups, chunks, cancellationToken);
         }
-
-        await batch.ExecuteNonQueryAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Another import added the same new document in the meantime. Now it exists, so replace it.
+            await TryReplaceAsync(documentId, readerGroups, chunks, cancellationToken);
+        }
     }
 
     public async Task<IReadOnlyList<SearchResult>> FindNearestAsync(
         ReadOnlyMemory<float> embedding, Reader reader, int limit, CancellationToken cancellationToken)
     {
-        // <=> is the cosine distance. Without a vector index PostgreSQL compares every chunk: exact, and fast enough
-        // for thousands of chunks (ADR 3).
-        // && is true when the two lists share a group. The filter runs before the ranking, so a chunk that the reader may
-        // not see never takes the place of one that they may.
-        await using var command = dataSource.CreateCommand("""
-            SELECT citation, text, source, 1 - (embedding <=> $1::real[]::vector) AS similarity
-            FROM chunks
-            JOIN documents ON documents.id = chunks.document_id
-            WHERE documents.reader_groups && $2
-            ORDER BY embedding <=> $1::real[]::vector
-            LIMIT $3
-            """);
-        command.Parameters.Add(new() { Value = embedding.ToArray() });
-        command.Parameters.Add(new() { Value = (string[])[Reader.Everyone, .. reader.Groups] });
-        command.Parameters.Add(new() { Value = limit });
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var question = new Vector(embedding);
 
-        var results = new List<SearchResult>();
-        await using var rows = await command.ExecuteReaderAsync(cancellationToken);
-        while (await rows.ReadAsync(cancellationToken))
+        // Without a vector index PostgreSQL compares every chunk: exact, and fast enough for thousands of chunks (ADR 3).
+        // The filter on readers is part of the query and runs before the ranking, so a chunk that the reader may not see
+        // never takes the place of one that they may.
+        var rows = await ReadableBy(context, reader)
+            .OrderBy(chunk => chunk.Embedding.CosineDistance(question))
+            .Take(limit)
+            .Select(chunk => new { chunk.Citation, chunk.Text, chunk.Source, Distance = chunk.Embedding.CosineDistance(question) })
+            .ToListAsync(cancellationToken);
+
+        return [.. rows.Select(row => new SearchResult(new DocumentChunk(row.Citation, row.Text, new Uri(row.Source)), 1 - row.Distance))];
+    }
+
+    public async Task<IReadOnlyList<DocumentChunk>> FindByCitationAsync(string citation, Reader reader, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        var rows = await ReadableBy(context, reader)
+            .Where(chunk => chunk.Citation == citation)
+            .OrderBy(chunk => chunk.DocumentId).ThenBy(chunk => chunk.Id)
+            .Select(chunk => new { chunk.Citation, chunk.Text, chunk.Source })
+            .ToListAsync(cancellationToken);
+
+        return [.. rows.Select(row => new DocumentChunk(row.Citation, row.Text, new Uri(row.Source)))];
+    }
+
+    /// <summary>The chunks of documents that share a group with the reader. Every query starts here (ADR 10).</summary>
+    private static IQueryable<StoredChunk> ReadableBy(RagDbContext context, Reader reader)
+    {
+        string[] groups = [Reader.Everyone, .. reader.Groups];
+
+        return context.Chunks.Where(chunk => chunk.Document!.ReaderGroups.Any(group => groups.Contains(group)));
+    }
+
+    private async Task TryReplaceAsync(
+        string documentId, IReadOnlyList<string> readerGroups, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var groups = readerGroups.ToArray();
+
+        // Also locks the row until the end of the transaction. Two simultaneous imports of a document would otherwise both
+        // insert their chunks.
+        var updated = await context.Documents
+            .Where(document => document.Id == documentId)
+            .ExecuteUpdateAsync(document => document.SetProperty(entity => entity.ReaderGroups, groups), cancellationToken);
+        if (updated == 0)
         {
-            var chunk = new DocumentChunk(rows.GetString(0), rows.GetString(1), new Uri(rows.GetString(2)));
-            results.Add(new SearchResult(chunk, rows.GetDouble(3)));
+            context.Documents.Add(new StoredDocument { Id = documentId, ReaderGroups = groups });
+            await context.SaveChangesAsync(cancellationToken);
         }
 
-        return results;
+        await context.Chunks.Where(chunk => chunk.DocumentId == documentId).ExecuteDeleteAsync(cancellationToken);
+        context.Chunks.AddRange(chunks.Select(chunk => new StoredChunk
+        {
+            DocumentId = documentId,
+            Citation = chunk.Chunk.Citation,
+            Text = chunk.Chunk.Text,
+            Source = chunk.Chunk.Source.OriginalString,
+            Embedding = new Vector(chunk.Embedding),
+        }));
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 }

@@ -1,25 +1,21 @@
 using System.Net;
 using System.Net.Http.Headers;
 using AwesomeAssertions;
-using DotNet.Testcontainers.Builders;
 using DutchGovRag.Evals;
 using DutchGovRag.IntegrationTests.Infrastructure;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
-using Testcontainers.Keycloak;
 
 namespace DutchGovRag.IntegrationTests;
 
-[ClassDataSource<RagApiFactory>(Shared = SharedType.PerTestSession)]
-public class SecurityTests(RagApiFactory factory)
+[ClassDataSource<RagApiFactory, KeycloakServer>(Shared = [SharedType.PerTestSession, SharedType.PerTestSession])]
+public class SecurityTests(RagApiFactory factory, KeycloakServer keycloak)
 {
     [Test]
     [Arguments("GET", "/search?question=ballon")]
     [Arguments("POST", "/answers")]
     [Arguments("PUT", "/laws/BWBR0000020")]
     [Arguments("PUT", "/documents/handleiding")]
+    [Arguments("POST", "/mcp")]
     [Arguments("GET", "/does-not-exist")]
     public async Task Request_GivenNoToken_ShouldBeUnauthorized(string method, string path)
     {
@@ -65,23 +61,7 @@ public class SecurityTests(RagApiFactory factory)
     [Test]
     public async Task Request_GivenTokensOfRealKeycloak_ShouldGetTheirRights()
     {
-        const string Secret = "only-for-this-test";
-        // Same image as the Aspire AppHost uses.
-        await using var keycloak = new KeycloakBuilder("quay.io/keycloak/keycloak:26.8")
-            .WithResourceMapping(FilePath.Of("dutch-gov-rag-realm.json"), DirectoryPath.Of("/opt/keycloak/data/import/"))
-            .WithEnvironment("LOCAL_TOOLS_SECRET", Secret)
-            .WithCommand("--import-realm")
-            .Build();
-        await keycloak.StartAsync();
-        var authority = new Uri(new Uri(keycloak.GetBaseAddress()), "realms/dutch-gov-rag");
-        await using var api = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
-            {
-                options.Authority = authority.AbsoluteUri;
-                options.RequireHttpsMetadata = false;
-                // Undo the fake of the factory, so the API downloads the real one.
-                options.Configuration = null;
-            })));
+        await using var api = keycloak.Protect(factory);
         factory.Laws.Set("BWBR0000022", "Sleutelwet", "Een sleutel past.");
         using var tools = await LogInAsync("local-tools");
         using var legal = await LogInAsync("demo-legal");
@@ -115,7 +95,7 @@ public class SecurityTests(RagApiFactory factory)
 
         async Task<HttpClient> LogInAsync(string client)
         {
-            using var login = new AccessTokenHandler(authority, client, Secret, TimeProvider.System) { InnerHandler = new HttpClientHandler() };
+            using var login = new AccessTokenHandler(keycloak.Authority, client, KeycloakServer.Secret, TimeProvider.System) { InnerHandler = new HttpClientHandler() };
             var token = await login.GetTokenAsync(CancellationToken.None);
             // The limits are per user, so every token needs the id of its user.
             new JsonWebToken(token).Subject.Should().NotBeNullOrEmpty();

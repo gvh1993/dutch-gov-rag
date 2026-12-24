@@ -43,5 +43,6 @@ The AI terms in this repository, in plain words, with the place where they are u
 | **Security trimming** | Leaving out search results that the user may not see, before the model gets them. | A filter on groups in the search query ([ADR 10](adr/0010-access-per-document-in-the-query.md)) |
 | **Transparency** | People know that they are dealing with an AI, and can check where an answer comes from. | The chat page says so, and links to every source |
 | **Human in the loop** | A person decides before something becomes final. | Planned for incoming mail, step 5 |
-| **MCP** (Model Context Protocol) | An open standard that lets AI applications use tools and data of other systems. | Planned, step 3 |
+| **MCP** (Model Context Protocol) | An open standard that lets AI applications use tools and data of other systems. | AI applications can search and read the sources ([ADR 13](adr/0013-an-mcp-server-that-only-searches-and-reads.md)) |
+| **Tool** | A function that a language model can ask for. The model reads a description, chooses the tool and fills in the arguments; code does the work and decides what is allowed. | `search_sources` and `read_source`, for AI applications. The model of the assistant itself has no tools |
 | **Trace** | The steps of one request with their duration. For a model it also shows the tokens. | The Aspire dashboard ([ADR 8](adr/0008-telemetry-without-questions.md)) |

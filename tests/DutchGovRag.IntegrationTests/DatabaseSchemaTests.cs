@@ -6,51 +6,89 @@ using Npgsql;
 
 namespace DutchGovRag.IntegrationTests;
 
-/// <summary>The local database survives an update of the application, so the schema has to convert an older one.</summary>
+/// <summary>The local database survives an update of the application, so migrations have to work on an older one.</summary>
 [ClassDataSource<RagApiFactory>(Shared = SharedType.PerTestSession)]
 public class DatabaseSchemaTests(RagApiFactory factory)
 {
-    private const string OldTable = """
+    /// <summary>The tables as the application made them before there were migrations.</summary>
+    private const string TablesWithoutMigrations = """
         CREATE EXTENSION IF NOT EXISTS vector;
-        CREATE TABLE law_chunks (
-            id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            law_id    text NOT NULL,
-            citation  text NOT NULL,
-            text      text NOT NULL,
-            source    text NOT NULL,
-            embedding vector(1024) NOT NULL
+        CREATE TABLE documents (
+            id            text PRIMARY KEY,
+            reader_groups text[] NOT NULL
         );
-        CREATE INDEX ix_law_chunks_law_id ON law_chunks (law_id);
-        INSERT INTO law_chunks (law_id, citation, text, source, embedding)
+        CREATE TABLE chunks (
+            id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            document_id text NOT NULL REFERENCES documents (id) ON DELETE CASCADE,
+            citation    text NOT NULL,
+            text        text NOT NULL,
+            source      text NOT NULL,
+            embedding   vector(1024) NOT NULL
+        );
+        CREATE INDEX ix_chunks_document_id ON chunks (document_id);
+        INSERT INTO documents VALUES ('BWBR0000030', '{everyone}');
+        INSERT INTO chunks (document_id, citation, text, source, embedding)
         SELECT 'BWBR0000030', 'Oude wet, Artikel ' || number, 'Tekst', 'https://wetten.overheid.nl', array_fill(1, ARRAY[1024])::vector
         FROM generate_series(1, 2) AS number;
         """;
 
+    /// <summary>Everything that a migration can depend on: columns, constraints and indexes, with their names.</summary>
+    private const string DescribeSchema = """
+        SELECT string_agg(line, E'\n' ORDER BY line) FROM (
+            SELECT attrelid::regclass || ' ' || attname || ' ' || format_type(atttypid, atttypmod) || ' ' || attnotnull || ' ' || attidentity::text AS line
+            FROM pg_attribute WHERE attrelid IN ('documents'::regclass, 'chunks'::regclass) AND attnum > 0 AND NOT attisdropped
+            UNION ALL
+            SELECT conname || ' ' || pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid IN ('documents'::regclass, 'chunks'::regclass) AND contype <> 'n'
+            UNION ALL
+            SELECT 'sequence ' || pg_get_serial_sequence('chunks', 'id')
+            UNION ALL
+            SELECT indexdef FROM pg_indexes WHERE tablename IN ('documents', 'chunks')
+        ) AS lines
+        """;
+
+    /// <summary>Renaming the table did not rename these.</summary>
+    private const string NamesFromBeforeInternalDocuments = """
+        ALTER TABLE chunks RENAME CONSTRAINT chunks_pkey TO law_chunks_pkey;
+        ALTER SEQUENCE chunks_id_seq RENAME TO law_chunks_id_seq;
+        """;
+
     [Test]
-    public async Task CreateSchema_GivenDatabaseWithOnlyLaws_ShouldKeepThemReadableForEveryone()
+    [Arguments("new_names", "")]
+    [Arguments("old_names", NamesFromBeforeInternalDocuments)]
+    public async Task Migrate_GivenDatabaseFromBeforeMigrations_ShouldKeepItsLawsAndGetTheSameSchema(string name, string rename)
     {
-        await using var database = await CreateDatabaseAsync("schema_old");
-        await ExecuteAsync(database, OldTable);
+        await using var old = await CreateDatabaseAsync($"schema_{name}");
+        await using var empty = await CreateDatabaseAsync($"schema_{name}_empty");
+        await ExecuteAsync(old, TablesWithoutMigrations + rename);
 
-        await using var api = StartApi(database);
-
-        (await ReadAsync(database, "SELECT reader_groups[1] FROM documents WHERE id = 'BWBR0000030'")).Should().Be("everyone");
-        (await ReadAsync(database, "SELECT count(*) FROM chunks WHERE document_id = 'BWBR0000030'")).Should().Be(2L);
-    }
-
-    [Test]
-    public async Task CreateSchema_GivenOldVersionRanInBetween_ShouldStillStart()
-    {
-        await using var database = await CreateDatabaseAsync("schema_both");
-        await using (StartApi(database))
+        // Twice, because the second start finds the migration in its history.
+        await using (StartApi(old))
         {
         }
 
-        await ExecuteAsync(database, OldTable);
+        await using var api = StartApi(old);
+        await using var other = StartApi(empty);
 
-        await using var api = StartApi(database);
+        using var client = api.CreateClient();
+        (await client.GetStringAsync("/search?question=tekst")).Should().Contain("Oude wet, Artikel 1").And.Contain("Oude wet, Artikel 2");
+        (await ReadAsync(old, DescribeSchema)).Should().NotBeNull().And.Be(await ReadAsync(empty, DescribeSchema));
+    }
 
-        (await ReadAsync(database, "SELECT count(*) FROM chunks")).Should().Be(0L);
+    [Test]
+    public async Task Migrate_GivenInstancesThatStartTogether_ShouldNotFail()
+    {
+        await using var database = await CreateDatabaseAsync("schema_together");
+        await ExecuteAsync(database, TablesWithoutMigrations);
+
+        var instances = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => StartApi(database))));
+
+        foreach (var instance in instances)
+        {
+            await instance.DisposeAsync();
+        }
+
+        (await ReadAsync(database, "SELECT count(*) FROM \"__EFMigrationsHistory\"")).Should().Be(1L);
+        (await ReadAsync(database, "SELECT count(*) FROM chunks")).Should().Be(2L);
     }
 
     private async Task<NpgsqlDataSource> CreateDatabaseAsync(string name)
@@ -60,7 +98,7 @@ public class DatabaseSchemaTests(RagApiFactory factory)
         return NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(factory.ConnectionString) { Database = name });
     }
 
-    /// <summary>The API creates or converts the schema when it starts.</summary>
+    /// <summary>The API migrates the database when it starts.</summary>
     private WebApplicationFactory<Program> StartApi(NpgsqlDataSource database)
     {
         var connection = new NpgsqlConnectionStringBuilder(factory.ConnectionString)

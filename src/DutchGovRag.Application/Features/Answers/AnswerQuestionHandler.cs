@@ -1,4 +1,5 @@
 using DutchGovRag.Application.Features.Search;
+using DutchGovRag.Domain.Questions;
 using Microsoft.Extensions.AI;
 
 namespace DutchGovRag.Application.Features.Answers;
@@ -9,7 +10,7 @@ public sealed class AnswerQuestionHandler(SearchLawsHandler search, IChatClient 
     /// <summary>More chunks raise the chance that the right article is included, but make the model slower.</summary>
     private const int SourceCount = 5;
 
-    public async Task<AnswerResult> HandleAsync(string question, Reader reader, CancellationToken cancellationToken)
+    public async Task<AnswerResult> HandleAsync(Question question, Reader reader, CancellationToken cancellationToken)
     {
         // Here and not in a host, so every way to ask a question has the limit.
         using var lease = limiter.Acquire(reader.Id);
@@ -28,7 +29,7 @@ public sealed class AnswerQuestionHandler(SearchLawsHandler search, IChatClient 
 
         // Temperature 0: the most likely answer, not a creative one.
         var response = await chatClient.GetResponseAsync(
-            AnswerPrompt.Create(question, sources), new ChatOptions { Temperature = 0 }, cancellationToken);
+            AnswerPrompt.Create(question.Value, sources), new ChatOptions { Temperature = 0 }, cancellationToken);
 
         return AnswerParser.Parse(response.Text, sources) is { } answer
             ? new AnswerResult.Found(answer with { Model = response.ModelId })
