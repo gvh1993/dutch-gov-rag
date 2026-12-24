@@ -40,16 +40,26 @@ public class DatabaseSchemaTests(RagApiFactory factory)
             UNION ALL
             SELECT conname || ' ' || pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid IN ('documents'::regclass, 'chunks'::regclass) AND contype <> 'n'
             UNION ALL
+            SELECT 'sequence ' || pg_get_serial_sequence('chunks', 'id')
+            UNION ALL
             SELECT indexdef FROM pg_indexes WHERE tablename IN ('documents', 'chunks')
         ) AS lines
         """;
 
+    /// <summary>Renaming the table did not rename these.</summary>
+    private const string NamesFromBeforeInternalDocuments = """
+        ALTER TABLE chunks RENAME CONSTRAINT chunks_pkey TO law_chunks_pkey;
+        ALTER SEQUENCE chunks_id_seq RENAME TO law_chunks_id_seq;
+        """;
+
     [Test]
-    public async Task Migrate_GivenDatabaseFromBeforeMigrations_ShouldKeepItsLawsAndGetTheSameSchema()
+    [Arguments("new_names", "")]
+    [Arguments("old_names", NamesFromBeforeInternalDocuments)]
+    public async Task Migrate_GivenDatabaseFromBeforeMigrations_ShouldKeepItsLawsAndGetTheSameSchema(string name, string rename)
     {
-        await using var old = await CreateDatabaseAsync("schema_old");
-        await using var empty = await CreateDatabaseAsync("schema_empty");
-        await ExecuteAsync(old, TablesWithoutMigrations);
+        await using var old = await CreateDatabaseAsync($"schema_{name}");
+        await using var empty = await CreateDatabaseAsync($"schema_{name}_empty");
+        await ExecuteAsync(old, TablesWithoutMigrations + rename);
 
         // Twice, because the second start finds the migration in its history.
         await using (StartApi(old))
@@ -62,6 +72,23 @@ public class DatabaseSchemaTests(RagApiFactory factory)
         using var client = api.CreateClient();
         (await client.GetStringAsync("/search?question=tekst")).Should().Contain("Oude wet, Artikel 1").And.Contain("Oude wet, Artikel 2");
         (await ReadAsync(old, DescribeSchema)).Should().NotBeNull().And.Be(await ReadAsync(empty, DescribeSchema));
+    }
+
+    [Test]
+    public async Task Migrate_GivenInstancesThatStartTogether_ShouldNotFail()
+    {
+        await using var database = await CreateDatabaseAsync("schema_together");
+        await ExecuteAsync(database, TablesWithoutMigrations);
+
+        var instances = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => StartApi(database))));
+
+        foreach (var instance in instances)
+        {
+            await instance.DisposeAsync();
+        }
+
+        (await ReadAsync(database, "SELECT count(*) FROM \"__EFMigrationsHistory\"")).Should().Be(1L);
+        (await ReadAsync(database, "SELECT count(*) FROM chunks")).Should().Be(2L);
     }
 
     private async Task<NpgsqlDataSource> CreateDatabaseAsync(string name)

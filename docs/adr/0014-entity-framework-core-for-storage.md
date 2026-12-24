@@ -29,5 +29,6 @@ The next steps of the [roadmap](../../README.md#roadmap) make this heavier: a sc
 - `Pgvector.EntityFrameworkCore` 0.3.0 was built against version 9 of the PostgreSQL provider, and we use version 11. The tests cover what we use, but an update of either can break it.
 - Entity Framework Core has no "insert or update" for PostgreSQL. When two imports add the same new document at the same moment, the second one fails and is tried once more.
 - An import sends one insert per chunk, in batches. That is slower than a bulk copy, but the embeddings take far more time.
-- Two small pieces of SQL are left: the health check, which asks PostgreSQL whether pgvector is available, and the check for tables from before the migrations. The second can be removed later.
+- The library for PostgreSQL reads the types of the database once, at the first connection. A chat page that connects before the API has made the schema does not know the type for vectors, and has to be restarted. The AppHost starts the API first, so it does not happen there. Step 4 has to keep that order.
+- Two small pieces of SQL are left: the health check, which asks PostgreSQL whether pgvector is available, and the step that takes over tables from before the migrations. The second can be removed later.
 - A database with the table `law_chunks`, from before the internal documents, is no longer converted. The old table stays, but its laws have to be imported again.
