@@ -13,7 +13,7 @@
 <EditForm Model="Input" FormName="question" OnValidSubmit="AskAsync" Enhance>
     <DataAnnotationsValidator />
     <label for="question">Je vraag</label>
-    <InputTextArea id="question" @bind-Value="Input!.Question" rows="3" maxlength="@SearchLawsHandler.MaxQuestionLength" required
+    <InputTextArea id="question" @bind-Value="Input!.Question" rows="3" maxlength="@Question.MaxLength" required
                    placeholder="Bijvoorbeeld: binnen hoeveel tijd moet de overheid op mijn Woo-verzoek beslissen?" />
     <ValidationMessage For="() => Input!.Question" />
     <button type="submit" disabled="@_waiting">Vraag stellen</button>

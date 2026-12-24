@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DutchGovRag.Application.Features.Search;
+using DutchGovRag.Domain.Questions;
 using DutchGovRag.ServiceDefaults.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -14,7 +15,7 @@ internal static class SearchLawsEndpoint
         ClaimsPrincipal user, SearchLawsHandler handler, CancellationToken cancellationToken, string question = "", int limit = 5)
     {
         var errors = new Dictionary<string, string[]>();
-        if (!QuestionRules.IsValid(question))
+        if (!Question.IsValid(question))
         {
             errors["question"] = [QuestionRules.Message];
         }
@@ -26,6 +27,6 @@ internal static class SearchLawsEndpoint
 
         return errors.Count > 0
             ? TypedResults.ValidationProblem(errors)
-            : TypedResults.Ok(SearchLawsResponse.From(await handler.HandleAsync(question, user.ToReader(), limit, cancellationToken)));
+            : TypedResults.Ok(SearchLawsResponse.From(await handler.HandleAsync(new Question(question), user.ToReader(), limit, cancellationToken)));
     }
 }

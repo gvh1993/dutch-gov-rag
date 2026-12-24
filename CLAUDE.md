@@ -30,6 +30,7 @@ dotnet run --project src/DutchGovRag.AppHost
 - Dependencies point inwards: Api and Web → Infrastructure → Application → Domain. `LayerDependencyTests` enforces it. If one fails, move the code; do not relax the test.
 - `Api` and `Web` are two hosts on the same layers. `Web` calls the handlers directly, not the HTTP API, and they do not know each other ([ADR 11](docs/adr/0011-a-chat-page-on-the-application-layer.md)). What both need goes in `ServiceDefaults`, and a rule that must hold in both goes in `Application`.
 - Code is grouped per feature. An endpoint has its own folder (`Api/Features/<Feature>/<UseCase>`) with its request and response, and calls one handler in `Application/Features/<Feature>`.
+- A use case is a class in `Application` whose name ends with `Handler`; it is registered by that name. Rules for input that every host needs go in a type of `Domain`, such as `Question`.
 - Add a port to `Application` together with its first use case, not before.
 - Use models only through `IEmbeddingGenerator` and `IChatClient`. Ollama types stay in `Infrastructure`.
 - Package versions go in `Directory.Packages.props`, not in a project file.

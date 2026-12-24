@@ -1,3 +1,4 @@
+using DutchGovRag.Domain.Questions;
 using Microsoft.Extensions.AI;
 
 namespace DutchGovRag.Application.Features.Search;
@@ -7,15 +8,15 @@ public sealed class SearchLawsHandler(
     IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
     IChunkSearch chunkSearch)
 {
-    /// <summary>Longest question that a host may accept, in characters.</summary>
-    public const int MaxQuestionLength = 1000;
-
-    /// <summary>Most chunks that a host may ask for.</summary>
+    /// <summary>Most chunks in one search.</summary>
     public const int MaxLimit = 20;
 
-    public async Task<IReadOnlyList<SearchResult>> HandleAsync(string question, Reader reader, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<SearchResult>> HandleAsync(Question question, Reader reader, int limit, CancellationToken cancellationToken)
     {
-        var embedding = await embeddingGenerator.GenerateVectorAsync(question, cancellationToken: cancellationToken);
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(limit, MaxLimit);
+
+        var embedding = await embeddingGenerator.GenerateVectorAsync(question.Value, cancellationToken: cancellationToken);
 
         return await chunkSearch.FindNearestAsync(embedding, reader, limit, cancellationToken);
     }

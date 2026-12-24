@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Security.Claims;
 using DutchGovRag.Application.Features.Search;
+using DutchGovRag.Domain.Questions;
 using DutchGovRag.ServiceDefaults.Security;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -28,7 +29,7 @@ internal sealed class SearchSourcesTool(SearchLawsHandler handler)
         [Description("How many texts to return, from 1 to 20.")] int limit = 5)
     {
         // The message of an McpException goes to the model, so it can correct its call.
-        if (!QuestionRules.IsValid(question))
+        if (!Question.IsValid(question))
         {
             throw new McpException(QuestionRules.Message);
         }
@@ -38,7 +39,7 @@ internal sealed class SearchSourcesTool(SearchLawsHandler handler)
             throw new McpException($"Use a limit from 1 to {SearchLawsHandler.MaxLimit}.");
         }
 
-        var results = await handler.HandleAsync(question, user.ToReader(), limit, cancellationToken);
+        var results = await handler.HandleAsync(new Question(question), user.ToReader(), limit, cancellationToken);
 
         return SourcesResult.From(results.Select(result => result.Chunk));
     }
