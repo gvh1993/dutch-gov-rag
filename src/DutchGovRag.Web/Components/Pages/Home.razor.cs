@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using DutchGovRag.Application.Features.Answers;
-using DutchGovRag.Application.Features.Search;
+using DutchGovRag.Domain.Questions;
 using DutchGovRag.ServiceDefaults.Security;
 using Microsoft.AspNetCore.Components;
 
@@ -27,7 +27,7 @@ public sealed partial class Home(AnswerQuestionHandler handler, ILogger<Home> lo
         try
         {
             // Stops the language model when the user closes the page.
-            _result = await handler.HandleAsync(Input!.Question!, HttpContext.User.ToReader(), HttpContext.RequestAborted);
+            _result = await handler.HandleAsync(new Question(Input!.Question!), HttpContext.User.ToReader(), HttpContext.RequestAborted);
         }
         catch (Exception exception) when (!HttpContext.RequestAborted.IsCancellationRequested)
         {
@@ -46,7 +46,7 @@ public sealed partial class Home(AnswerQuestionHandler handler, ILogger<Home> lo
     private sealed class QuestionForm
     {
         [Required(ErrorMessage = "Vul een vraag in.")]
-        [StringLength(SearchLawsHandler.MaxQuestionLength, ErrorMessage = "Gebruik hoogstens {1} tekens.")]
+        [StringLength(Domain.Questions.Question.MaxLength, ErrorMessage = "Gebruik hoogstens {1} tekens.")]
         public string? Question { get; set; }
     }
 }

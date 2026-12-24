@@ -19,7 +19,8 @@ internal static class SecurityExtensions
         }
 
         // Reads the settings under Authentication:Schemes:Bearer.
-        builder.Services.AddAuthentication().AddJwtBearer();
+        // The default is named, because ASP.NET Core stops choosing it when there is a second scheme (MCP).
+        builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
         {
             // Keep the names of the claims as they are in the token.

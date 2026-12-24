@@ -186,6 +186,46 @@
       ]
     },
     {
+      "clientId": "ai-tools",
+      "description": "AI applications on the user's machine, for the MCP server: Claude Code (port 33419) and VS Code (port 33418). They cannot keep a secret, and other programs can pretend to be them, so the user must consent. No roles mapper: they can never import.",
+      "publicClient": true,
+      "consentRequired": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:33419/callback",
+        "http://127.0.0.1:33418",
+        "http://127.0.0.1:33418/"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Zoeken en lezen in de wetten en interne documenten die jij mag lezen"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience of the API",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "dutch-gov-rag-api",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "clientId": "web",
       "description": "The web application, where people log in.",
       "secret": "${WEB_SECRET}",
@@ -250,6 +290,9 @@
           "temporary": false
         }
       ],
+      "realmRoles": [
+        "default-roles-dutch-gov-rag"
+      ],
       "groups": ["/legal"]
     },
     {
@@ -265,6 +308,9 @@
           "value": "${DEMO_USER_PASSWORD}",
           "temporary": false
         }
+      ],
+      "realmRoles": [
+        "default-roles-dutch-gov-rag"
       ],
       "groups": ["/human-resources"]
     }
