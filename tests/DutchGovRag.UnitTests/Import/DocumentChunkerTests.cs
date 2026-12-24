@@ -57,8 +57,8 @@ public class DocumentChunkerTests
     public void Split_GivenInternalDocument_ShouldGiveOneChunkPerSection()
     {
         var source = new Uri("https://intranet.example/handleiding");
-        var document = new InternalDocument(new DocumentId("handleiding"), "Handleiding", source, ["/legal"],
-            [new DocumentSection("1. Doel", ["First.", "Second."]), new DocumentSection("2. Regels", ["Third."])]);
+        var document = new InternalDocument(new DocumentId("handleiding"), new DocumentName("Handleiding"), source, ["/legal"],
+            [new DocumentSection(new DocumentName("1. Doel"), "First.\nSecond."), new DocumentSection(new DocumentName("2. Regels"), "Third.")]);
 
         DocumentChunker.Split(document).Should().Equal(
             new DocumentChunk("Handleiding, 1. Doel", "Handleiding, 1. Doel\n\nFirst.\nSecond.", source),

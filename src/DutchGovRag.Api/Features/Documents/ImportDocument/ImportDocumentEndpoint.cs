@@ -21,8 +21,18 @@ internal static class ImportDocumentEndpoint
             errors["id"] = ["Use lowercase letters, digits and hyphens, such as werkinstructie-bezwaar."];
         }
 
-        return errors.Count > 0
-            ? TypedResults.ValidationProblem(errors)
-            : TypedResults.Ok(new ImportDocumentResponse(await handler.HandleAsync(request.ToDocument(new DocumentId(id)), cancellationToken)));
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
+
+        return await handler.HandleAsync(request.ToDocument(new DocumentId(id)), cancellationToken) switch
+        {
+            ImportDocumentResult.Imported imported => TypedResults.Ok(new ImportDocumentResponse(imported.ChunkCount)),
+            _ => TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["sections"] = [$"Use at most {DocumentChunker.MaxTextLength} characters per paragraph. A new line starts a new paragraph."],
+            }),
+        };
     }
 }
