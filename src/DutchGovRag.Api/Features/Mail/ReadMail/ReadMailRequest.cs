@@ -12,17 +12,17 @@ internal sealed record ReadMailRequest(string? Sender, string? Subject, string? 
         var errors = new Dictionary<string, string[]>();
         if (!IncomingMail.IsSender(Sender))
         {
-            errors["sender"] = [$"Give the sender, in at most {IncomingMail.MaxSenderLength} characters."];
+            errors["sender"] = [$"Give the sender, in at most {IncomingMail.MaxSenderBytes} bytes of UTF-8."];
         }
 
         if (!IncomingMail.IsSubject(Subject ?? ""))
         {
-            errors["subject"] = [$"Use a subject of at most {IncomingMail.MaxSubjectLength} characters."];
+            errors["subject"] = [$"Use a subject of at most {IncomingMail.MaxSubjectBytes} bytes of UTF-8."];
         }
 
         if (!IncomingMail.IsBody(Body))
         {
-            errors["body"] = [$"Give the text of the mail, in at most {IncomingMail.MaxBodyLength} characters."];
+            errors["body"] = [$"Give the text of the mail, in at most {IncomingMail.MaxBodyBytes} bytes of UTF-8."];
         }
 
         return errors;

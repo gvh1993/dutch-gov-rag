@@ -1,18 +1,23 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 
 namespace DutchGovRag.Domain.Mail;
 
 /// <summary>An e-mail that someone sent to the organisation. Everything in it was written by an outsider.</summary>
+/// <remarks>
+/// The limits are in bytes of UTF-8, because a token of a language model is at least one byte. So a mail that fits always
+/// leaves room for the instructions. A limit in characters does not: rare characters take several tokens each, and an
+/// outsider could use them to push the instructions out.
+/// </remarks>
 public sealed record IncomingMail
 {
-    /// <summary>In characters. An address has at most 254; this leaves room for a name.</summary>
-    public const int MaxSenderLength = 320;
+    /// <summary>An address has at most 254 characters; this leaves room for a name.</summary>
+    public const int MaxSenderBytes = 320;
 
-    /// <summary>In characters.</summary>
-    public const int MaxSubjectLength = 500;
+    public const int MaxSubjectBytes = 500;
 
-    /// <summary>In characters. About four pages, which leaves room for the instructions and the reply of the language model.</summary>
-    public const int MaxBodyLength = 8000;
+    /// <summary>About three pages of Dutch text.</summary>
+    public const int MaxBodyBytes = 5500;
 
     public IncomingMail(string sender, string subject, string body)
     {
@@ -36,12 +41,13 @@ public sealed record IncomingMail
     public string Body { get; }
 
     public static bool IsSender([NotNullWhen(true)] string? value) =>
-        !string.IsNullOrWhiteSpace(value) && value.Length <= MaxSenderLength;
+        !string.IsNullOrWhiteSpace(value) && Encoding.UTF8.GetByteCount(value) <= MaxSenderBytes;
 
-    public static bool IsSubject([NotNullWhen(true)] string? value) => value is { Length: <= MaxSubjectLength };
+    public static bool IsSubject([NotNullWhen(true)] string? value) =>
+        value is not null && Encoding.UTF8.GetByteCount(value) <= MaxSubjectBytes;
 
     public static bool IsBody([NotNullWhen(true)] string? value) =>
-        !string.IsNullOrWhiteSpace(value) && value.Length <= MaxBodyLength;
+        !string.IsNullOrWhiteSpace(value) && Encoding.UTF8.GetByteCount(value) <= MaxBodyBytes;
 
     /// <summary>Not the text, so it does not end up in a log by accident (ADR 8).</summary>
     public override string ToString() => $"Mail of {Body.Length} characters";

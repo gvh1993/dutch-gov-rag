@@ -24,9 +24,14 @@ internal static class MailReplyParser
     private static MailProposal CreateRequest(MailExtraction extraction, IncomingMail mail)
     {
         var problems = new List<MailProblem>();
-        var applicant = Check(MailField.Applicant, [extraction.Applicant], isRequired: true, [mail.Sender, mail.Body]);
+        var applicant = Check(MailField.Applicant, [extraction.Applicant], isRequired: true, [mail.Sender, mail.Subject, mail.Body]);
         var requested = Check(
             MailField.RequestedInformation, extraction.RequestedInformation!.Take(MailPrompt.MaxRequestedItems), isRequired: true, [mail.Subject, mail.Body]);
+        if (extraction.RequestedInformation!.Count > MailPrompt.MaxRequestedItems)
+        {
+            problems.Add(new MailProblem(MailField.RequestedInformation, MailProblemReason.TooMany));
+        }
+
         var period = Check(MailField.Period, [extraction.Period], isRequired: false, [mail.Subject, mail.Body]);
 
         return new MailProposal(MailKind.WooRequest)

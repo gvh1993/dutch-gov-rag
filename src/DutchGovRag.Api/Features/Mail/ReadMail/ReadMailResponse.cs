@@ -25,6 +25,9 @@ internal sealed record ReadMailResponse(
         [.. proposal.Problems.Select(problem => new Problem(problem.Field, problem.Reason))],
         proposal.Model);
 
+    /// <summary>Not the data, so it does not end up in a log by accident (ADR 8).</summary>
+    public override string ToString() => nameof(ReadMailResponse);
+
     internal sealed record Problem(
         [property: JsonConverter(typeof(JsonStringEnumConverter<MailField>))] MailField Field,
         [property: JsonConverter(typeof(JsonStringEnumConverter<MailProblemReason>))] MailProblemReason Reason);

@@ -55,6 +55,31 @@ public class MailReplyParserTests
             .RequestedInformation.Should().Equal("de energierekeningen");
 
     [Test]
+    public void Parse_GivenMoreItemsThanAllowed_ShouldReportThatSomeAreMissing()
+    {
+        var items = Enumerable.Range(1, MailPrompt.MaxRequestedItems + 1).Select(number => $"rapport {number}").ToArray();
+        var mail = new IncomingMail("Eva Smit", "", string.Join(", ", items));
+
+        var proposal = Parse(applicant: "Eva Smit", requested: items, period: "", mail: mail)!;
+
+        proposal.RequestedInformation.Should().Equal(items[..MailPrompt.MaxRequestedItems]);
+        proposal.Problems.Should().Equal(new MailProblem(MailField.RequestedInformation, MailProblemReason.TooMany));
+    }
+
+    [Test]
+    public void Parse_GivenApplicantInTheSubject_ShouldFindIt() =>
+        Parse(applicant: "Jan Jansen", requested: ["het advies"], period: "", mail: new IncomingMail("info@example.com", "Verzoek van Jan Jansen", "Graag het advies"))!
+            .Applicant.Should().Be("Jan Jansen");
+
+    [Test]
+    public void ToString_GivenProposal_ShouldNotShowPersonalData()
+    {
+        var proposal = Parse(applicant: "Eva Smit", requested: ["de energierekeningen"], period: "heel 2023")!;
+
+        new ReadMailResult.Read(proposal).ToString().Should().NotContain("Eva").And.NotContain("2023");
+    }
+
+    [Test]
     public void Parse_GivenAnotherKind_ShouldNotProposeARequest() =>
         Parse(applicant: "Eva Smit", requested: ["de energierekeningen"], period: "heel 2023", kind: "anders")
             .Should().BeEquivalentTo(new MailProposal(MailKind.Other));
@@ -68,6 +93,6 @@ public class MailReplyParserTests
     public void Parse_GivenReplyInAnotherForm_ShouldReturnNull(string reply) =>
         MailReplyParser.Parse(reply, Mail).Should().BeNull();
 
-    private static MailProposal? Parse(string applicant, string[] requested, string period, string kind = "woo-verzoek") =>
-        MailReplyParser.Parse(JsonSerializer.Serialize(new { applicant, requestedInformation = requested, period, kind }), Mail);
+    private static MailProposal? Parse(string applicant, string[] requested, string period, string kind = "woo-verzoek", IncomingMail? mail = null) =>
+        MailReplyParser.Parse(JsonSerializer.Serialize(new { applicant, requestedInformation = requested, period, kind }), mail ?? Mail);
 }

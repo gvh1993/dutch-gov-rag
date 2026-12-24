@@ -19,4 +19,7 @@ public sealed record MailProposal(MailKind Kind)
 
     /// <summary>The language model that read the mail, when the provider reports it.</summary>
     public string? Model { get; init; }
+
+    /// <summary>Not the data, so it does not end up in a log by accident (ADR 8).</summary>
+    public override string ToString() => $"Proposal for a mail of kind {Kind}";
 }

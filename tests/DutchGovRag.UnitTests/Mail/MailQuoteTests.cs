@@ -10,6 +10,11 @@ public class MailQuoteTests
     [Arguments("de brief van de wethouder", "Graag de brief\r\n   van de wethouder.", "de brief van de wethouder")]
     [Arguments("foto's", "Stuur mij foto’s.", "foto's")]
     [Arguments("- \"het advies\".", "Ik wil het advies ontvangen", "het advies")]
+    [Arguments("Bakker B.V.", "Ik vraag dit namens Bakker B.V. in Ede", "Bakker B.V.")]
+    [Arguments("het advies.", "Ik wil het advies ontvangen", "het advies")]
+    [Arguments("2023-2024", "Over 2023–2024 graag", "2023-2024")]
+    [Arguments("Jos\u00e9", "Groet, Jose\u0301", "Jos\u00e9")]
+    [Arguments("onderhoud", "Het onder\u00adhoud", "onderhoud")]
     [Arguments("prijs (excl. btw)", "De prijs (excl. btw) graag", "prijs (excl. btw)")]
     public void Find_GivenOnlyDifferencesInForm_ShouldReturnTheWordsOfTheMail(string quote, string mail, string expected) =>
         MailQuote.Find(quote, mail).Should().Be(expected);

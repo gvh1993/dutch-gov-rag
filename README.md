@@ -130,7 +130,7 @@ See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md).
 - **Every question stands on its own.** The assistant does not remember the previous question, and the chat page does not keep a history.
 - **A document can try to give the model orders** (prompt injection). There is a test set for it, but no score and no extra protection yet; see [Prompt injection](#prompt-injection).
 - **An AI application that you connect writes its own answers.** The check on citations does not apply there, and a hidden instruction in a document can do more damage when that application has other tools, such as a terminal.
-- **Reading mail is not measured yet.** The values are really in the mail, but the model can pick the wrong ones, miss one, or mistake the kind of mail. Someone who writes an instruction in a mail may still influence the proposal.
+- **Reading mail is not measured yet.** The values are really in the mail, but the model can pick the wrong ones, miss one, or mistake the kind of mail. A mail can have about three pages of text. Someone who writes an instruction in a mail may still influence the proposal.
 - **Annexes of laws are not included yet.**
 - **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes. A user who leaves a group keeps access on the chat page for at most one hour.
 
