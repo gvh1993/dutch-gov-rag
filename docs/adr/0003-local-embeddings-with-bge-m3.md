@@ -12,7 +12,7 @@ Search compares the meaning of a question with the meaning of each chunk, so bot
 - Use bge-m3 through Ollama. It is multilingual, has an MIT license, accepts texts far longer than our chunks (8,192 tokens), and needs no special prefix for questions or documents.
 - The use cases depend on `IEmbeddingGenerator` from Microsoft.Extensions.AI, so another provider, such as Azure OpenAI, only changes the registration in `Infrastructure`.
 - Search is exact: PostgreSQL compares the question with every chunk. An approximate index (HNSW) is faster for large tables but can miss results, and a few laws give only thousands of chunks.
-- The API creates its table itself, in Development only. There is one table and its content can always be imported again, so a migration tool adds nothing yet.
+- The API creates its table itself, in Development only. There is one table and its content can always be imported again, so a migration tool adds nothing yet. That changes in step 4 of the roadmap; see [ADR 14](0014-sql-now-entity-framework-core-in-step-4.md).
 - Importing is only available in Development, because the API has no authentication.
 
 ## Consequences
