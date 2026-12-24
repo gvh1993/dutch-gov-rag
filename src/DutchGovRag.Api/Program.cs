@@ -2,6 +2,7 @@ using DutchGovRag.Api.Features.Answers.AnswerQuestion;
 using DutchGovRag.Api.Features.Documents.ImportDocument;
 using DutchGovRag.Api.Features.Laws.ImportLaw;
 using DutchGovRag.Api.Features.Search.SearchLaws;
+using DutchGovRag.Api.Mcp;
 using DutchGovRag.Api.Security;
 using DutchGovRag.Application;
 using DutchGovRag.Infrastructure;
@@ -13,6 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddTelemetry();
 builder.AddSecurity();
 builder.AddRateLimits();
+builder.AddMcp();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -32,6 +34,7 @@ app.UseRateLimiter();
 app.MapHealthEndpoints();
 app.MapSearchLaws();
 app.MapAnswerQuestion();
+app.MapMcpEndpoint();
 
 if (app.Environment.IsDevelopment())
 {
@@ -39,7 +42,7 @@ if (app.Environment.IsDevelopment())
     app.MapImportLaw();
     app.MapImportDocument();
 
-    await app.Services.CreateDatabaseSchemaAsync();
+    await app.Services.MigrateDatabaseAsync();
 }
 
 await app.RunAsync();

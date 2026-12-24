@@ -20,7 +20,7 @@ This is a showcase of building AI applications responsibly, for two things that 
 
 **You stay in control of your data and your platform.** Sovereign also means that you can easily host it yourself, or move it.
 
-- *Works now:* the language models, the database and the application run locally. No question leaves your machine. The models are behind the interfaces of Microsoft.Extensions.AI, so another provider only changes one layer. The telemetry leaves out questions and answers.
+- *Works now:* the language models, the database and the application run locally. No question leaves your machine, unless you connect an AI application that uses the cloud (see [Use it from an AI application](#use-it-from-an-ai-application)). The models are behind the interfaces of Microsoft.Extensions.AI, so another provider only changes one layer. The telemetry leaves out questions and answers.
 - *Planned:* one set of containers that runs with any host, proven by actually moving it.
 
 ## Example
@@ -67,8 +67,8 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 | --- | --- |
 | `DutchGovRag.Domain` | Core concepts, without dependencies |
 | `DutchGovRag.Application` | Use cases and the ports they need, such as search |
-| `DutchGovRag.Infrastructure` | Adapters: PostgreSQL with pgvector, and the language models in Ollama |
-| `DutchGovRag.Api` | HTTP API (minimal APIs) |
+| `DutchGovRag.Infrastructure` | Adapters: PostgreSQL with pgvector through Entity Framework Core, and the language models in Ollama |
+| `DutchGovRag.Api` | HTTP API (minimal APIs), and the MCP server for AI applications |
 | `DutchGovRag.Web` | Chat page (Blazor, rendered on the server). Calls the use cases directly, not through the API |
 | `DutchGovRag.ServiceDefaults` | What the API and the chat page share: telemetry, health probes, and who the user is |
 | `DutchGovRag.AppHost` | Local environment with [Aspire](https://aspire.dev) |
@@ -90,8 +90,12 @@ flowchart LR
         check -- yes --> answer[Answer with sources]
         check -- no --> unknown[Dat weet ik niet]
     end
+    subgraph AI application
+        other[Its own model] <--> tools[MCP tools:<br/>search and read]
+    end
     embed --> db[(PostgreSQL<br/>pgvector)]
     db --> search
+    db -- only what the<br/>user may read --> tools
 ```
 
 1. The [open data repository](https://repository.officiele-overheidspublicaties.nl/bwb/) behind wetten.overheid.nl lists every version of a law. The assistant takes the version that is in force on a given date.
@@ -101,6 +105,7 @@ flowchart LR
 5. Search only looks at laws and at internal documents that the user may read. See [ADR 10](docs/adr/0010-access-per-document-in-the-query.md).
 6. For an answer, a local language model gets the five closest chunks and may only use those. A reply without a valid citation is not shown. See [ADR 4](docs/adr/0004-only-answers-with-valid-citations.md).
 7. The chat page and the API use the same handler, so the same rules for access and citations apply. See [ADR 11](docs/adr/0011-a-chat-page-on-the-application-layer.md).
+8. AI applications such as Claude Code can search and read the same sources with MCP, as the user who logged in. They write their own answer. See [ADR 13](docs/adr/0013-an-mcp-server-that-only-searches-and-reads.md).
 
 ## Limitations
 
@@ -112,6 +117,7 @@ flowchart LR
 - **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
 - **Every question stands on its own.** The assistant does not remember the previous question, and the chat page does not keep a history.
 - **A document can try to give the model orders** (prompt injection). There is a test set for it, but no score and no extra protection yet; see [Prompt injection](#prompt-injection).
+- **An AI application that you connect writes its own answers.** The check on citations does not apply there, and a hidden instruction in a document can do more damage when that application has other tools, such as a terminal.
 - **Annexes of laws are not included yet.**
 - **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes. A user who leaves a group keeps access on the chat page for at most one hour.
 
@@ -169,6 +175,8 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 | `PUT /documents/{id}` | Import or replace an internal document (Development only) | Role `document-importer` |
 | `POST /answers` | Answer a question, with citations | Logged in |
 | `GET /search?question=...&limit=5` | The texts closest to a question, with their source | Logged in |
+| `/mcp` | Tools for AI applications: search, and read one article or section | Logged in |
+| `/.well-known/oauth-protected-resource/mcp` | Tells an AI application where its user can log in | Everyone |
 | `/health/live` | The process responds | Everyone |
 | `/health/ready` | PostgreSQL is reachable and offers pgvector | Everyone |
 
@@ -199,6 +207,35 @@ done
 ```
 
 In our test, with the Woo imported as well, the lawyer got "Een medewerker mag zelfstandig schikken tot 2.500 euro" (an employee may settle for up to 2,500 euros by themselves), with the work instruction as source. The search of the HR employee did not return the work instruction. The small model should then have said that it does not know, but it gave an irrelevant answer from the Woo. That is a matter of quality, not of access.
+
+### Use it from an AI application
+
+The API is also an MCP server. MCP (Model Context Protocol) is an open standard that lets an AI application use other systems. It gets two tools: `search_sources` finds texts for a question, and `read_source` gets one whole article or section. Both return the citation and the link. Nothing can be changed or imported.
+
+For Claude Code:
+
+```bash
+claude mcp add --transport http --client-id ai-tools --callback-port 33419 dutch-gov-rag http://localhost:5080/mcp
+claude mcp login dutch-gov-rag
+```
+
+For GitHub Copilot in VS Code, in `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "dutch-gov-rag": {
+      "type": "http",
+      "url": "http://localhost:5080/mcp",
+      "oauth": { "clientId": "ai-tools" }
+    }
+  }
+}
+```
+
+A browser opens to log in, for example as `jurist` with password `demo`, and Keycloak asks for your consent. Then ask something like *"Search the Dutch sources: within how much time must the government decide on a Woo request?"*. The AI application can only find what that user may read. Logging in with Claude Code was checked by hand; the settings for VS Code follow [its documentation](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) and were not tried in VS Code itself.
+
+**The texts that it finds go to the model of that AI application.** If that model runs in the cloud, so do your question and the internal documents that you may read. See [ADR 13](docs/adr/0013-an-mcp-server-that-only-searches-and-reads.md) for how to offer only laws, and for the other risks.
 
 ### See what happens
 
@@ -281,10 +318,10 @@ dotnet run --project evals/DutchGovRag.Evals -- injection
 - [x] **0. Foundation:** solution structure, local environment, CI with build and tests
 - [x] **1. Basic RAG:** ingest and chunk laws, local embeddings with Ollama, answers with citations
 - [ ] **2. Evals** *(in progress)*: twenty fixed questions, answers scored with an LLM as judge, then better search with the score before and after. After that a larger set of questions, with the expected answers reviewed by a person
-- [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server. Also:
+- [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server (done). Also:
   - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks. The set is ready; next are the first score, and then protection where it is needed
   - access per document (done): search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
-- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources (done), database schema and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
+- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources (done), database migrations and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
   - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
   - one page of accountability: purpose, risks, limitations and who decides. The chat UI already says that you are talking to an AI
 - [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data. Evals measure per field how often the extracted data is right, and the attacks of step 3 are repeated in mail

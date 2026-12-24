@@ -43,7 +43,7 @@ public class LayerDependencyTests
     public void Application_ShouldNotDependOnPersistenceOrWebFrameworks() =>
         Types.InAssembly(Application)
             .ShouldNot()
-            .HaveDependencyOnAny("Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql", "Azure")
+            .HaveDependencyOnAny("Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql", "Pgvector", "Azure")
             .ShouldPass();
 
     [Test]
@@ -72,6 +72,6 @@ public class LayerDependencyTests
     public void Hosts_ShouldNotDependOnDatabaseOrModelLibraries() =>
         Types.InAssemblies([Api, Web, ServiceDefaults])
             .ShouldNot()
-            .HaveDependencyOnAny("Npgsql", "OllamaSharp")
+            .HaveDependencyOnAny("Microsoft.EntityFrameworkCore", "Npgsql", "Pgvector", "OllamaSharp")
             .ShouldPass();
 }

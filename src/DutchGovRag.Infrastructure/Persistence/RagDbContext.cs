@@ -1,0 +1,53 @@
+using DutchGovRag.Infrastructure.Ollama;
+using Microsoft.EntityFrameworkCore;
+
+namespace DutchGovRag.Infrastructure.Persistence;
+
+/// <summary>The tables of the assistant. After a change here, add a migration; see CLAUDE.md for the command.</summary>
+internal sealed class RagDbContext(DbContextOptions<RagDbContext> options) : DbContext(options)
+{
+    public DbSet<StoredDocument> Documents => Set<StoredDocument>();
+
+    public DbSet<StoredChunk> Chunks => Set<StoredChunk>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasPostgresExtension("vector");
+
+        modelBuilder.Entity<StoredDocument>(document =>
+        {
+            document.ToTable("documents");
+            document.HasKey(entity => entity.Id).HasName("documents_pkey");
+            document.Property(entity => entity.Id).HasColumnName("id");
+            document.PrimitiveCollection(entity => entity.ReaderGroups).HasColumnName("reader_groups");
+        });
+
+        modelBuilder.Entity<StoredChunk>(chunk =>
+        {
+            chunk.ToTable("chunks");
+            chunk.HasKey(entity => entity.Id).HasName("chunks_pkey");
+            chunk.Property(entity => entity.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+            chunk.Property(entity => entity.DocumentId).HasColumnName("document_id");
+            chunk.Property(entity => entity.Citation).HasColumnName("citation");
+            chunk.Property(entity => entity.Text).HasColumnName("text");
+            chunk.Property(entity => entity.Source).HasColumnName("source");
+            chunk.Property(entity => entity.Embedding).HasColumnName("embedding").HasColumnType($"vector({OllamaModels.EmbeddingDimensions})");
+            chunk.HasIndex(entity => entity.DocumentId).HasDatabaseName("ix_chunks_document_id");
+            chunk.HasOne(entity => entity.Document).WithMany().HasForeignKey(entity => entity.DocumentId)
+                .HasConstraintName("chunks_document_id_fkey").OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<StoredQuestion>(question =>
+        {
+            question.ToTable("chunk_questions");
+            question.HasKey(entity => entity.Id).HasName("chunk_questions_pkey");
+            question.Property(entity => entity.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+            question.Property(entity => entity.ChunkId).HasColumnName("chunk_id");
+            question.Property(entity => entity.Text).HasColumnName("question");
+            question.Property(entity => entity.Embedding).HasColumnName("embedding").HasColumnType($"vector({OllamaModels.EmbeddingDimensions})");
+            question.HasIndex(entity => entity.ChunkId).HasDatabaseName("ix_chunk_questions_chunk_id");
+            question.HasOne<StoredChunk>().WithMany(chunk => chunk.Questions).HasForeignKey(entity => entity.ChunkId)
+                .HasConstraintName("chunk_questions_chunk_id_fkey").OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+}
