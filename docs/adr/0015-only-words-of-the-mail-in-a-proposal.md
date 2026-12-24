@@ -34,4 +34,5 @@ A language model is good at finding a name or a period in free text. But it can 
 - Something that is spread over the mail, such as "the same reports as last year, but for the other pool", does not fit in one piece. The employee has to add that.
 - A period stays text, such as "heel 2024". Turning it into dates is left to code or to the employee.
 - A mail can have at most 5,500 bytes, about three pages. Ollama silently drops the start of a prompt that is too long, and we saw it lose the instructions. The limit is in bytes and not in characters, because rare characters take several tokens each: with those, an attacker could reach the same with a shorter mail.
-- A proposal has at most 20 requested items. When there are more, the proposal says so.
+- A proposal has at most 20 requested items. When the model reaches that number, the proposal says that there may be more.
+- The reply is limited to 2,000 tokens, enough to copy the longest Dutch mail once. A reply that is cut off is refused, and the employee has to read that mail without help.

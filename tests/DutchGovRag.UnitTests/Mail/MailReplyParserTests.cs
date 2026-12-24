@@ -67,6 +67,15 @@ public class MailReplyParserTests
     }
 
     [Test]
+    public void Parse_GivenRepeatedItems_ShouldNotDropAnotherOneForThem()
+    {
+        string[] items = [.. Enumerable.Repeat("de energierekeningen", MailPrompt.MaxRequestedItems), "de onderhoudsplannen"];
+
+        Parse(applicant: "Eva Smit", requested: items, period: "")!
+            .RequestedInformation.Should().Equal("de energierekeningen", "de onderhoudsplannen");
+    }
+
+    [Test]
     public void Parse_GivenApplicantInTheSubject_ShouldFindIt() =>
         Parse(applicant: "Jan Jansen", requested: ["het advies"], period: "", mail: new IncomingMail("info@example.com", "Verzoek van Jan Jansen", "Graag het advies"))!
             .Applicant.Should().Be("Jan Jansen");

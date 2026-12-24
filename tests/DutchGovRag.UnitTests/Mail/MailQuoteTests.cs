@@ -11,7 +11,10 @@ public class MailQuoteTests
     [Arguments("foto's", "Stuur mij foto’s.", "foto's")]
     [Arguments("- \"het advies\".", "Ik wil het advies ontvangen", "het advies")]
     [Arguments("Bakker B.V.", "Ik vraag dit namens Bakker B.V. in Ede", "Bakker B.V.")]
-    [Arguments("het advies.", "Ik wil het advies ontvangen", "het advies")]
+    [Arguments("Jansen, J", "Van: \"Jansen, J.\"", "Jansen, J.")]
+    [Arguments("het advies.", "Ik wil het advies.", "het advies")]
+    [Arguments("Eva Smit,", "Groet, Eva Smit, Ede", "Eva Smit")]
+    [Arguments("\"het advies\"", "Stuur \"het advies\" toe", "het advies")]
     [Arguments("2023-2024", "Over 2023–2024 graag", "2023-2024")]
     [Arguments("Jos\u00e9", "Groet, Jose\u0301", "Jos\u00e9")]
     [Arguments("onderhoud", "Het onder\u00adhoud", "onderhoud")]
@@ -29,6 +32,11 @@ public class MailQuoteTests
     [Arguments("", "Ik wil het advies.")]
     public void Find_GivenWordsThatAreNotInTheMail_ShouldReturnNull(string quote, string mail) =>
         MailQuote.Find(quote, mail).Should().BeNull();
+
+    /// <summary>An outsider chooses these, and must not be able to make the mail unreadable. Not as arguments: a test name cannot hold them.</summary>
+    [Test]
+    public void Find_GivenInvalidCharactersInTheMail_ShouldIgnoreThem() =>
+        MailQuote.Find("het advies", "\uFFFE Graag het\uD800 ad\uFFFFvies \uDC00 𓂀").Should().Be("het advies");
 
     [Test]
     public void Find_GivenWordsSpreadOverTwoParts_ShouldReturnNull() =>

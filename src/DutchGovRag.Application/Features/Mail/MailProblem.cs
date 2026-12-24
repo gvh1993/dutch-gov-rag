@@ -11,6 +11,6 @@ public enum MailProblemReason
     /// <summary>The model gave a value that is not in the mail. That value is left out.</summary>
     NotInMail,
 
-    /// <summary>The mail asks for more than is proposed. The rest is left out.</summary>
+    /// <summary>The mail may ask for more than is proposed, because the model reached the maximum number of items.</summary>
     TooMany,
 }

@@ -26,7 +26,8 @@ internal static class MailReplyParser
         var problems = new List<MailProblem>();
         var applicant = Check(MailField.Applicant, [extraction.Applicant], isRequired: true, [mail.Sender, mail.Subject, mail.Body]);
         var requested = Check(
-            MailField.RequestedInformation, extraction.RequestedInformation!.Take(MailPrompt.MaxRequestedItems), isRequired: true, [mail.Subject, mail.Body]);
+            MailField.RequestedInformation, extraction.RequestedInformation!, isRequired: true, [mail.Subject, mail.Body]);
+        // Also when some of them are the same: the model stopped there, so there can be more.
         if (extraction.RequestedInformation!.Count > MailPrompt.MaxRequestedItems)
         {
             problems.Add(new MailProblem(MailField.RequestedInformation, MailProblemReason.TooMany));
@@ -37,7 +38,7 @@ internal static class MailReplyParser
         return new MailProposal(MailKind.WooRequest)
         {
             Applicant = applicant.FirstOrDefault(),
-            RequestedInformation = requested,
+            RequestedInformation = [.. requested.Take(MailPrompt.MaxRequestedItems)],
             Period = period.FirstOrDefault(),
             Problems = problems,
         };
