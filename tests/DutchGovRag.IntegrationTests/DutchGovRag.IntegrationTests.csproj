@@ -20,6 +20,11 @@
     <ProjectReference Include="..\..\src\DutchGovRag.Api\DutchGovRag.Api.csproj" />
   </ItemGroup>
 
+  <!-- To log in to Keycloak like a person does. -->
+  <ItemGroup>
+    <Compile Include="..\DutchGovRag.WebTests\TestBrowser.cs" Link="Infrastructure\TestBrowser.cs" />
+  </ItemGroup>
+
   <!-- The realm of the local environment, to test it with a real Keycloak. -->
   <ItemGroup>
     <None Include="..\..\src\DutchGovRag.AppHost\keycloak\dutch-gov-rag-realm.json" CopyToOutputDirectory="PreserveNewest" />

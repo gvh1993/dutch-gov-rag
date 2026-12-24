@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DutchGovRag.Application.Features.Answers;
+using DutchGovRag.Domain.Questions;
 using DutchGovRag.ServiceDefaults.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -13,12 +14,12 @@ internal static class AnswerQuestionEndpoint
     private static async Task<Results<Ok<AnswerQuestionResponse>, ValidationProblem, StatusCodeHttpResult>> HandleAsync(
         AnswerQuestionRequest request, ClaimsPrincipal user, AnswerQuestionHandler handler, CancellationToken cancellationToken)
     {
-        if (!QuestionRules.IsValid(request.Question))
+        if (!Question.IsValid(request.Question))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["question"] = [QuestionRules.Message] });
         }
 
-        return await handler.HandleAsync(request.Question, user.ToReader(), cancellationToken) switch
+        return await handler.HandleAsync(new Question(request.Question), user.ToReader(), cancellationToken) switch
         {
             AnswerResult.Found found => TypedResults.Ok(AnswerQuestionResponse.From(found.Answer)),
             AnswerResult.Busy => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
