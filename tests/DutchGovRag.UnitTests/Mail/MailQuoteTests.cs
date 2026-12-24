@@ -1,0 +1,31 @@
+using AwesomeAssertions;
+using DutchGovRag.Application.Features.Mail;
+
+namespace DutchGovRag.UnitTests.Mail;
+
+public class MailQuoteTests
+{
+    [Test]
+    [Arguments("het advies", "Ik wil Het advies.", "Het advies")]
+    [Arguments("de brief van de wethouder", "Graag de brief\r\n   van de wethouder.", "de brief van de wethouder")]
+    [Arguments("foto's", "Stuur mij foto’s.", "foto's")]
+    [Arguments("- \"het advies\".", "Ik wil het advies ontvangen", "het advies")]
+    [Arguments("prijs (excl. btw)", "De prijs (excl. btw) graag", "prijs (excl. btw)")]
+    public void Find_GivenOnlyDifferencesInForm_ShouldReturnTheWordsOfTheMail(string quote, string mail, string expected) =>
+        MailQuote.Find(quote, mail).Should().Be(expected);
+
+    [Test]
+    [Arguments("het adviesrapport", "Ik wil het advies.")]
+    [Arguments("het advies van 2024", "Ik wil het advies van 2023.")]
+    [Arguments("Jan", "In januari vroeg ik dit al.")]
+    [Arguments("an", "Jan")]
+    [Arguments(".*", "Ik wil het advies.")]
+    [Arguments(" . ", "Ik wil het advies.")]
+    [Arguments("", "Ik wil het advies.")]
+    public void Find_GivenWordsThatAreNotInTheMail_ShouldReturnNull(string quote, string mail) =>
+        MailQuote.Find(quote, mail).Should().BeNull();
+
+    [Test]
+    public void Find_GivenWordsSpreadOverTwoParts_ShouldReturnNull() =>
+        MailQuote.Find("het advies", "Vraag over het", "advies graag").Should().BeNull();
+}

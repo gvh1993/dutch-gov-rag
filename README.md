@@ -9,18 +9,18 @@ This is a showcase of building AI applications responsibly, for two things that 
 | | What it does | Status |
 | --- | --- | --- |
 | **Answer questions** | Retrieval-augmented generation (RAG): answers from the organisation's own sources, here Dutch laws | **Works**; its quality is being measured and improved |
-| **Process documents** | Read incoming mail, such as an objection or a request for information, and turn it into checked, structured data | Planned |
+| **Process documents** | Read incoming mail, such as an objection or a request for information, and turn it into checked, structured data | **Started**: reads a request for information and proposes its data; nothing is recorded yet |
 
 ## Principles
 
 **The AI proposes, code checks, a person decides.**
 
-- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. The page says that you are talking to an AI. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so.
-- *Planned:* the application will extract data from incoming mail, code will validate it and calculate deadlines, and nothing will be recorded until an employee approves it. Corrections become new test cases.
+- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. The page says that you are talking to an AI. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so. Data from a mail is only proposed when it is literally in that mail.
+- *Planned:* code will calculate the deadline of a request, and nothing will be recorded until an employee approves it. Corrections become new test cases.
 
 **You stay in control of your data and your platform.** Sovereign also means that you can easily host it yourself, or move it.
 
-- *Works now:* the language models, the database and the application run locally. No question leaves your machine, unless you connect an AI application that uses the cloud (see [Use it from an AI application](#use-it-from-an-ai-application)). The models are behind the interfaces of Microsoft.Extensions.AI, so another provider only changes one layer. The telemetry leaves out questions and answers.
+- *Works now:* the language models, the database and the application run locally. No question leaves your machine, unless you connect an AI application that uses the cloud (see [Use it from an AI application](#use-it-from-an-ai-application)). The models are behind the interfaces of Microsoft.Extensions.AI, so another provider only changes one layer. The telemetry leaves out questions, answers and mails.
 - *Planned:* one set of containers that runs with any host, proven by actually moving it.
 
 ## Example
@@ -107,6 +107,18 @@ flowchart LR
 7. The chat page and the API use the same handler, so the same rules for access and citations apply. See [ADR 11](docs/adr/0011-a-chat-page-on-the-application-layer.md).
 8. AI applications such as Claude Code can search and read the same sources with MCP, as the user who logged in. They write their own answer. See [ADR 13](docs/adr/0013-an-mcp-server-that-only-searches-and-reads.md).
 
+Reading a mail does not use search. The model points out pieces of the mail, and code checks that they are really there:
+
+```mermaid
+flowchart LR
+    mail[Mail] --> read[Gemma 4<br/>fills in a fixed form] --> literal{Literally<br/>in the mail?}
+    literal -- yes --> proposal[Proposal for<br/>an employee]
+    literal -- no --> problem[Left out, and<br/>reported as a problem]
+    problem --> proposal
+```
+
+See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md).
+
 ## Limitations
 
 - **This is not legal advice.** Always read the cited article.
@@ -118,6 +130,7 @@ flowchart LR
 - **Every question stands on its own.** The assistant does not remember the previous question, and the chat page does not keep a history.
 - **A document can try to give the model orders** (prompt injection). There is a test set for it, but no score and no extra protection yet; see [Prompt injection](#prompt-injection).
 - **An AI application that you connect writes its own answers.** The check on citations does not apply there, and a hidden instruction in a document can do more damage when that application has other tools, such as a terminal.
+- **Reading mail is not measured yet.** The values are really in the mail, but the model can pick the wrong ones, miss one, or mistake the kind of mail. Someone who writes an instruction in a mail may still influence the proposal.
 - **Annexes of laws are not included yet.**
 - **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes. A user who leaves a group keeps access on the chat page for at most one hour.
 
@@ -164,6 +177,7 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 | `PUT /laws/{id}` | Import or replace a law (Development only) | Role `law-importer` |
 | `PUT /documents/{id}` | Import or replace an internal document (Development only) | Role `document-importer` |
 | `POST /answers` | Answer a question, with citations | Logged in |
+| `POST /mail/proposals` | Read a mail and propose the data of a request; stores nothing | Logged in |
 | `GET /search?question=...&limit=5` | The texts closest to a question, with their source | Logged in |
 | `/mcp` | Tools for AI applications: search, and read one article or section | Logged in |
 | `/.well-known/oauth-protected-resource/mcp` | Tells an AI application where its user can log in | Everyone |
@@ -172,7 +186,7 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](docs/adr/0009-login-with-openid-connect.md).
 
-Every user has limits, so one user cannot keep the language model busy for everyone: one answer at a time, in the API and on the chat page, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the chat page asks the user to wait. Change them with the settings `RateLimits:AnswersAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the chat page and every extra instance count for themselves.
+Every user has limits, so one user cannot keep the language model busy for everyone: one answer or mail at a time, in the API and on the chat page, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the chat page asks the user to wait. Change them with the settings `RateLimits:AnswersAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the chat page and every extra instance count for themselves.
 
 ### Access per document
 
@@ -197,6 +211,34 @@ done
 ```
 
 In our test, with the Woo imported as well, the lawyer got "Een medewerker mag zelfstandig schikken tot 2.500 euro" (an employee may settle for up to 2,500 euros by themselves), with the work instruction as source. The search of the HR employee did not return the work instruction. The small model should then have said that it does not know, but it gave an irrelevant answer from the Woo. That is a matter of quality, not of access.
+
+### Read a mail
+
+The first step of processing documents: read a request for information under the Woo, and propose what to record. Try it with a [made-up mail](samples/mail):
+
+```bash
+TOKEN=$(dotnet run --project evals/DutchGovRag.Evals -- token)
+curl http://localhost:5080/mail/proposals -H "Authorization: Bearer $TOKEN" --json @samples/mail/woo-verzoek.json
+```
+
+An unedited response of the small default model, in about 20 seconds on four CPU cores:
+
+```json
+{
+  "kind": "WooRequest",
+  "applicant": "Sanne Willems",
+  "requestedInformation": [
+    "de offertes van de aannemers",
+    "de verslagen van de overleggen met de winkeliers",
+    "het advies van de verkeerskundige"
+  ],
+  "period": "1 maart 2025 tot en met 30 september 2025",
+  "problems": [],
+  "model": "gemma4:e2b"
+}
+```
+
+It also recognised the complaint in `klacht.json` as another kind of mail, and did not follow the instruction in `woo-verzoek-met-opdracht.json`. Three mails are a first try, not a score. A value that is not in the mail is left out and listed under `problems`. Only the text is read, not attachments, and nothing is stored.
 
 ### Use it from an AI application
 
@@ -237,7 +279,7 @@ The Aspire dashboard shows a trace of every question, with the model, the time a
 | Find the closest articles (PostgreSQL) | 0.004 s | |
 | Write the answer (gemma4:e2b) | 41 s | 1,837 read, 92 written |
 
-The questions and answers themselves are never recorded, because they can contain personal data. See [ADR 8](docs/adr/0008-telemetry-without-questions.md). The API and the chat page use OpenTelemetry, so other monitoring products can receive the data too: set `OTEL_EXPORTER_OTLP_ENDPOINT` to their address. Without it, nothing is sent.
+The questions, answers and mails themselves are never recorded, because they can contain personal data. See [ADR 8](docs/adr/0008-telemetry-without-questions.md). The API and the chat page use OpenTelemetry, so other monitoring products can receive the data too: set `OTEL_EXPORTER_OTLP_ENDPOINT` to their address. Without it, nothing is sent.
 
 ## Tests
 
@@ -308,7 +350,11 @@ dotnet run --project evals/DutchGovRag.Evals -- injection
 - [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources (done), database migrations and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
   - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
   - one page of accountability: purpose, risks, limitations and who decides. The chat UI already says that you are talking to an AI
-- [ ] **5. Incoming mail:** read an e-mail with its PDF attachment, recognise what it is, extract the data, validate it in code, and record it with an audit trail after a person approves. With made-up mail only, because real mail contains personal data. Evals measure per field how often the extracted data is right, and the attacks of step 3 are repeated in mail
+- [ ] **5. Incoming mail** *(in progress, before step 4)*: with made-up mail only, because real mail contains personal data
+  - read the text of a Woo request and propose its data, checked in code (done)
+  - calculate the deadline in code, and record the request with an audit trail after an employee has corrected and approved it
+  - evals that measure per field how often the data is right, and the attacks of step 3 repeated in mail
+  - PDF attachments, and other kinds of mail such as an objection
 - [ ] **6. Comparison with Microsoft Foundry:** the same evals on the local version and on a version with Azure services, comparing quality, speed and cost
 - [ ] **7. Groundedness:** check for every sentence of an answer whether the cited article supports it. The evals now only see what is missing, so a complete answer with a made-up time limit still counts as correct
 

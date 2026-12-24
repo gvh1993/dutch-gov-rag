@@ -13,6 +13,7 @@ public class SecurityTests(RagApiFactory factory, KeycloakServer keycloak)
     [Test]
     [Arguments("GET", "/search?question=ballon")]
     [Arguments("POST", "/answers")]
+    [Arguments("POST", "/mail/proposals")]
     [Arguments("PUT", "/laws/BWBR0000020")]
     [Arguments("PUT", "/documents/handleiding")]
     [Arguments("POST", "/mcp")]

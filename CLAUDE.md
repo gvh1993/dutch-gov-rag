@@ -42,8 +42,9 @@ dotnet run --project src/DutchGovRag.AppHost
 ## Rules that must not break
 
 - **No answer without a valid citation.** Citations and links come from the database, never from the model. Show text of the model as text, never as HTML or Markdown ([ADR 4](docs/adr/0004-only-answers-with-valid-citations.md)).
+- **No value from a mail that is not in that mail.** Take over the text of the mail, never that of the model, and only propose: recording needs an employee ([ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md)).
 - **One chunk, one citation.** Do not combine articles in a chunk ([ADR 2](docs/adr/0002-one-citation-per-chunk.md)).
-- **Public sources only.** Use official open data, and do not work around the bot protection of a website. Never commit personal data; use made-up data for examples and tests.
+- **Public sources only.** Use official open data, and do not work around the bot protection of a website. Never commit personal data; use made-up data for examples and tests, such as `samples/mail`.
 - **Free and local by default.** Ask before adding a paid service or anything that needs an account.
 - **Every endpoint needs a token**, except the health probes and the MCP login metadata ([ADR 9](docs/adr/0009-login-with-openid-connect.md)). Decide in code what a user may see or do, never in a prompt.
 - **A handler that calls the language model for a user** takes a lease of `AnswerLimiter` first.
