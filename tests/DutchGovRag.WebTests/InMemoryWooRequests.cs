@@ -8,6 +8,7 @@ namespace DutchGovRag.WebTests;
 internal sealed class InMemoryWooRequests : IWooRequestStore
 {
     private readonly ConcurrentDictionary<Guid, WooRequest> _requests = new();
+    private readonly TaskCompletionSource<DateTimeOffset> _firstDeletion = new();
 
     public Task AddAsync(WooRequest request, CancellationToken cancellationToken)
     {
@@ -24,12 +25,13 @@ internal sealed class InMemoryWooRequests : IWooRequestStore
 
     public Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(true);
 
-    /// <summary>What the application asked to delete. The integration tests check that a real database does it.</summary>
-    public ConcurrentQueue<DateTimeOffset> Deletions { get; } = new();
+    /// <summary>The moment that the application gave when it first asked to delete old requests. It does that shortly after its start.</summary>
+    public Task<DateTimeOffset> FirstDeletion => _firstDeletion.Task;
 
+    /// <summary>Deletes nothing: the integration tests check that a real database does it.</summary>
     public Task<int> DeleteReviewedBeforeAsync(DateTimeOffset moment, CancellationToken cancellationToken)
     {
-        Deletions.Enqueue(moment);
+        _firstDeletion.TrySetResult(moment);
 
         return Task.FromResult(0);
     }

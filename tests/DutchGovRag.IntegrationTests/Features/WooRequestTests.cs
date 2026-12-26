@@ -57,16 +57,15 @@ public sealed class WooRequestTests(RagApiFactory factory) : IDisposable
     [Test]
     public async Task Submit_GivenOtherMail_ShouldStoreNothingUntilTheEmployeeWantsIt()
     {
-        var mail = CreateMail();
+        var mail = new IncomingMail("Eva Smit <eva@example.com>", $"Klacht {Guid.NewGuid()}", "Ik ben niet tevreden.");
         var handler = CreateSubmitHandler("""{ "applicant": "", "requestedInformation": [], "period": "", "kind": "anders" }""");
-        var before = await CountAsync();
 
         var refused = await handler.HandleAsync(mail, ReceivedOn, Employee, CancellationToken.None);
-        var afterRefusal = await CountAsync();
+        var afterRefusal = await Get<ListWooRequestsHandler>().HandleAsync(CancellationToken.None);
         var submitted = await handler.HandleWithoutModelAsync(mail, ReceivedOn, Employee, CancellationToken.None);
 
         refused.Should().BeOfType<SubmitMailResult.OtherMail>();
-        afterRefusal.Should().Be(before);
+        afterRefusal.Should().NotContain(request => request.Subject == mail.Subject);
         var request = await GetAsync(submitted.Should().BeOfType<SubmitMailResult.Submitted>().Subject.Id);
         request.Applicant.Should().BeNull();
         request.Model.Should().BeNull();
@@ -192,8 +191,6 @@ public sealed class WooRequestTests(RagApiFactory factory) : IDisposable
 
     private async Task<WooRequest> GetAsync(Guid id) =>
         (await Get<GetWooRequestHandler>().HandleAsync(id, CancellationToken.None)).Should().BeOfType<GetWooRequestResult.Found>().Subject.Request;
-
-    private async Task<int> CountAsync() => (await Get<ListWooRequestsHandler>().HandleAsync(CancellationToken.None)).Count;
 
     private Task<ReviewResult> ApproveAsync(Guid id) => Get<ApproveWooRequestHandler>().HandleAsync(id, Details, Employee, CancellationToken.None);
 

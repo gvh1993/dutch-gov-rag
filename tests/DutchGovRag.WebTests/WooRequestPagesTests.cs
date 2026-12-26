@@ -45,10 +45,11 @@ public partial class WooRequestPagesTests(WebFactory factory)
 
     /// <summary>Otherwise the page promises something that nothing does.</summary>
     [Test]
-    public void Application_GivenStart_ShouldDeleteOldRequests()
+    public async Task Application_GivenStart_ShouldDeleteOldRequests()
     {
-        factory.WooRequests.Deletions.Should().NotBeEmpty();
-        factory.WooRequests.Deletions.Should().OnlyContain(moment => moment < DateTimeOffset.UtcNow.AddDays(-364));
+        var oldestReviewToKeep = await factory.WooRequests.FirstDeletion.WaitAsync(TimeSpan.FromSeconds(10));
+
+        oldestReviewToKeep.Should().BeCloseTo(DateTimeOffset.UtcNow.AddDays(-365), TimeSpan.FromHours(1));
     }
 
     /// <summary>It would delete every request right after the review.</summary>
