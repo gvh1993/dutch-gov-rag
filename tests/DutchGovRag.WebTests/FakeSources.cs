@@ -72,6 +72,11 @@ internal sealed class FakeSources : IChunkSearch, IChatClient, IEmbeddingGenerat
 
         if (prompt.StartsWith("Van:", StringComparison.Ordinal))
         {
+            if (prompt.Contains("onleesbaar", StringComparison.Ordinal))
+            {
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, "Dit is geen JSON."));
+            }
+
             var kind = prompt.Contains(RequestedInWooMail, StringComparison.Ordinal) ? "woo-verzoek" : "anders";
 
             return new ChatResponse(new ChatMessage(ChatRole.Assistant, $$"""

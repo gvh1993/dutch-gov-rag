@@ -57,6 +57,20 @@ public class ChatTests(WebFactory factory)
         page.ContentSecurityPolicy.Should().Contain("default-src 'self'").And.NotContain("unsafe");
     }
 
+    /// <summary>In containers, the application cannot reach the login server at the address that the browser uses.</summary>
+    [Test]
+    public async Task Login_GivenAuthorityThatTheApplicationCannotReach_ShouldUseTheMetadataAddress()
+    {
+        await using var web = factory.WithWebHostBuilder(builder => builder
+            .UseSetting("Login:Authority", "http://127.0.0.1:1/realms/dutch-gov-rag")
+            .UseSetting("Login:MetadataAddress", $"{factory.LoginServer}/.well-known/openid-configuration"));
+
+        var (browser, page) = await factory.LogInAsync("jurist", web);
+        using var _ = browser;
+
+        page.Html.Should().Contain("Jeroen Jurist");
+    }
+
     [Test]
     [Arguments("jurist", "/legal")]
     [Arguments("personeelsadviseur", "/human-resources")]

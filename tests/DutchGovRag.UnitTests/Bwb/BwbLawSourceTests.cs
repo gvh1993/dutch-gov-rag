@@ -64,6 +64,16 @@ public class BwbLawSourceTests
         (await source.GetInForceAsync(Id, Date, knownFingerprint: null, CancellationToken.None)).Should().BeOfType<LawSourceResult.Unknown>();
     }
 
+    [Test]
+    public async Task GetInForce_GivenDateBeforeTheFirstVersion_ShouldBeNotInForce()
+    {
+        var source = CreateSource(Manifest, File, out _);
+
+        var result = await source.GetInForceAsync(Id, new DateOnly(2025, 12, 31), knownFingerprint: null, CancellationToken.None);
+
+        result.Should().BeOfType<LawSourceResult.NotInForce>();
+    }
+
     private static BwbLawSource CreateSource(string? manifest, string? file, out List<string> requests)
     {
         var handler = new StubRepository(manifest, file);
