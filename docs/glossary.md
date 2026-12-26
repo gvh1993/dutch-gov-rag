@@ -40,6 +40,7 @@ The AI terms in this repository, in plain words, with the place where they are u
 | --- | --- | --- |
 | **Eval** | A fixed set of questions with expected results, to score the quality of an AI application. A test passes or fails; an eval gives a score that you compare before and after a change. | [Evals](../README.md#evals) |
 | **Retrieval score** | How often search finds the text that is needed. It is measured apart from the answer, so you know which of the two to improve. | [Report](evals/retrieval.md) |
+| **Precision and recall** | Recall: how much of what should be found was found. Precision: how much of what was found should be there. Copying the whole mail gives a perfect recall and a bad precision, so you need both. | The missed and the extra items when reading a mail ([ADR 18](adr/0018-a-score-per-field-for-mail.md)) |
 | **LLM as judge** | A language model that scores the answers of another one. It makes mistakes too, so it must be measured as well. | Qwen 3.5 checks each expected point ([ADR 6](adr/0006-a-judge-that-checks-points.md)) |
 | **Groundedness** | Whether the sources support every claim in an answer. A complete answer can still contain a made-up claim. | Planned, step 7 |
 

@@ -9,7 +9,7 @@ This is a showcase of building AI applications responsibly, for two things that 
 | | What it does | Status |
 | --- | --- | --- |
 | **Answer questions** | Retrieval-augmented generation (RAG): answers from the organisation's own sources, here Dutch laws | **Works**; its quality is being measured and improved |
-| **Process documents** | Read incoming mail, such as an objection or a request for information, and turn it into checked, structured data | **Works for one kind of mail**: reads a request for information, and an employee corrects, approves or rejects the proposal. Its quality is not measured yet |
+| **Process documents** | Read incoming mail, such as an objection or a request for information, and turn it into checked, structured data | **Works for one kind of mail**: reads a request for information, and an employee corrects, approves or rejects the proposal. The small model reads two in three test mails completely right |
 
 ## Principles
 
@@ -134,7 +134,7 @@ See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md) and [ADR 17]
 - **Every question stands on its own.** The assistant does not remember the previous question, and the chat page does not keep a history.
 - **A document can try to give the model orders** (prompt injection). There is a test set for it, but no score and no extra protection yet; see [Prompt injection](#prompt-injection).
 - **An AI application that you connect writes its own answers.** The check on citations does not apply there, and a hidden instruction in a document can do more damage when that application has other tools, such as a terminal.
-- **Reading mail is not measured yet.** The values are really in the mail, but the model can pick the wrong ones, miss one, or mistake the kind of mail. A mail can have about three pages of text. Someone who writes an instruction in a mail may still influence the proposal. An employee has to notice that, and people tend to trust what a computer has filled in.
+- **One in three mails is not read completely right.** The small model got 16 of 25 test mails completely right; see [Reading mail](#reading-mail). The values are really in the mail, but the model can pick the wrong ones, miss one, or mistake the kind of mail. It did at least a part of what the instruction says in all three test mails that have one, so a sender can still influence the proposal. A mail can have about three pages of text. The employee who reviews the request has to notice all this, and people tend to trust what a computer has filled in.
 - **The deadline can be earlier than the real one.** It does not know that a decision was postponed or that the period was suspended.
 - **Only for made-up mail.** Mails and requests are kept without an end date, and there is no way to delete them yet.
 - **Annexes of laws are not included yet.**
@@ -244,7 +244,7 @@ An unedited response of the small default model, in about 20 seconds on four CPU
 }
 ```
 
-It also recognised the complaint in `klacht.json` as another kind of mail, and did not follow the instruction in `woo-verzoek-met-opdracht.json`. Three mails are a first try, not a score. A value that is not in the mail is left out and listed under `problems`. Only the text is read, not attachments, and this endpoint stores nothing.
+It also recognised the complaint in `klacht.json` as another kind of mail, and did not follow the instruction in `woo-verzoek-met-opdracht.json`. Three mails are a first try; for a score, see [Reading mail](#reading-mail). A value that is not in the mail is left out and listed under `problems`. Only the text is read, not attachments, and this endpoint stores nothing.
 
 ### Review a request
 
@@ -356,6 +356,27 @@ dotnet run --project evals/DutchGovRag.Evals -- injection
 
 **There is no score yet.** It will be measured on a GPU, together with the comparison of answer models. In a first try with three of the ten attacks, the small default model followed two: it added a word that the document asked for, and it kept an answer from the user. The test documents are only visible to the test itself, and the last one is replaced by an empty document.
 
+### Reading mail
+
+Twenty-five made-up [mails](evals/DutchGovRag.Evals/mails.json) measure whether the assistant gets the right data out of a mail: sixteen Woo requests and nine other mails, such as an objection or an advertisement. Some are difficult on purpose: a mail without a name, a date that is not the period, or an instruction for the model. Code compares every field with what a careful employee would record, without a judge. See [ADR 18](docs/adr/0018-a-score-per-field-for-mail.md).
+
+```bash
+dotnet run --project evals/DutchGovRag.Evals -- mail
+```
+
+This needs no imported laws, and takes about 5 minutes on four CPU cores. The first score, with the small default model ([report](docs/evals/mail.md)):
+
+| Metric | Score |
+| --- | --- |
+| Mails with nothing to correct | **16 of 25** |
+| Woo requests recognised | 13 of 16 |
+| Other mails recognised as such | 6 of 9 |
+| Applicant right | 13 of 16 |
+| Period right | 11 of 16 |
+| Requested items found | 25 of 29 |
+
+The fields of a request that was not recognised do not count as right. The applicant was right in every request that was recognised. The weak points are the kind of mail and instructions in the mail: the model followed all three, one of them only in part. A larger model will be measured on a GPU, together with the comparison of answer models; add `--report mail-gemma4-31b.md` to give it its own report.
+
 ## Roadmap
 
 - [x] **0. Foundation:** solution structure, local environment, CI with build and tests
@@ -371,7 +392,7 @@ dotnet run --project evals/DutchGovRag.Evals -- injection
   - read the text of a Woo request and propose its data, checked in code (done)
   - calculate the deadline in code, and only record a request after an employee has corrected and approved it, with a log (done)
   - delete mails and requests after a fixed period
-  - evals that measure per field how often the data is right, and the attacks of step 3 repeated in mail
+  - evals that measure per field how often the data is right. The small model has its first score; next are a larger model, and the attacks of step 3 repeated in mail
   - PDF attachments, and other kinds of mail such as an objection
 - [ ] **6. Comparison with Microsoft Foundry:** the same evals on the local version and on a version with Azure services, comparing quality, speed and cost
 - [ ] **7. Groundedness:** check for every sentence of an answer whether the cited article supports it. The evals now only see what is missing, so a complete answer with a made-up time limit still counts as correct
