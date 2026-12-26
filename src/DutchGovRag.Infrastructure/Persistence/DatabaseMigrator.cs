@@ -9,8 +9,20 @@ internal static class DatabaseMigrator
 {
     public static async Task MigrateAsync(RagDbContext context, CancellationToken cancellationToken)
     {
-        await AdoptTablesFromBeforeMigrationsAsync(context, cancellationToken);
-        await context.Database.MigrateAsync(cancellationToken);
+        // One instance at a time. The lock of Entity Framework Core is not enough: it is free for a moment between two
+        // migrations, and then another instance can run the second one too. This lock belongs to the connection, so that stays open.
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_lock(1)", cancellationToken);
+        try
+        {
+            await AdoptTablesFromBeforeMigrationsAsync(context, cancellationToken);
+            await context.Database.MigrateAsync(cancellationToken);
+        }
+        finally
+        {
+            await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_unlock(1)", CancellationToken.None);
+            await context.Database.CloseConnectionAsync();
+        }
     }
 
     /// <summary>
@@ -20,8 +32,6 @@ internal static class DatabaseMigrator
     private static async Task AdoptTablesFromBeforeMigrationsAsync(RagDbContext context, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        // Two instances that start at the same time would otherwise both record the migration, and one would fail.
-        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(1)", cancellationToken);
 
         var tablesExist = await context.Database
             .SqlQuery<bool>($"""SELECT to_regclass('documents') IS NOT NULL AND to_regclass('chunks') IS NOT NULL AS "Value" """)
