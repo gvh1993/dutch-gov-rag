@@ -30,7 +30,7 @@ public sealed partial class ReviewWooRequest(
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadAsync();
+        await LoadRequestAsync();
         _showForms = _request?.Status == WooRequestStatus.ToReview || HttpMethods.IsPost(HttpContext.Request.Method);
         Rejection ??= new();
         Approval ??= new()
@@ -47,13 +47,13 @@ public sealed partial class ReviewWooRequest(
         var details = new WooRequestDetails(
             Approval!.Applicant!, Approval.RequestedInformation!.Split('\n'), Approval.Period, Approval.ReceivedOn!.Value);
 
-        await ShowAsync(await approve.HandleAsync(Id, details, HttpContext.User.ToEmployee(), HttpContext.RequestAborted));
+        await ShowResultAsync(await approve.HandleAsync(Id, details, HttpContext.User.ToEmployee(), HttpContext.RequestAborted));
     }
 
     private async Task RejectAsync() =>
-        await ShowAsync(await reject.HandleAsync(Id, Rejection!.Reason!, HttpContext.User.ToEmployee(), HttpContext.RequestAborted));
+        await ShowResultAsync(await reject.HandleAsync(Id, Rejection!.Reason!, HttpContext.User.ToEmployee(), HttpContext.RequestAborted));
 
-    private async Task ShowAsync(ReviewResult result)
+    private async Task ShowResultAsync(ReviewResult result)
     {
         if (result is ReviewResult.Done)
         {
@@ -64,10 +64,10 @@ public sealed partial class ReviewWooRequest(
 
         _showForms = false;
         _alreadyReviewed = result is ReviewResult.AlreadyReviewed;
-        await LoadAsync();
+        await LoadRequestAsync();
     }
 
-    private async Task LoadAsync()
+    private async Task LoadRequestAsync()
     {
         _request = await get.HandleAsync(Id, HttpContext.RequestAborted) is GetWooRequestResult.Found found ? found.Request : null;
         if (_request is null)
