@@ -2,6 +2,7 @@ using DutchGovRag.Application;
 using DutchGovRag.Infrastructure;
 using DutchGovRag.ServiceDefaults.Health;
 using DutchGovRag.ServiceDefaults.Telemetry;
+using DutchGovRag.Web.BackgroundJobs;
 using DutchGovRag.Web.Components;
 using DutchGovRag.Web.Security;
 
@@ -12,6 +13,7 @@ builder.AddLogin();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHostedService<DeleteOldWooRequestsService>();
 
 // Only static server-side rendering: the browser gets HTML, and there is no connection to keep open.
 builder.Services.AddRazorComponents();

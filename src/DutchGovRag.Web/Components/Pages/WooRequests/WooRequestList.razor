@@ -2,15 +2,22 @@
 @using DutchGovRag.Application.Features.WooRequests
 @using DutchGovRag.Domain.Calendar
 @using DutchGovRag.Domain.WooRequests
+@using Microsoft.Extensions.Options
 @attribute [Authorize(Roles = Roles.WooOfficer)]
 @inject ListWooRequestsHandler Handler
 @inject TimeProvider Clock
+@inject IOptions<WooRequestRetention> Retention
 
 <PageTitle>Woo-verzoeken</PageTitle>
 
 <h1>Woo-verzoeken</h1>
 
 <p><a class="button" href="/woo-verzoeken/nieuw">Mail invoeren</a></p>
+
+<p>
+    Een verzoek wordt @Retention.Value.DaysAfterReview dagen na de beoordeling automatisch verwijderd, met de mail en het logboek.
+    Een verzoek dat nog niet is beoordeeld, blijft staan.
+</p>
 
 @if (_requests.Count == 0)
 {
