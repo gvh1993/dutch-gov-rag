@@ -12,9 +12,11 @@ public sealed class ChunkIndexer(
     /// <summary>Chunks per request to the embedding model. Small enough to finish well within a timeout on a CPU.</summary>
     private const int BatchSize = 16;
 
+    /// <summary>Replaces all chunks of a law or document; see <see cref="IChunkWriter.ReplaceAsync"/>.</summary>
     /// <returns>The number of questions that were written.</returns>
     public async Task<int> IndexAsync(
-        string documentId, IReadOnlyList<string> readerGroups, IReadOnlyList<DocumentChunk> chunks, CancellationToken cancellationToken)
+        string documentId, IReadOnlyList<string> readerGroups, string? sourceFingerprint, IReadOnlyList<DocumentChunk> chunks,
+        CancellationToken cancellationToken)
     {
         var embedded = new List<EmbeddedChunk>(chunks.Count);
 
@@ -30,7 +32,7 @@ public sealed class ChunkIndexer(
             }
         }
 
-        await chunkWriter.ReplaceAsync(documentId, readerGroups, embedded, cancellationToken);
+        await chunkWriter.ReplaceAsync(documentId, readerGroups, sourceFingerprint, embedded, cancellationToken);
 
         return embedded.Sum(chunk => chunk.Questions.Count);
     }

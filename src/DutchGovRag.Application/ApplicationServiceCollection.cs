@@ -29,6 +29,7 @@ public static class ApplicationServiceCollection
             .AddSingleton(provider => provider.GetRequiredService<IOptions<ImportOptions>>().Value)
             .AddTransient<QuestionWriter>()
             .AddTransient<ChunkIndexer>()
+            .AddTransient<LawIndexer>()
             .AddSingleton<ModelLimiter>();
     }
 }

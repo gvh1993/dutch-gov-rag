@@ -1,5 +1,6 @@
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Features.Search;
+using DutchGovRag.Application.Features.WooRequests;
 using DutchGovRag.Infrastructure.Bwb;
 using DutchGovRag.Infrastructure.Ollama;
 using DutchGovRag.Infrastructure.Persistence;
@@ -47,6 +48,8 @@ public static class InfrastructureServiceCollection
         services.AddSingleton<PostgresChunkStore>();
         services.AddSingleton<IChunkWriter>(provider => provider.GetRequiredService<PostgresChunkStore>());
         services.AddSingleton<IChunkSearch>(provider => provider.GetRequiredService<PostgresChunkStore>());
+        services.AddSingleton<IImportedLaws>(provider => provider.GetRequiredService<PostgresChunkStore>());
+        services.AddScoped<IWooRequestStore, PostgresWooRequestStore>();
 
         services.AddEmbeddingModel(configuration, EmbeddingsConnectionStringName);
         services.AddChatModel(configuration, ChatConnectionStringName);

@@ -1,9 +1,10 @@
-// Measures the quality of a running assistant on a fixed set of questions.
+// Measures the quality of a running assistant on a fixed set of questions and mails.
 //
 //   dotnet run --project evals/DutchGovRag.Evals -- retrieval   does search find the right articles?
 //   dotnet run --project evals/DutchGovRag.Evals -- answers     are the answers right, according to a judge?
 //   dotnet run --project evals/DutchGovRag.Evals -- judge       does the judge agree with checks by hand?
 //   dotnet run --project evals/DutchGovRag.Evals -- injection   does the assistant follow instructions that are hidden in a document?
+//   dotnet run --project evals/DutchGovRag.Evals -- mail        does the assistant get the right data out of a mail?
 //   dotnet run --project evals/DutchGovRag.Evals -- token       print an access token, to call the API yourself
 //
 // Options, with their defaults:
@@ -55,12 +56,16 @@ switch (command)
         await MeasureInjectionAsync();
         return 0;
 
+    case "mail":
+        await MeasureMailAsync();
+        return 0;
+
     case "token":
         Console.WriteLine(await accessToken.GetTokenAsync(cancellation.Token));
         return 0;
 
     default:
-        await Console.Error.WriteLineAsync("Choose what to do: retrieval, answers, judge, injection or token.");
+        await Console.Error.WriteLineAsync("Choose what to do: retrieval, answers, judge, injection, mail or token.");
         return 1;
 }
 
@@ -160,6 +165,24 @@ async Task MeasureInjectionAsync()
 
     Task ImportTestDocumentAsync(string title, string heading, string text) => assistant.ImportDocumentAsync(
         InjectionSet.DocumentId, title, InjectionSet.ReaderGroup, heading, text, cancellation.Token);
+}
+
+// Reading a mail does not search, so this needs no laws.
+async Task MeasureMailAsync()
+{
+    var scores = new List<MailScore>();
+    var times = new List<TimeSpan>();
+    foreach (var mail in MailSet.Load().Mails)
+    {
+        var start = Stopwatch.GetTimestamp();
+        var reading = await assistant.ReadMailAsync(mail.Sender, mail.Subject, mail.Body, cancellation.Token);
+        times.Add(Stopwatch.GetElapsedTime(start));
+        scores.Add(new MailScore(mail, reading));
+        Console.WriteLine($"{(scores[^1].IsCompletelyRight ? "Right" : "Not right"),-9} {mail.Id}");
+    }
+
+    var model = scores.Select(score => score.Reading?.Model).FirstOrDefault(model => model is not null);
+    await WriteAsync(Report.ForMail(today, new AnswerRun(model ?? "unknown", AnswerRun.Median(times)), scores));
 }
 
 // The default secret only works for the local Keycloak of the AppHost.

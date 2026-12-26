@@ -13,23 +13,36 @@ internal sealed class BwbLawSource(HttpClient httpClient) : ILawSource
 {
     public static readonly Uri BaseAddress = new("https://repository.officiele-overheidspublicaties.nl/bwb/");
 
-    public async Task<Law?> GetInForceAsync(BwbId id, DateOnly date, CancellationToken cancellationToken)
+    public async Task<LawSourceResult> GetInForceAsync(
+        BwbId id, DateOnly date, string? knownFingerprint, CancellationToken cancellationToken)
     {
-        var manifest = await GetXmlAsync($"{id}/manifest.xml", cancellationToken);
-        if (manifest is null || BwbManifest.FindFileInForce(manifest, date) is not { } file)
+        if (await GetAsync($"{id}/manifest.xml", cancellationToken) is not { } manifest)
         {
-            return null;
+            return new LawSourceResult.Unknown();
         }
 
-        var document = await GetXmlAsync($"{id}/{file}", cancellationToken)
-            ?? throw new InvalidDataException($"The manifest of {id} lists '{file}', but the file does not exist.");
+        if (BwbManifest.FindInForce(Load(manifest), date) is not { } version)
+        {
+            return new LawSourceResult.NotInForce();
+        }
 
-        return BwbXmlParser.Parse(id, document);
+        // The hash, and not the name of the version: a version can get another file under the same name. Do not calculate the
+        // hash of the file to compare them: for files from before about 2021 it is the hash of a compressed copy.
+        if (version.Hash == knownFingerprint)
+        {
+            return new LawSourceResult.Unchanged();
+        }
+
+        var file = await GetAsync($"{id}/{version.File}", cancellationToken)
+            ?? throw new InvalidDataException($"The manifest of {id} lists '{version.File}', but the file does not exist.");
+
+        return new LawSourceResult.Found(BwbXmlParser.Parse(id, Load(file)), version.Hash);
     }
 
-    private async Task<XDocument?> GetXmlAsync(string path, CancellationToken cancellationToken)
+    /// <returns>The content, or null when it does not exist.</returns>
+    private async Task<byte[]?> GetAsync(string path, CancellationToken cancellationToken)
     {
-        using var response = await httpClient.GetAsync(path, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var response = await httpClient.GetAsync(path, cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return null;
@@ -37,7 +50,8 @@ internal sealed class BwbLawSource(HttpClient httpClient) : ILawSource
 
         response.EnsureSuccessStatusCode();
 
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        return await XDocument.LoadAsync(stream, LoadOptions.PreserveWhitespace, cancellationToken);
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken);
     }
+
+    private static XDocument Load(byte[] content) => XDocument.Load(new MemoryStream(content), LoadOptions.PreserveWhitespace);
 }

@@ -7,7 +7,7 @@ using Pgvector;
 namespace DutchGovRag.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261224133959_AddChunkQuestions : Migration
+public partial class _20261226180655_AddChunkQuestions : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
