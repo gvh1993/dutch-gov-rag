@@ -36,6 +36,7 @@ dotnet run --project src/DutchGovRag.AppHost
 - A use case is a class in `Application` whose name ends with `Handler`; it is registered by that name. Rules for input that every host needs go in a type of `Domain`, such as `Question`.
 - Prefer a rich domain model: a rule belongs in the type that it is about, and that type cannot exist when the rule is broken. `WooRequestProposal` is the example. A limit that only exists because of a model or a database is not a domain rule.
 - A handler with more than one outcome returns its own closed result type, such as `ReadMailResult`, and the host translates it. No `null` for "not found", no general `Result<T>`. Exceptions are for what should not happen.
+- **Simple and clear comes first.** Someone who reads a piece of code for the first time, or again after a year, must understand it at once. A name says exactly what the thing does, and the thing does nothing else. Write the simplest code that works. Prefer steps that you can read from top to bottom over callbacks, retry loops and clever generic code. A comment says why, not what.
 - Add a port to `Application` together with its first use case, not before.
 - Use models only through `IEmbeddingGenerator` and `IChatClient`. Ollama types stay in `Infrastructure`, and so does Entity Framework Core ([ADR 14](docs/adr/0014-entity-framework-core-for-storage.md)).
 - Package versions go in `Directory.Packages.props`, not in a project file.
@@ -44,7 +45,7 @@ dotnet run --project src/DutchGovRag.AppHost
 ## Rules that must not break
 
 - **No answer without a valid citation.** Citations and links come from the database, never from the model. Show text of the model as text, never as HTML or Markdown ([ADR 4](docs/adr/0004-only-answers-with-valid-citations.md)).
-- **No value from a mail that is not in that mail.** Take over the text of the mail, never that of the model, and only propose: recording needs an employee ([ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md)).
+- **No value from a mail that is not in that mail.** Take over the text of the mail, never that of the model, and only propose: recording needs an employee ([ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md)). Everything that changes a `WooRequest` goes through its methods, with an `Employee`, and ends up in its log ([ADR 17](docs/adr/0017-an-employee-decides-on-every-request.md)).
 - **One chunk, one citation.** Do not combine articles in a chunk ([ADR 2](docs/adr/0002-one-citation-per-chunk.md)).
 - **Public sources only.** Use official open data, and do not work around the bot protection of a website. Never commit personal data; use made-up data for examples and tests, such as `samples/mail`.
 - **Free and local by default.** Ask before adding a paid service or anything that needs an account.
@@ -57,7 +58,7 @@ dotnet run --project src/DutchGovRag.AppHost
 
 ## Evals
 
-After a change to chunking, embeddings, search, the answer prompt or a model, run the [evals](README.md#evals) and commit the new reports, so the pull request shows the score before and after. Start with an empty database. Do not change questions, expected points, expected articles or attacks to improve a score. After a change to the judge, measure the judge as well.
+After a change to chunking, embeddings, search, a prompt or a model, run the [evals](README.md#evals) and commit the new reports, so the pull request shows the score before and after. Start with an empty database. Do not change questions, expected points, expected articles, attacks, mails or expected values to improve a score. After a change to the judge, measure the judge as well.
 
 ## When to write an ADR
 
@@ -72,8 +73,9 @@ Do this without being asked, before you ask the owner to look at it. Repeat the 
 1. **Read the README again from top to bottom** next to the diff, not only the part you changed: the diagram, the endpoints, the limitations and the roadmap. Do the same for the glossary and the ADRs that the change touches.
 2. **Look for missing tests.** Is every new rule tested, also when it should refuse something? Do the commands and files that the README mentions still work? Break the important rules on purpose and check that a test fails.
 3. **Look at the design again.** Does every piece of data, such as a column, belong where it is now?
-4. **Review the whole diff** with `/code-review`. Fix what is real, and check a database or volume from before the change too.
-5. **Say in the pull request** what the review found, what you fixed, and what you left and why.
+4. **Read the code as if you see it for the first time.** Does every name say what it does, and is every method clear without its comment? If not, make the code simpler; do not add a comment to explain it.
+5. **Review the whole diff** with `/code-review`. Fix what is real, and check a database or volume from before the change too.
+6. **Say in the pull request** what the review found, what you fixed, and what you left and why.
 
 ## Pull requests
 

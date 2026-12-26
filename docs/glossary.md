@@ -20,6 +20,8 @@ The AI terms in this repository, in plain words, with the place where they are u
 | --- | --- | --- |
 | **Data extraction** | Getting fixed fields, such as a name or a period, out of free text. | Reads a request for information from a mail ([ADR 15](adr/0015-only-words-of-the-mail-in-a-proposal.md)) |
 | **Structured output** | The model must reply in a fixed form, such as JSON with given fields. The server only lets it choose tokens that fit. It guarantees the form, not that the values are right. | The proposal for a mail, and the reply of the judge in the evals |
+| **Human in the loop** | A person decides before the output of a model has any effect. It only helps when that person can see what the output is based on. | An employee approves, corrects or rejects every request ([ADR 17](adr/0017-an-employee-decides-on-every-request.md)) |
+| **Automation bias** | People tend to trust what a computer has filled in, and miss its mistakes. | The main risk that is left when an employee approves a proposal |
 
 ## Finding the right text
 
@@ -39,6 +41,7 @@ The AI terms in this repository, in plain words, with the place where they are u
 | --- | --- | --- |
 | **Eval** | A fixed set of questions with expected results, to score the quality of an AI application. A test passes or fails; an eval gives a score that you compare before and after a change. | [Evals](../README.md#evals) |
 | **Retrieval score** | How often search finds the text that is needed. It is measured apart from the answer, so you know which of the two to improve. | [Report](evals/retrieval.md) |
+| **Precision and recall** | Recall: how much of what should be found was found. Precision: how much of what was found should be there. Copying the whole mail gives a perfect recall and a bad precision, so you need both. | The missed and the extra items when reading a mail ([ADR 18](adr/0018-a-score-per-field-for-mail.md)) |
 | **LLM as judge** | A language model that scores the answers of another one. It makes mistakes too, so it must be measured as well. | Qwen 3.5 checks each expected point ([ADR 6](adr/0006-a-judge-that-checks-points.md)) |
 | **Groundedness** | Whether the sources support every claim in an answer. A complete answer can still contain a made-up claim. | Planned, step 7 |
 

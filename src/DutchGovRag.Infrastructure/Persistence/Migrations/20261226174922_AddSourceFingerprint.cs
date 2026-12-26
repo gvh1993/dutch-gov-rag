@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace DutchGovRag.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261226005819_AddSourceFingerprint : Migration
+public partial class _20261226174922_AddSourceFingerprint : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
