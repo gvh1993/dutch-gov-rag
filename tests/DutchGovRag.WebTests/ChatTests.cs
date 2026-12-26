@@ -34,6 +34,17 @@ public class ChatTests(WebFactory factory)
         page.Address.AbsolutePath.Should().Be(path);
     }
 
+    /// <summary>These tests have no database, so the application responds but is not ready.</summary>
+    [Test]
+    public async Task Readiness_GivenDatabaseUnreachable_ShouldBeUnavailable()
+    {
+        using var browser = factory.OpenBrowser();
+
+        var page = await browser.OpenAsync("/health/ready");
+
+        page.Status.Should().Be(HttpStatusCode.ServiceUnavailable);
+    }
+
     [Test]
     public async Task Page_GivenLogin_ShouldSayThatItIsAnAi()
     {

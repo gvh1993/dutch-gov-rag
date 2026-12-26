@@ -40,7 +40,8 @@ dotnet run --project src/DutchGovRag.AppHost
 - Add a port to `Application` together with its first use case, not before.
 - Use models only through `IEmbeddingGenerator` and `IChatClient`. Ollama types stay in `Infrastructure`, and so does Entity Framework Core ([ADR 14](docs/adr/0014-entity-framework-core-for-storage.md)).
 - Package versions go in `Directory.Packages.props`, not in a project file.
-- The PostgreSQL image is named in `AppHost.cs` and in `RagApiFactory.cs`, the Keycloak image in `AppHost.cs`, `KeycloakServer.cs` and `WebFactory.cs`. Change all of them.
+- `AppHost.cs` is for development, `compose.yaml` for any other host ([ADR 20](docs/adr/0020-one-set-of-containers.md)). A new setting, service or model goes in both.
+- The PostgreSQL image is named in `AppHost.cs`, `compose.yaml` and `RagApiFactory.cs`, the Keycloak image in `AppHost.cs`, `compose.yaml`, `KeycloakServer.cs` and `WebFactory.cs`. Change all of them.
 
 ## Rules that must not break
 
@@ -55,7 +56,7 @@ dotnet run --project src/DutchGovRag.AppHost
 - **Only the role `woo-officer` sees Woo requests:** every page about them has `[Authorize(Roles = Roles.WooOfficer)]`, because the mails contain personal data.
 - **MCP tools only search and read** ([ADR 13](docs/adr/0013-an-mcp-server-that-only-searches-and-reads.md)). They call the handlers in `Application`, and who is asking comes from the token, never from an argument. Their descriptions are instructions for a model: change them with care.
 - **A refresh never removes the text of a law because the source is unclear.** Only when its manifest says that no version is in force ([ADR 16](docs/adr/0016-laws-refreshed-by-fingerprint.md)).
-- **Importing needs the role `law-importer` or `document-importer`** and stays limited to Development until the assistant can run on another host (see the roadmap), and so does the automatic refresh of laws.
+- **Importing needs the role `law-importer` or `document-importer`.** Importing internal documents stays limited to Development until overlapping imports of one document are solved ([ADR 10](docs/adr/0010-access-per-document-in-the-query.md)).
 
 ## Evals
 

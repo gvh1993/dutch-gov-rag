@@ -75,7 +75,7 @@ curl -X PUT http://localhost:5080/laws/BWBR0045754 -H "Authorization: Bearer $TO
 
 Open `http://localhost:5090`, log in as `jurist` with password `demo`, and ask *"Binnen hoeveel tijd moet de overheid op mijn Woo-verzoek beslissen?"* Or open *Woo-verzoeken* and submit a [made-up mail](samples/mail).
 
-[Use it](docs/use-it.md) explains the rest: a GPU or a larger model, the API, access per document, reviewing a request, and connecting an AI application.
+No .NET? [Run it on another host](docs/run-on-another-host.md) only needs Docker. [Use it](docs/use-it.md) explains the rest: a GPU or a larger model, the API, access per document, reviewing a request, and connecting an AI application.
 
 ## Tests
 
