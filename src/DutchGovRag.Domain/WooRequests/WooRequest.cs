@@ -53,7 +53,7 @@ public sealed class WooRequest
     /// <summary>What the employee has to look at. Stays the same after the review.</summary>
     public IReadOnlyList<ProposalProblem> Problems => _problems;
 
-    /// <summary>The language model that read the mail. Null when an employee does that, or when the provider does not report it.</summary>
+    /// <summary>The language model that read the mail. Null when there is no proposal, because an employee reads the mail without help.</summary>
     public string? Model { get; private init; }
 
     /// <summary>In the order in which it happened.</summary>
@@ -64,7 +64,7 @@ public sealed class WooRequest
 
     /// <summary>A mail that a language model has read.</summary>
     public static WooRequest FromProposal(
-        IncomingMail mail, WooRequestProposal proposal, string? model, DateOnly receivedOn, Employee by, DateTimeOffset now)
+        IncomingMail mail, WooRequestProposal proposal, string model, DateOnly receivedOn, Employee by, DateTimeOffset now)
     {
         var request = new WooRequest(mail, receivedOn, by, now)
         {

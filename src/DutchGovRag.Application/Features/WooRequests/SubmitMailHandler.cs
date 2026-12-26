@@ -7,13 +7,16 @@ namespace DutchGovRag.Application.Features.WooRequests;
 /// <summary>Puts a mail in the list of requests to review, with the proposal of the language model.</summary>
 public sealed class SubmitMailHandler(ReadMailHandler reader, IWooRequestStore store, TimeProvider clock)
 {
+    /// <summary>For a provider that does not report its model. The employee still has to know that the values come from an AI.</summary>
+    internal const string UnknownModel = "unknown";
+
     public async Task<SubmitMailResult> HandleAsync(IncomingMail mail, DateOnly receivedOn, Employee by, CancellationToken cancellationToken)
     {
         switch (await reader.HandleAsync(mail, by.Id, cancellationToken))
         {
             case ReadMailResult.WooRequest found:
                 return await AddAsync(
-                    WooRequest.FromProposal(mail, found.Proposal, found.Model, receivedOn, by, clock.GetUtcNow()), cancellationToken);
+                    WooRequest.FromProposal(mail, found.Proposal, found.Model ?? UnknownModel, receivedOn, by, clock.GetUtcNow()), cancellationToken);
             case ReadMailResult.OtherMail:
                 return new SubmitMailResult.OtherMail();
             case ReadMailResult.TooLong:
