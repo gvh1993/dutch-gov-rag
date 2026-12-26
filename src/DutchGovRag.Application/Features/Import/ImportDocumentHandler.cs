@@ -6,12 +6,17 @@ namespace DutchGovRag.Application.Features.Import;
 public sealed class ImportDocumentHandler(ChunkIndexer indexer)
 {
     /// <summary>Imports a document. A previous import with the same id is replaced, including who may read it.</summary>
-    /// <returns>The number of chunks.</returns>
-    public async Task<int> HandleAsync(InternalDocument document, CancellationToken cancellationToken)
+    public async Task<ImportDocumentResult> HandleAsync(InternalDocument document, CancellationToken cancellationToken)
     {
+        // A paragraph is never split, and a very long one would push the instructions out of the prompt.
+        if (document.Sections.SelectMany(section => section.Paragraphs).Any(paragraph => paragraph.Length > DocumentChunker.MaxTextLength))
+        {
+            return new ImportDocumentResult.ParagraphTooLong();
+        }
+
         var chunks = DocumentChunker.Split(document);
         await indexer.IndexAsync(document.Id.Value, document.ReaderGroups, chunks, cancellationToken);
 
-        return chunks.Count;
+        return new ImportDocumentResult.Imported(chunks.Count);
     }
 }
