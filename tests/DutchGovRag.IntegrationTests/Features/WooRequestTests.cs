@@ -43,6 +43,15 @@ public class WooRequestTests(RagApiFactory factory)
         request.Log.Should().ContainSingle().Which.By.Should().Be(Employee);
     }
 
+    /// <summary>Otherwise it looks like a request without a proposal, and nobody is warned that an AI chose the values.</summary>
+    [Test]
+    public async Task Submit_GivenProviderThatDoesNotNameItsModel_ShouldStillSayThatAModelReadIt()
+    {
+        var result = await CreateSubmitHandler(Reply, model: null).HandleAsync(CreateMail(), ReceivedOn, Employee, CancellationToken.None);
+
+        (await GetAsync(result.Should().BeOfType<SubmitMailResult.Submitted>().Subject.Id)).Model.Should().Be("unknown");
+    }
+
     [Test]
     public async Task Submit_GivenOtherMail_ShouldStoreNothingUntilTheEmployeeWantsIt()
     {
@@ -181,8 +190,8 @@ public class WooRequestTests(RagApiFactory factory)
         return result.Should().BeOfType<SubmitMailResult.Submitted>().Subject.Id;
     }
 
-    private SubmitMailHandler CreateSubmitHandler(string reply) => new(
-        new ReadMailHandler(new FixedChatClient(reply), new ModelLimiter(Options.Create(new ModelLimits()))),
+    private SubmitMailHandler CreateSubmitHandler(string reply, string? model = FakeChatClient.Model) => new(
+        new ReadMailHandler(new FixedChatClient(reply, model), new ModelLimiter(Options.Create(new ModelLimits()))),
         Get<IWooRequestStore>(),
         TimeProvider.System);
 
@@ -198,11 +207,11 @@ public class WooRequestTests(RagApiFactory factory)
     private T Get<T>()
         where T : notnull => factory.Services.GetRequiredService<T>();
 
-    private sealed class FixedChatClient(string reply) : IChatClient
+    private sealed class FixedChatClient(string reply, string? model) : IChatClient
     {
         public Task<ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)) { ModelId = FakeChatClient.Model });
+            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)) { ModelId = model });
 
         public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
             IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
