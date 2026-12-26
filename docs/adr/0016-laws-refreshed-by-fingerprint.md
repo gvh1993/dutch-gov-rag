@@ -33,4 +33,4 @@ The public repository has a manifest for each law, with every version, its perio
 - The hash cannot be used to check a download. For older files it does not match the file: it seems to be the hash of a compressed copy.
 - Only the text is refreshed. After a change of the embedding model or the way of splitting, the laws have to be imported again.
 - Every instance of the API checks for itself. The result is right, but the work is done more than once.
-- New texts are not measured with the [evals](../../README.md#evals). A new version can change the score, and a changed article can make an expected answer outdated.
+- New texts are not measured with the [evals](../evals/README.md). A new version can change the score, and a changed article can make an expected answer outdated.

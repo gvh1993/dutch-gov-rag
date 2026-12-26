@@ -18,6 +18,6 @@ The assistant must cite the source of every answer, and say so when it does not 
 ## Consequences
 
 - There is no answer without a source. A good answer is lost when the model forgets the citation; we prefer that to an answer that cannot be checked.
-- The check does not prove that the source supports the claim. The evals in step 2 should measure that.
+- The check does not prove that the source supports the claim. The [evals](../evals/README.md) do not measure that either.
 - When search misses the right article, the assistant can give a convincing but incomplete answer from other articles. "Wanneer mag een Woo-verzoek geweigerd worden?" gives general rules from the Awb, without the grounds for refusal in the Wet open overheid ([ADR 3](0003-local-embeddings-with-bge-m3.md)).
 - The answer arrives all at once, because it can only be checked when it is complete. Streaming would show text that is withdrawn later.

@@ -11,7 +11,7 @@ namespace DutchGovRag.IntegrationTests;
 
 /// <summary>
 /// The whole login of an AI application: the MCP client finds the login server, the user logs in there in a browser, and
-/// the client gets a token. The settings of the realm, the API and the instructions in the README must match.
+/// the client gets a token. The settings of the realm, the API and the instructions in docs/use-it.md must match.
 /// </summary>
 [ClassDataSource<RagApiFactory, KeycloakServer>(Shared = [SharedType.PerTestSession, SharedType.PerTestSession])]
 public class McpLoginTests(RagApiFactory factory, KeycloakServer keycloak)
