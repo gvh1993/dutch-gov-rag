@@ -1,0 +1,129 @@
+@page "/woo-verzoeken/{Id:guid}"
+@using DutchGovRag.Domain.WooRequests
+@attribute [Authorize(Roles = Roles.WooOfficer)]
+
+<PageTitle>Woo-verzoek</PageTitle>
+
+<p><a href="/woo-verzoeken">Alle Woo-verzoeken</a></p>
+
+@if (_request is not null)
+{
+    <h1>Woo-verzoek <span class="status">@DutchText.Of(_request.Status)</span></h1>
+
+    @if (_alreadyReviewed)
+    {
+        <p class="problem" role="alert">Iemand anders heeft dit verzoek al beoordeeld. Jouw keuze is niet opgeslagen.</p>
+    }
+
+    <p>
+        Beslissen uiterlijk op <strong>@DutchText.Of(_request.Deadline.Date)</strong>: vier weken na ontvangst op @DutchText.Of(_request.ReceivedOn),
+        en nooit in een weekend of op een feestdag (<a href="https://wetten.overheid.nl/BWBR0045754" target="_blank" rel="noopener">Woo, artikel 4.4</a>).
+        Zonder verdaging of opschorting.
+    </p>
+
+    <div class="review">
+        <section>
+            <h2>De mail</h2>
+            <dl>
+                <dt>Afzender</dt><dd>@_request.Mail.Sender</dd>
+                <dt>Onderwerp</dt><dd>@_request.Mail.Subject</dd>
+            </dl>
+            <pre class="mail">@_request.Mail.Body</pre>
+        </section>
+
+        <section>
+            @if (_showForms)
+            {
+                <h2>Controleer de gegevens</h2>
+                <p class="notice">
+                    @if (_request.Model is null)
+                    {
+                        <text>Er is geen voorstel. Neem de gegevens zelf over uit de mail.</text>
+                    }
+                    else
+                    {
+                        <text><strong>Voorstel van een AI</strong> (@_request.Model). De woorden staan in de mail, maar het kunnen de verkeerde zijn. Vergelijk ze met de mail.</text>
+                    }
+                </p>
+                @if (_request.Problems.Count > 0)
+                {
+                    <ul class="problem">
+                        @foreach (var problem in _request.Problems)
+                        {
+                            <li>@DutchText.Of(problem)</li>
+                        }
+                    </ul>
+                }
+
+                <EditForm Model="Approval" FormName="approve" OnValidSubmit="ApproveAsync">
+                    <DataAnnotationsValidator />
+
+                    <label for="applicant">Aanvrager</label>
+                    <InputText id="applicant" @bind-Value="Approval!.Applicant" required maxlength="500" />
+                    <ValidationMessage For="() => Approval!.Applicant" />
+
+                    <label for="information">Gevraagde informatie, één per regel</label>
+                    <InputTextArea id="information" @bind-Value="Approval!.RequestedInformation" rows="6" required maxlength="20000" />
+                    <ValidationMessage For="() => Approval!.RequestedInformation" />
+
+                    <label for="period">Periode (mag leeg zijn)</label>
+                    <InputText id="period" @bind-Value="Approval!.Period" maxlength="500" />
+                    <ValidationMessage For="() => Approval!.Period" />
+
+                    <label for="received">Ontvangen op</label>
+                    <InputDate id="received" @bind-Value="Approval!.ReceivedOn" required />
+                    <ValidationMessage For="() => Approval!.ReceivedOn" />
+
+                    <button type="submit">Goedkeuren en vastleggen</button>
+                </EditForm>
+
+                <h2 class="separate">Of wijs het voorstel af</h2>
+                <p>Bijvoorbeeld omdat de mail geen Woo-verzoek is, of dubbel. Dit is geen besluit op het verzoek zelf.</p>
+                <EditForm Model="Rejection" FormName="reject" OnValidSubmit="RejectAsync">
+                    <DataAnnotationsValidator />
+                    <label for="reason">Reden</label>
+                    <InputText id="reason" @bind-Value="Rejection!.Reason" required maxlength="1000" />
+                    <ValidationMessage For="() => Rejection!.Reason" />
+                    <button type="submit" class="secondary">Afwijzen</button>
+                </EditForm>
+            }
+            else
+            {
+                <h2>@(_request.Status == WooRequestStatus.Approved ? "Vastgelegd" : "Niet vastgelegd voorstel")</h2>
+                <dl>
+                    <dt>Aanvrager</dt><dd>@(_request.Applicant ?? "Onbekend")</dd>
+                    <dt>Gevraagde informatie</dt>
+                    <dd>
+                        <ul>
+                            @foreach (var item in _request.RequestedInformation)
+                            {
+                                <li>@item</li>
+                            }
+                        </ul>
+                    </dd>
+                    <dt>Periode</dt><dd>@(_request.Period ?? "Niet genoemd")</dd>
+                </dl>
+            }
+        </section>
+    </div>
+
+    <section>
+        <h2>Logboek</h2>
+        <ol class="log">
+            @foreach (var entry in _request.Log)
+            {
+                <li>
+                    @DutchText.Of(entry.At), @entry.By.Name: <strong>@DutchText.Of(entry.Action)</strong>
+                    @if (entry.Field is { } field)
+                    {
+                        <text>@DutchText.Of(field), van <del>@(entry.OldValue ?? "leeg")</del> naar <ins>@(entry.NewValue ?? "leeg")</ins></text>
+                    }
+                    @if (entry.Reason is not null)
+                    {
+                        <text>met als reden: @entry.Reason</text>
+                    }
+                </li>
+            }
+        </ol>
+    </section>
+}

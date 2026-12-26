@@ -1,5 +1,6 @@
 using DotNet.Testcontainers.Builders;
 using DutchGovRag.Application.Features.Search;
+using DutchGovRag.Application.Features.WooRequests;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -29,6 +30,8 @@ public sealed class WebFactory : WebApplicationFactory<Program>, IAsyncInitializ
         .Build();
 
     internal FakeSources Sources { get; } = new();
+
+    internal InMemoryWooRequests WooRequests { get; } = new();
 
     public async Task InitializeAsync()
     {
@@ -60,6 +63,7 @@ public sealed class WebFactory : WebApplicationFactory<Program>, IAsyncInitializ
         builder.UseSetting("Login:ClientSecret", Secret);
 
         builder.ConfigureTestServices(services => services
+            .AddSingleton<IWooRequestStore>(WooRequests)
             .AddSingleton<IChunkSearch>(Sources)
             .AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(Sources)
             .AddSingleton<IChatClient>(Sources));

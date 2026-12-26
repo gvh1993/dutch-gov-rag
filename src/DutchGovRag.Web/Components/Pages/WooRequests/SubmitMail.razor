@@ -1,0 +1,64 @@
+@page "/woo-verzoeken/nieuw"
+@using DutchGovRag.Application.Features.WooRequests
+@attribute [Authorize(Roles = Roles.WooOfficer)]
+@attribute [StreamRendering]
+
+<PageTitle>Mail invoeren</PageTitle>
+
+<p><a href="/woo-verzoeken">Alle Woo-verzoeken</a></p>
+<h1>Mail invoeren</h1>
+
+<p class="notice">
+    <strong>Een AI leest de mail en doet een voorstel.</strong> Dat kan fout zijn: jij beoordeelt het daarna.
+    Dit is een demo. Gebruik alleen verzonnen mails, geen echte persoonsgegevens.
+</p>
+
+<EditForm Model="Input" FormName="mail" OnValidSubmit="SubmitAsync" Enhance>
+    <DataAnnotationsValidator />
+
+    <label for="sender">Afzender</label>
+    <InputText id="sender" @bind-Value="Input!.Sender" required maxlength="500" placeholder="Eva Smit &lt;eva@example.com&gt;" />
+    <ValidationMessage For="() => Input!.Sender" />
+
+    <label for="subject">Onderwerp</label>
+    <InputText id="subject" @bind-Value="Input!.Subject" maxlength="1000" />
+    <ValidationMessage For="() => Input!.Subject" />
+
+    <label for="received">Ontvangen op</label>
+    <InputDate id="received" @bind-Value="Input!.ReceivedOn" required />
+    <ValidationMessage For="() => Input!.ReceivedOn" />
+
+    <label for="body">Tekst</label>
+    <InputTextArea id="body" @bind-Value="Input!.Body" rows="12" required maxlength="50000" />
+    <ValidationMessage For="() => Input!.Body" />
+
+    <button type="submit" disabled="@_waiting">Laat de AI lezen</button>
+    <button type="submit" class="secondary" name="Input.WithoutModel" value="true" disabled="@_waiting">Zelf invullen</button>
+</EditForm>
+
+<section aria-live="polite">
+    @if (_waiting)
+    {
+        <p class="waiting">De AI leest de mail. Zonder snelle videokaart kan dat een halve minuut duren.</p>
+    }
+    else if (_result is SubmitMailResult.Submitted { Id: var id })
+    {
+        <p class="waiting">De mail staat klaar. <a href="/woo-verzoeken/@id">Beoordeel het verzoek</a></p>
+    }
+    else if (_result is SubmitMailResult.OtherMail)
+    {
+        <p class="problem" role="alert">De AI ziet hier geen Woo-verzoek in. Er is niets opgeslagen. Is het er wel een? Kies dan <em>Zelf invullen</em>.</p>
+    }
+    else if (_result is SubmitMailResult.TooLong)
+    {
+        <p class="problem" role="alert">Deze mail is te lang voor de AI. Er is niets opgeslagen. Kies <em>Zelf invullen</em>.</p>
+    }
+    else if (_result is SubmitMailResult.Busy)
+    {
+        <p class="problem" role="alert">De AI is nog bezig met je vorige vraag of mail. Wacht even, of kies <em>Zelf invullen</em>.</p>
+    }
+    else if (_failed || _result is SubmitMailResult.Failed)
+    {
+        <p class="problem" role="alert">Het lezen is niet gelukt. Probeer het opnieuw, of kies <em>Zelf invullen</em>.</p>
+    }
+</section>
