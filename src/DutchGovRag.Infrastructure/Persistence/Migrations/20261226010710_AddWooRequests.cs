@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace DutchGovRag.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261226010137_AddWooRequests : Migration
+public partial class _20261226010710_AddWooRequests : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -22,7 +22,6 @@ public partial class _20261226010137_AddWooRequests : Migration
                 requested_information = table.Column<string[]>(type: "text[]", nullable: false),
                 period = table.Column<string>(type: "text", nullable: true),
                 model = table.Column<string>(type: "text", nullable: true),
-                xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                 mail_body = table.Column<string>(type: "text", nullable: false),
                 mail_sender = table.Column<string>(type: "text", nullable: false),
                 mail_subject = table.Column<string>(type: "text", nullable: false)

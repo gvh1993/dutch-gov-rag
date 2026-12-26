@@ -18,7 +18,7 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226010137_AddWooRequests";
+    public override string LastMigrationId => "20261226010710_AddWooRequests";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -61,12 +61,6 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("status");
-
-                b.Property<uint>("Version")
-                    .IsConcurrencyToken()
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasColumnType("xid")
-                    .HasColumnName("xmin");
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Mail", "DutchGovRag.Domain.WooRequests.WooRequest.Mail#IncomingMail", b1 =>
                     {

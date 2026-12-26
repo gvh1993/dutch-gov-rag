@@ -51,17 +51,12 @@ internal sealed class PostgresWooRequestStore(IDbContextFactory<RagDbContext> co
 
                 return result;
             }
-            catch (DbUpdateException exception) when (IsConflict(exception))
+            catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
             {
-                // Someone else saved this request after we read it. A request can only be reviewed once, so this ends.
+                // Someone else changed this request after we read it, and took the next number in its log. A request can only be reviewed once, so this ends.
             }
         }
     }
-
-    /// <summary>The row has another version, or the log already has an entry with the same number. It depends on which one is saved first.</summary>
-    private static bool IsConflict(DbUpdateException exception) =>
-        exception is DbUpdateConcurrencyException
-        || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     private static Task<WooRequest?> FindAsync(RagDbContext context, Guid id, CancellationToken cancellationToken) =>
         context.WooRequests.AsSingleQuery().SingleOrDefaultAsync(request => request.Id == id, cancellationToken);

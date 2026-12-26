@@ -14,8 +14,8 @@ using Pgvector;
 namespace DutchGovRag.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(RagDbContext))]
-[Migration("20261226010137_AddWooRequests")]
-partial class _20261226010137_AddWooRequests
+[Migration("20261226010710_AddWooRequests")]
+partial class _20261226010710_AddWooRequests
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -59,12 +59,6 @@ partial class _20261226010137_AddWooRequests
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("status");
-
-                b.Property<uint>("Version")
-                    .IsConcurrencyToken()
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasColumnType("xid")
-                    .HasColumnName("xmin");
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Mail", "DutchGovRag.Domain.WooRequests.WooRequest.Mail#IncomingMail", b1 =>
                     {

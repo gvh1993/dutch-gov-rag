@@ -105,6 +105,31 @@ public class WooRequestTests(RagApiFactory factory)
         (await GetAsync(id)).Log.Where(entry => entry.Action is WooRequestAction.Approved or WooRequestAction.Rejected).Should().ContainSingle();
     }
 
+    /// <summary>The same, but with a second employee who is always just in time.</summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Review_GivenReviewWhileSaving_ShouldLookAtTheNewState(bool withCorrection)
+    {
+        var id = await SubmitAsync();
+        var seen = new List<WooRequestStatus>();
+
+        await Get<IWooRequestStore>().ReviewAsync(id, request =>
+        {
+            seen.Add(request.Status);
+            if (request.Status == WooRequestStatus.ToReview)
+            {
+                RejectAsync(id).GetAwaiter().GetResult();
+                request.Approve(withCorrection ? Details : new("Eva Smit", request.RequestedInformation, null, ReceivedOn), Employee, DateTimeOffset.UtcNow);
+            }
+
+            return new ReviewResult.Done();
+        }, CancellationToken.None);
+
+        seen.Should().Equal(WooRequestStatus.ToReview, WooRequestStatus.Rejected);
+        (await GetAsync(id)).Status.Should().Be(WooRequestStatus.Rejected);
+    }
+
     [Test]
     public async Task Review_GivenUnknownRequest_ShouldNotFindIt()
     {

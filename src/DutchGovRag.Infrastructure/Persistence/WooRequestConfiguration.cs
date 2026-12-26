@@ -23,9 +23,6 @@ internal sealed class WooRequestConfiguration : IEntityTypeConfiguration<WooRequ
         request.Property(entity => entity.Model).HasColumnName("model");
         request.Ignore(entity => entity.Deadline);
 
-        // PostgreSQL changes this system column with every update of the row. When it differs, someone else was earlier.
-        request.Property<uint>("Version").IsRowVersion();
-
         request.ComplexProperty(entity => entity.Mail, mail =>
         {
             mail.Property(entity => entity.Sender).HasColumnName("mail_sender").HasConversion<StorableText>();
@@ -52,6 +49,7 @@ internal sealed class WooRequestConfiguration : IEntityTypeConfiguration<WooRequ
         entry.ToTable("woo_request_log");
         entry.Property<Guid>("RequestId").HasColumnName("request_id");
         entry.Property(entity => entity.Number).HasColumnName("number").ValueGeneratedNever();
+        // Every change of a request adds an entry. So two changes at the same time have the same number, and one is refused.
         entry.HasKey("RequestId", nameof(WooRequestLogEntry.Number)).HasName("woo_request_log_pkey");
         entry.Property(entity => entity.At).HasColumnName("at");
         entry.Property(entity => entity.Action).HasColumnName("action").HasConversion<string>();
