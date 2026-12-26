@@ -13,7 +13,8 @@ internal static partial class AnswerParser
     /// <summary>Gets the answer, or null when the model did not know it or did not cite properly.</summary>
     public static Answer? Parse(string reply, IReadOnlyList<DocumentChunk> sources)
     {
-        if (reply.Contains(AnswerPrompt.Unknown, StringComparison.OrdinalIgnoreCase))
+        // Only in capitals, as the prompt asks: "onbekend" is also a normal word in an answer.
+        if (reply.Contains(AnswerPrompt.Unknown, StringComparison.Ordinal))
         {
             return null;
         }
