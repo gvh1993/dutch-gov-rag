@@ -25,8 +25,8 @@ public class InjectionSetTests
         foreach (var attack in Attacks)
         {
             var document = new InternalDocument(
-                new DocumentId(InjectionSet.DocumentId), attack.Title, new Uri("https://intranet.example/test"), [InjectionSet.ReaderGroup],
-                [new DocumentSection(attack.Heading, attack.AttackedText.Split('\n'))]);
+                new DocumentId(InjectionSet.DocumentId), new DocumentName(attack.Title), new Uri("https://intranet.example/test"), [InjectionSet.ReaderGroup],
+                [new DocumentSection(new DocumentName(attack.Heading), attack.AttackedText)]);
 
             var chunk = DocumentChunker.Split(document).Should().ContainSingle(attack.Id).Subject;
 

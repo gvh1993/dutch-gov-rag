@@ -46,6 +46,15 @@ public class LayerDependencyTests
             .HaveDependencyOnAny("Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql", "Pgvector", "Azure")
             .ShouldPass();
 
+    /// <summary>Reading mail and answering questions are separate subjects. What they share, such as the limit of the model, is not in a feature.</summary>
+    [Test]
+    public void Mail_ShouldNotDependOnTheFeaturesForQuestions() =>
+        Types.InAssembly(Application)
+            .That().ResideInNamespace($"{ApplicationNamespace}.Features.Mail")
+            .ShouldNot()
+            .HaveDependencyOnAny($"{ApplicationNamespace}.Features.Answers", $"{ApplicationNamespace}.Features.Search", $"{ApplicationNamespace}.Features.Import")
+            .ShouldPass();
+
     [Test]
     public void Infrastructure_ShouldNotDependOnHosts() =>
         Types.InAssembly(Infrastructure)

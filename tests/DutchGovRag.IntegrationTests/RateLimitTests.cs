@@ -57,6 +57,8 @@ public class RateLimitTests(RagApiFactory factory)
         await model.WaitForCallAsync();
 
         (await AskAsync(user)).Should().Be(HttpStatusCode.TooManyRequests);
+        using var mail = await user.PostAsJsonAsync("/mail/proposals", new { sender = "eva@example.com", body = "Graag het advies." });
+        mail.StatusCode.Should().Be(HttpStatusCode.TooManyRequests, "it is the same language model");
         (await SearchAsync(user)).Should().Be(HttpStatusCode.OK, "searching does not need the language model");
         var other = AskAsync(otherUser);
         await model.WaitForCallAsync();
