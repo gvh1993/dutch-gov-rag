@@ -123,7 +123,7 @@ See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md).
 
 - **This is not legal advice.** Always read the cited article.
 - **A valid citation does not prove that the answer is right or complete.** The code checks that a cited source exists, not that it supports the claim. With the Awb (general administrative law) and the Woo imported, *"Wanneer mag een Woo-verzoek geweigerd worden?"* (when may a Woo request be refused?) gets a convincing answer that misses the grounds for refusal in article 5.1 of the Woo.
-- **Search misses some articles.** It finds everything that is needed for 14 of 17 test questions; see [Evals](#evals).
+- **Search misses some articles.** It finds everything that is needed for 14 of 17 test questions; see [Evals](#evals). Hybrid search and rewriting the question did not help; see [ADR 7](docs/adr/0007-no-hybrid-search.md).
 - **Four in ten answers are not fully right.** 12 of 20 test answers are correct, 4 are partly correct and 4 are wrong or missing.
 - **The score does not count made-up claims.** An answer that contains everything it should, and also something wrong, still counts as correct. So the real score can be lower; see step 7 of the [roadmap](#roadmap).
 - **Answers are slow without a GPU:** up to about 40 seconds in our tests on four CPU cores.
