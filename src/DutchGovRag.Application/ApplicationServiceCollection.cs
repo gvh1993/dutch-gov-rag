@@ -1,6 +1,7 @@
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace DutchGovRag.Application;
 
@@ -14,6 +15,8 @@ public static class ApplicationServiceCollection
             .Validate(limits => limits.ModelCallsAtOnce > 0, "RateLimits:ModelCallsAtOnce must be at least 1.")
             .ValidateOnStart();
 
+        services.AddOptions<ImportOptions>().BindConfiguration("Import");
+
         // Every use case is a class whose name ends with Handler, so a new one is registered by itself.
         foreach (var handler in typeof(ApplicationServiceCollection).Assembly.GetTypes()
             .Where(type => type is { IsClass: true, IsAbstract: false } && type.Name.EndsWith("Handler", StringComparison.Ordinal)))
@@ -23,6 +26,8 @@ public static class ApplicationServiceCollection
 
         return services
             .AddSingleton(TimeProvider.System)
+            .AddSingleton(provider => provider.GetRequiredService<IOptions<ImportOptions>>().Value)
+            .AddTransient<QuestionWriter>()
             .AddTransient<ChunkIndexer>()
             .AddSingleton<ModelLimiter>();
     }

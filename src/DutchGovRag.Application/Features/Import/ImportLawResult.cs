@@ -7,7 +7,8 @@ public abstract record ImportLawResult
     {
     }
 
-    public sealed record Imported(string Title, DateOnly ValidFrom, int ArticleCount, int ChunkCount) : ImportLawResult;
+    /// <summary><c>QuestionCount</c> is 0 unless <see cref="ImportOptions.WriteQuestions"/> is on.</summary>
+    public sealed record Imported(string Title, DateOnly ValidFrom, int ArticleCount, int ChunkCount, int QuestionCount) : ImportLawResult;
 
     /// <summary>The law is unknown, or not in force today.</summary>
     public sealed record NotFound : ImportLawResult;

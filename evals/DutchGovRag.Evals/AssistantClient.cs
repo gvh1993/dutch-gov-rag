@@ -49,7 +49,10 @@ internal sealed class AssistantClient(HttpClient httpClient)
     private sealed record SearchResult(string Citation);
 }
 
-internal sealed record ImportedLaw(string Title, DateOnly ValidFrom);
+/// <param name="Title">The name of the law.</param>
+/// <param name="ValidFrom">Start date of the version that was imported.</param>
+/// <param name="Questions">Number of questions that a model wrote to find the articles by; 0 when that option is off.</param>
+internal sealed record ImportedLaw(string Title, DateOnly ValidFrom, int Questions = 0);
 
 /// <param name="Found">False when the assistant says that it does not know the answer.</param>
 /// <param name="Answer">The text that the user sees.</param>

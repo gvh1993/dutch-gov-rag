@@ -35,6 +35,26 @@ public class DocumentAccessTests(RagApiFactory factory)
         response!.Results.Should().ContainSingle().Which.Citation.Should().NotContain("vlieger-een,");
     }
 
+    /// <summary>Questions written for a document can give away as much as the document itself.</summary>
+    [Test]
+    public async Task Search_GivenWrittenQuestions_ShouldNotFindForbiddenDocumentByThem()
+    {
+        await using var api = factory.WithWebHostBuilder(builder => builder.UseSetting("Import:WriteQuestions", "true"));
+        using var importer = api.CreateClient();
+        importer.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create());
+        using var response = await importer.PutAsJsonAsync("/documents/voliere", new
+        {
+            title = "Volière",
+            source = "https://intranet.example/voliere",
+            readerGroups = new[] { "/legal" },
+            sections = new[] { new { heading = "1. Dieren", text = "Dieren maken geluid." } },
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await FindAsync(FakeChatClient.WrittenQuestion, "/legal")).Should().Contain("Volière, 1. Dieren");
+        (await FindAsync(FakeChatClient.WrittenQuestion, "/human-resources")).Should().NotContain("Volière, 1. Dieren");
+    }
+
     [Test]
     public async Task Answer_GivenForbiddenDocument_ShouldNotUseIt()
     {

@@ -24,8 +24,8 @@ public sealed class ImportLawHandler(
         }
 
         var chunks = DocumentChunker.Split(law);
-        await indexer.IndexAsync(law.Id.Value, [Reader.Everyone], chunks, cancellationToken);
+        var questionCount = await indexer.IndexAsync(law.Id.Value, [Reader.Everyone], chunks, cancellationToken);
 
-        return new ImportLawResult.Imported(law.Title, law.ValidFrom, law.Articles.Count, chunks.Count);
+        return new ImportLawResult.Imported(law.Title, law.ValidFrom, law.Articles.Count, chunks.Count, questionCount);
     }
 }

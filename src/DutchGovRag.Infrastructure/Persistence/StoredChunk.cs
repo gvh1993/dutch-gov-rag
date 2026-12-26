@@ -19,4 +19,7 @@ internal sealed class StoredChunk
     public required string Source { get; init; }
 
     public required Vector Embedding { get; init; }
+
+    /// <summary>Empty unless the import writes questions.</summary>
+    public List<StoredQuestion> Questions { get; init; } = [];
 }

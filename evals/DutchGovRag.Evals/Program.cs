@@ -172,9 +172,9 @@ AccessTokenHandler LogIn(string client) => new(
     InnerHandler = new HttpClientHandler(),
 };
 
-// Without a GPU, importing a large law takes minutes.
+// Without a GPU, importing a large law takes minutes; with generated questions, hours.
 HttpClient CreateHttpClient(AccessTokenHandler login) =>
-    new(login, disposeHandler: false) { BaseAddress = assistantAddress, Timeout = TimeSpan.FromMinutes(30) };
+    new(login, disposeHandler: false) { BaseAddress = assistantAddress, Timeout = TimeSpan.FromHours(4) };
 
 // Always import: the report must name the version of the law that was used.
 async Task<IReadOnlyList<ImportedLaw>> ImportLawsAsync()

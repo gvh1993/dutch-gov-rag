@@ -30,13 +30,25 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var question = new Vector(embedding);
 
-        // Without a vector index PostgreSQL compares every chunk: exact, and fast enough for thousands of chunks (ADR 3).
         // The filter on readers is part of the query and runs before the ranking, so a chunk that the reader may not see
-        // never takes the place of one that they may.
-        var rows = await ReadableBy(context, reader)
-            .OrderBy(chunk => chunk.Embedding.CosineDistance(question))
+        // never takes the place of one that they may. The written questions go through the same filter.
+        var readable = ReadableBy(context, reader);
+        var texts = readable
+            .Select(chunk => new { ChunkId = chunk.Id, Distance = chunk.Embedding.CosineDistance(question) });
+        var questions = readable
+            .SelectMany(chunk => chunk.Questions)
+            .Select(written => new { written.ChunkId, Distance = written.Embedding.CosineDistance(question) });
+
+        // Without a vector index PostgreSQL compares every chunk: exact, and fast enough for thousands of chunks (ADR 3).
+        // A chunk is as close as its text or its closest question.
+        var rows = await texts.Concat(questions)
+            .GroupBy(candidate => candidate.ChunkId)
+            .Select(candidates => new { ChunkId = candidates.Key, Distance = candidates.Min(candidate => candidate.Distance) })
+            .OrderBy(nearest => nearest.Distance)
             .Take(limit)
-            .Select(chunk => new { chunk.Citation, chunk.Text, chunk.Source, Distance = chunk.Embedding.CosineDistance(question) })
+            .Join(context.Chunks, nearest => nearest.ChunkId, chunk => chunk.Id,
+                (nearest, chunk) => new { chunk.Citation, chunk.Text, chunk.Source, nearest.Distance })
+            .OrderBy(row => row.Distance)
             .ToListAsync(cancellationToken);
 
         return [.. rows.Select(row => new SearchResult(new DocumentChunk(row.Citation, row.Text, new Uri(row.Source)), 1 - row.Distance))];
@@ -89,6 +101,11 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
             Text = chunk.Chunk.Text,
             Source = chunk.Chunk.Source.OriginalString,
             Embedding = new Vector(chunk.Embedding),
+            Questions = [.. chunk.Questions.Select(question => new StoredQuestion
+            {
+                Text = question.Text,
+                Embedding = new Vector(question.Embedding),
+            })],
         }));
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

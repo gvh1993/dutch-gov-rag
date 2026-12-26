@@ -1,6 +1,6 @@
 // Local development environment: PostgreSQL with pgvector, Ollama, Keycloak, the API and the web application, with the Aspire dashboard for logs and health.
 // Run with `dotnet run --project src/DutchGovRag.AppHost` (or `aspire run`).
-// Options: `-- --Gpu Nvidia` (or AMD) and `-- --ChatModel <name>`; see the README.
+// Options: `-- --Gpu Nvidia` (or AMD), `-- --ChatModel <name>` and `-- --WriteQuestions true`; see the README.
 var builder = DistributedApplication.CreateBuilder(args);
 
 // The integration tests use the same image (RagApiFactory).
@@ -54,6 +54,7 @@ var api = builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.cs
     .WaitFor(embeddings)
     .WithReference(chat)
     .WaitFor(chat)
+    .WithEnvironment("Import__WriteQuestions", builder.Configuration["WriteQuestions"] ?? "false")
     .WithEnvironment("Authentication__Schemes__Bearer__Authority", realm)
     // Without this setting the API refuses a login server without HTTPS.
     .WithEnvironment("Authentication__Schemes__Bearer__RequireHttpsMetadata", "false")

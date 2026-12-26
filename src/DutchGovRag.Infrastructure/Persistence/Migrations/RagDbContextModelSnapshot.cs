@@ -16,7 +16,7 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224130946_InitialSchema";
+    public override string LastMigrationId => "20261224133959_AddChunkQuestions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -77,7 +77,7 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("id");
 
-                b.Property<string[]>("ReaderGroups")
+                b.PrimitiveCollection<string[]>("ReaderGroups")
                     .IsRequired()
                     .HasColumnType("text[]")
                     .HasColumnName("reader_groups");
@@ -86,6 +86,38 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
                     .HasName("documents_pkey");
 
                 b.ToTable("documents");
+            });
+
+        modelBuilder.Entity("DutchGovRag.Infrastructure.Persistence.StoredQuestion", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(id);
+
+                b.Property<long>("ChunkId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("chunk_id");
+
+                b.Property<Vector>("Embedding")
+                    .IsRequired()
+                    .HasColumnType("vector(1024)")
+                    .HasColumnName("embedding");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("question");
+
+                b.HasKey("Id")
+                    .HasName("chunk_questions_pkey");
+
+                b.HasIndex("ChunkId")
+                    .HasDatabaseName("ix_chunk_questions_chunk_id");
+
+                b.ToTable("chunk_questions");
             });
 
         modelBuilder.Entity("DutchGovRag.Infrastructure.Persistence.StoredChunk", b =>
@@ -98,6 +130,21 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("chunks_document_id_fkey");
 
                 b.Navigation("Document");
+            });
+
+        modelBuilder.Entity("DutchGovRag.Infrastructure.Persistence.StoredQuestion", b =>
+            {
+                b.HasOne("DutchGovRag.Infrastructure.Persistence.StoredChunk", null)
+                    .WithMany("Questions")
+                    .HasForeignKey("ChunkId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("chunk_questions_chunk_id_fkey");
+            });
+
+        modelBuilder.Entity("DutchGovRag.Infrastructure.Persistence.StoredChunk", b =>
+            {
+                b.Navigation("Questions");
             });
 #pragma warning restore 612, 618
     }
