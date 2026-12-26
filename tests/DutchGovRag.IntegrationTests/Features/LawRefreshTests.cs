@@ -1,7 +1,9 @@
 using AwesomeAssertions;
 using DutchGovRag.Application.Features.Import;
+using DutchGovRag.Domain.Legislation;
 using DutchGovRag.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -59,6 +61,18 @@ public class LawRefreshTests(RagApiFactory factory)
         (await SearchAsync(client)).Should().Contain(text => text.Contains("Een ballon is van ons."));
     }
 
+    /// <summary>For example because the database is gone for a moment. Only the refresh reads the law, so a text means that it went on.</summary>
+    [Test]
+    public async Task Refresh_GivenCheckThatFails_ShouldTryAgain()
+    {
+        factory.Laws.Set("BWBR0000043", "Vliegerwet", "Een vlieger is geel.");
+        await using var api = (await StartApiAsync("refresh_failure")).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton<IImportedLaws>(new LawsThatFailOnce("BWBR0000043"))));
+        using var client = api.CreateClient();
+
+        await WaitUntilAsync(client, found => found is [var text] && text.Contains("geel"));
+    }
+
     private static async Task<string?> ReadFingerprintAsync(WebApplicationFactory<Program> api) =>
         (await api.Services.GetRequiredService<IImportedLaws>().GetAllAsync(CancellationToken.None))
             .Should().ContainSingle().Which.Fingerprint;
@@ -96,6 +110,22 @@ public class LawRefreshTests(RagApiFactory factory)
             .UseSetting("RateLimits:RequestsPerMinute", "1000")
             .UseSetting("LawRefresh:Enabled", "true")
             .UseSetting("LawRefresh:Interval", "00:00:01"));
+    }
+
+    private sealed class LawsThatFailOnce(string id) : IImportedLaws
+    {
+        private bool _failed;
+
+        public Task<IReadOnlyList<ImportedLaw>> GetAllAsync(CancellationToken cancellationToken)
+        {
+            if (!_failed)
+            {
+                _failed = true;
+                throw new InvalidOperationException("The database does not respond.");
+            }
+
+            return Task.FromResult<IReadOnlyList<ImportedLaw>>([new ImportedLaw(new BwbId(id), Fingerprint: null)]);
+        }
     }
 
     private sealed record SearchResponse(IReadOnlyList<SearchResult> Results);
