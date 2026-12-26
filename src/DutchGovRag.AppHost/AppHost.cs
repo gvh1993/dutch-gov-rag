@@ -1,6 +1,6 @@
 // Local development environment: PostgreSQL with pgvector, Ollama, Keycloak, the API and the web application, with the Aspire dashboard for logs and health.
 // Run with `dotnet run --project src/DutchGovRag.AppHost` (or `aspire run`).
-// Options: `-- --Gpu Nvidia` (or AMD), `-- --ChatModel <name>` and `-- --WriteQuestions true`; see the README.
+// Options: `-- --Gpu Nvidia` (or AMD), `-- --ChatModel <name>` and `-- --WriteQuestions true`; see docs/use-it.md.
 var builder = DistributedApplication.CreateBuilder(args);
 
 // The integration tests use the same image (RagApiFactory).

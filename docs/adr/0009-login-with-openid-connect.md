@@ -30,5 +30,5 @@ The language model cannot do this. It does not know who the user is, and text in
 - The local environment has another container, which used about 0.8 GB of memory in our test.
 - Calling the API by hand takes an extra step: get a token first. The evals have a command for that.
 - The secret of the local tools is in the code. That is acceptable because this Keycloak only listens on the developer's machine; the realm file itself has no secret, so another environment must choose its own.
-- Keycloak runs in development mode here, with plain HTTP and without a database. Step 4 of the roadmap needs a production setup.
+- Keycloak runs in development mode here, with plain HTTP and without a database. Running it on another host needs a production setup.
 - The roles are in the claim `roles`. A provider that uses another name needs a mapping.

@@ -133,7 +133,7 @@ public class DocumentAccessTests(RagApiFactory factory)
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
-    /// <summary>The README tells the reader to import these.</summary>
+    /// <summary>docs/use-it.md tells the reader to import these.</summary>
     [Test]
     [Arguments("werkinstructie-bezwaar", "/legal", "/human-resources")]
     [Arguments("regeling-functioneringsgesprekken", "/human-resources", "/legal")]
