@@ -20,6 +20,8 @@ The AI terms in this repository, in plain words, with the place where they are u
 | --- | --- | --- |
 | **Data extraction** | Getting fixed fields, such as a name or a period, out of free text. | Reads a request for information from a mail ([ADR 15](adr/0015-only-words-of-the-mail-in-a-proposal.md)) |
 | **Structured output** | The model must reply in a fixed form, such as JSON with given fields. The server only lets it choose tokens that fit. It guarantees the form, not that the values are right. | The proposal for a mail, and the reply of the judge in the evals |
+| **Human in the loop** | A person decides before the output of a model has any effect. It only helps when that person can see what the output is based on. | An employee approves, corrects or rejects every request ([ADR 17](adr/0017-an-employee-decides-on-every-request.md)) |
+| **Automation bias** | People tend to trust what a computer has filled in, and miss its mistakes. | The main risk that is left when an employee approves a proposal |
 
 ## Finding the right text
 

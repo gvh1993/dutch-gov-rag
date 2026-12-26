@@ -16,7 +16,7 @@ A language model is good at finding a name or a period in free text. But it can 
 - The domain guards this rule, not the code around the model. Only `IncomingMail` can make a `MailQuote`, and a `WooRequestProposal` only holds such quotes. So no other code can put a made-up name in a proposal; it would not compile.
 - A value that is not in the mail is left out and reported as a problem. A missing applicant, or a request that asks for nothing, is reported too.
 - The sender and the subject line come from the mail itself. The model is not asked for what is already known.
-- The result is a proposal. It is not stored, and nobody receives anything. Recording it needs an employee, which is a next step.
+- The result is a proposal, and nobody receives anything. It only becomes a record when an employee approves it; see [ADR 17](0017-an-employee-decides-on-every-request.md).
 - Reading a mail counts for the same limit as an answer, because it keeps the same model busy.
 - First only the text of one mail, and only the kinds "Woo request" and "other". A caller sends the parts of the mail as JSON, so there is no mailbox or mail format to deal with yet.
 

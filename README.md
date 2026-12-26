@@ -16,7 +16,7 @@ This is a showcase of building AI applications responsibly, for two things that 
 **The AI proposes, code checks, a person decides.**
 
 - *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. The page says that you are talking to an AI. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so. Data from a mail is only proposed when it is literally in that mail.
-- *Planned:* code will calculate the deadline of a request, and nothing will be recorded until an employee approves it. Corrections become new test cases.
+- *Planned:* a page on which an employee approves, corrects or rejects a request. The rules for it are ready, with a deadline that code calculates and a log of who decided what. Corrections become new test cases.
 
 **You stay in control of your data and your platform.** Sovereign also means that you can easily host it yourself, or move it.
 
@@ -373,7 +373,7 @@ The fields of a request that was not recognised do not count as right. The appli
   - one page of accountability: purpose, risks, limitations and who decides. The chat UI already says that you are talking to an AI
 - [ ] **5. Incoming mail** *(in progress, before step 4)*: with made-up mail only, because real mail contains personal data
   - read the text of a Woo request and propose its data, checked in code (done)
-  - calculate the deadline in code, and record the request with an audit trail after an employee has corrected and approved it
+  - calculate the deadline in code, and only record a request after an employee has corrected and approved it, with a log (rules and storage done; next is the page for the employee)
   - evals that measure per field how often the data is right. The small model has its first score; next are a larger model, and the attacks of step 3 repeated in mail
   - PDF attachments, and other kinds of mail such as an objection
 - [ ] **6. Comparison with Microsoft Foundry:** the same evals on the local version and on a version with Azure services, comparing quality, speed and cost
