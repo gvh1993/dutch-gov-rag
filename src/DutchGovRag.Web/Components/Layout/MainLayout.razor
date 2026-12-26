@@ -2,6 +2,11 @@
 
 <header>
     <a class="brand" href="/">Wettenassistent</a>
+    <AuthorizeView Roles="@Roles.WooOfficer" Context="officer">
+        <Authorized>
+            <nav><a href="/woo-verzoeken">Woo-verzoeken</a></nav>
+        </Authorized>
+    </AuthorizeView>
     <AuthorizeView>
         <Authorized>
             <form class="user" method="post" action="/logout">

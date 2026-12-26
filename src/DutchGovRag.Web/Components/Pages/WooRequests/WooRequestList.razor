@@ -1,0 +1,61 @@
+@page "/woo-verzoeken"
+@using DutchGovRag.Application.Features.WooRequests
+@using DutchGovRag.Domain.Calendar
+@using DutchGovRag.Domain.WooRequests
+@attribute [Authorize(Roles = Roles.WooOfficer)]
+@inject ListWooRequestsHandler Handler
+@inject TimeProvider Clock
+
+<PageTitle>Woo-verzoeken</PageTitle>
+
+<h1>Woo-verzoeken</h1>
+
+<p><a class="button" href="/woo-verzoeken/nieuw">Mail invoeren</a></p>
+
+@if (_requests.Count == 0)
+{
+    <p>Er zijn nog geen verzoeken.</p>
+}
+else
+{
+    <div class="scroll">
+        <table>
+            <thead>
+                <tr><th>Aanvrager</th><th>Onderwerp</th><th>Beslissen uiterlijk</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var request in _requests)
+                {
+                    <tr>
+                        <td><a href="/woo-verzoeken/@request.Id">@(request.Applicant ?? "Onbekend")</a></td>
+                        <td>@request.Subject</td>
+                        <td>
+                            @DutchText.Of(request.Deadline.Date)
+                            @* Not for an approved request: the organisation may have decided on it, and that is not recorded here. *@
+                            @if (request.Status == WooRequestStatus.ToReview && request.Deadline.HasPassedOn(_today))
+                            {
+                                <text>&#32;</text>
+                                <strong class="late">verlopen</strong>
+                            }
+                        </td>
+                        <td>@DutchText.Of(request.Status)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<WooRequestSummary> _requests = [];
+    private DateOnly _today;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _today = DutchCalendar.DateOf(Clock.GetUtcNow());
+        _requests = await Handler.HandleAsync(HttpContext.RequestAborted);
+    }
+}

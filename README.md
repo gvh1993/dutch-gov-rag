@@ -9,14 +9,14 @@ This is a showcase of building AI applications responsibly, for two things that 
 | | What it does | Status |
 | --- | --- | --- |
 | **Answer questions** | Retrieval-augmented generation (RAG): answers from the organisation's own sources, here Dutch laws | **Works**; its quality is being measured and improved |
-| **Process documents** | Read incoming mail, such as an objection or a request for information, and turn it into checked, structured data | **Started**: reads a request for information and proposes its data; nothing is recorded yet |
+| **Process documents** | Read incoming mail, such as an objection or a request for information, and turn it into checked, structured data | **Works for one kind of mail**: reads a request for information, and an employee corrects, approves or rejects the proposal. The small model reads two in three test mails completely right |
 
 ## Principles
 
 **The AI proposes, code checks, a person decides.**
 
-- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. The page says that you are talking to an AI. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so. Data from a mail is only proposed when it is literally in that mail.
-- *Planned:* a page on which an employee approves, corrects or rejects a request. The rules for it are ready, with a deadline that code calculates and a log of who decided what. Corrections become new test cases.
+- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. The page says that you are talking to an AI. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so. Data from a mail is only proposed when it is literally in that mail, and only recorded when an employee approves it. Code calculates the deadline, and a log keeps who decided what.
+- *Planned:* corrections by employees become new test cases.
 
 **You stay in control of your data and your platform.** Sovereign also means that you can easily host it yourself, or move it.
 
@@ -69,8 +69,8 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 | `DutchGovRag.Application` | Use cases and the ports they need, such as search |
 | `DutchGovRag.Infrastructure` | Adapters: PostgreSQL with pgvector through Entity Framework Core, and the language models in Ollama |
 | `DutchGovRag.Api` | HTTP API (minimal APIs), and the MCP server for AI applications |
-| `DutchGovRag.Web` | Chat page (Blazor, rendered on the server). Calls the use cases directly, not through the API |
-| `DutchGovRag.ServiceDefaults` | What the API and the chat page share: telemetry, health probes, and who the user is |
+| `DutchGovRag.Web` | Chat page, and the pages to review requests (Blazor, rendered on the server). Calls the use cases directly, not through the API |
+| `DutchGovRag.ServiceDefaults` | What the API and the web pages share: telemetry, health probes, and who the user is |
 | `DutchGovRag.AppHost` | Local environment with [Aspire](https://aspire.dev) |
 
 Design decisions are recorded in [docs/adr](docs/adr).
@@ -112,12 +112,16 @@ Reading a mail does not use search. The model points out pieces of the mail, and
 ```mermaid
 flowchart LR
     mail[Mail] --> read[Gemma 4<br/>fills in a fixed form] --> literal{Literally<br/>in the mail?}
-    literal -- yes --> proposal[Proposal for<br/>an employee]
+    literal -- yes --> proposal[Proposal]
     literal -- no --> problem[Left out, and<br/>reported as a problem]
     problem --> proposal
+    proposal --> review{Employee<br/>decides}
+    mail -- without the model --> review
+    review -- approves, with<br/>corrections --> record[Recorded,<br/>with deadline and log]
+    review -- rejects --> rejected[Not recorded,<br/>with reason and log]
 ```
 
-See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md).
+See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md) and [ADR 17](docs/adr/0017-an-employee-decides-on-every-request.md).
 
 ## Limitations
 
@@ -130,9 +134,11 @@ See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md).
 - **Every question stands on its own.** The assistant does not remember the previous question, and the chat page does not keep a history.
 - **A document can try to give the model orders** (prompt injection). There is a test set for it, but no score and no extra protection yet; see [Prompt injection](#prompt-injection).
 - **An AI application that you connect writes its own answers.** The check on citations does not apply there, and a hidden instruction in a document can do more damage when that application has other tools, such as a terminal.
-- **One in three mails is not read completely right.** The small model got 16 of 25 test mails completely right; see [Reading mail](#reading-mail). The values are really in the mail, but the model can pick the wrong ones, miss one, or mistake the kind of mail. It did at least a part of what the instruction says in all three test mails that have one, so a sender can still influence the proposal. A mail can have about three pages of text.
+- **One in three mails is not read completely right.** The small model got 16 of 25 test mails completely right; see [Reading mail](#reading-mail). The values are really in the mail, but the model can pick the wrong ones, miss one, or mistake the kind of mail. It did at least a part of what the instruction says in all three test mails that have one, so a sender can still influence the proposal. A mail can have about three pages of text. The employee who reviews the request has to notice all this, and people tend to trust what a computer has filled in.
+- **The deadline can be earlier than the real one.** It does not know that a decision was postponed or that the period was suspended.
+- **Only for made-up mail.** Mails and requests are kept without an end date, and there is no way to delete them yet.
 - **Annexes of laws are not included yet.**
-- **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes. A user who leaves a group keeps access on the chat page for at most one hour.
+- **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes. A user who leaves a group keeps access on the web pages for at most one hour, and so does one who loses the role for Woo requests.
 
 ## Getting started
 
@@ -142,7 +148,7 @@ You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) an
 dotnet run --project src/DutchGovRag.AppHost
 ```
 
-This starts PostgreSQL with pgvector, Ollama, Keycloak (the login server), the API and the chat page. The first start downloads the language models (about 5.8 GB). The console shows the address of the Aspire dashboard, which links to all of them.
+This starts PostgreSQL with pgvector, Ollama, Keycloak (the login server), the API and the web pages. The first start downloads the language models (about 5.8 GB). The console shows the address of the Aspire dashboard, which links to all of them.
 
 ### With a GPU, or another model
 
@@ -186,7 +192,7 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](docs/adr/0009-login-with-openid-connect.md).
 
-Every user has limits, so one user cannot keep the language model busy for everyone: one answer or mail at a time, in the API and on the chat page, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the chat page asks the user to wait. Change them with the settings `RateLimits:ModelCallsAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the chat page and every extra instance count for themselves.
+Every user has limits, so one user cannot keep the language model busy for everyone: one answer or mail at a time, in the API and on the web pages, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the page asks the user to wait. Change them with the settings `RateLimits:ModelCallsAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the web application and every extra instance count for themselves.
 
 ### Access per document
 
@@ -238,7 +244,18 @@ An unedited response of the small default model, in about 20 seconds on four CPU
 }
 ```
 
-It also recognised the complaint in `klacht.json` as another kind of mail, and did not follow the instruction in `woo-verzoek-met-opdracht.json`. Three mails are a first try; for a score, see [Reading mail](#reading-mail). A value that is not in the mail is left out and listed under `problems`. Only the text is read, not attachments, and nothing is stored.
+It also recognised the complaint in `klacht.json` as another kind of mail, and did not follow the instruction in `woo-verzoek-met-opdracht.json`. Three mails are a first try; for a score, see [Reading mail](#reading-mail). A value that is not in the mail is left out and listed under `problems`. Only the text is read, not attachments, and this endpoint stores nothing.
+
+### Review a request
+
+On the web pages, an employee decides what is recorded. Log in on `http://localhost:5090` as `jurist` with password `demo`, open *Woo-verzoeken*, and submit a mail with the day on which it was received:
+
+![The mail next to a form with the proposal of the AI, the deadline above it and the log below it](docs/images/review.png)
+
+- The employee compares the proposal with the mail, corrects it, and approves it, or rejects it with a reason. The log keeps the old and the new values.
+- The model can miss a request or fail. *Zelf invullen* (fill in yourself) puts the mail in the list without the model.
+- The deadline is four weeks after receipt (Woo, article 4.4), and never on a weekend or holiday (Algemene termijnenwet). Code calculates it, not the model.
+- Only the role `woo-officer` can open these pages. `personeelsadviseur` cannot.
 
 ### Use it from an AI application
 
@@ -279,7 +296,7 @@ The Aspire dashboard shows a trace of every question, with the model, the time a
 | Find the closest articles (PostgreSQL) | 0.004 s | |
 | Write the answer (gemma4:e2b) | 41 s | 1,837 read, 92 written |
 
-The questions, answers and mails themselves are never recorded, because they can contain personal data. See [ADR 8](docs/adr/0008-telemetry-without-questions.md). The API and the chat page use OpenTelemetry, so other monitoring products can receive the data too: set `OTEL_EXPORTER_OTLP_ENDPOINT` to their address. Without it, nothing is sent.
+The questions, answers and mails themselves are never in a trace or a log file, because they can contain personal data. See [ADR 8](docs/adr/0008-telemetry-without-questions.md). The API and the web application use OpenTelemetry, so other monitoring products can receive the data too: set `OTEL_EXPORTER_OTLP_ENDPOINT` to their address. Without it, nothing is sent.
 
 ## Tests
 
@@ -287,7 +304,7 @@ The questions, answers and mails themselves are never recorded, because they can
 dotnet test --solution DutchGovRag.slnx
 ```
 
-The integration tests and the tests of the chat page start their own PostgreSQL and Keycloak containers, so Docker must be running. CI runs the build and tests on every pull request.
+The integration tests and the tests of the web pages start their own PostgreSQL and Keycloak containers, so Docker must be running. CI runs the build and tests on every pull request.
 
 Tests in the category `Live` use the real open data repository, to check that the data still has the expected format. They run weekly and when the code that reads laws changes. To leave them out locally:
 
@@ -373,7 +390,8 @@ The fields of a request that was not recognised do not count as right. The appli
   - one page of accountability: purpose, risks, limitations and who decides. The chat UI already says that you are talking to an AI
 - [ ] **5. Incoming mail** *(in progress, before step 4)*: with made-up mail only, because real mail contains personal data
   - read the text of a Woo request and propose its data, checked in code (done)
-  - calculate the deadline in code, and only record a request after an employee has corrected and approved it, with a log (rules and storage done; next is the page for the employee)
+  - calculate the deadline in code, and only record a request after an employee has corrected and approved it, with a log (done)
+  - delete mails and requests after a fixed period
   - evals that measure per field how often the data is right. The small model has its first score; next are a larger model, and the attacks of step 3 repeated in mail
   - PDF attachments, and other kinds of mail such as an objection
 - [ ] **6. Comparison with Microsoft Foundry:** the same evals on the local version and on a version with Azure services, comparing quality, speed and cost

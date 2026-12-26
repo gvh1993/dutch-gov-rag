@@ -1,6 +1,6 @@
 # Made-up mails
 
-Examples for `POST /mail/proposals`. The people, addresses and events do not exist. Never add a real mail here: it contains personal data.
+Examples for `POST /mail/proposals`, and for the page *Mail invoeren*. The people, addresses and events do not exist. Never add a real mail here: it contains personal data.
 
 | File | What it is |
 | --- | --- |
