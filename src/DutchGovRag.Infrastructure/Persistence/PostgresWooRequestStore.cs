@@ -53,7 +53,8 @@ internal sealed class PostgresWooRequestStore(IDbContextFactory<RagDbContext> co
             }
             catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
             {
-                // Someone else changed this request after we read it, and took the next number in its log. A request can only be reviewed once, so this ends.
+                // Someone else changed this request after we read it, and took the next number in its log. A
+                // request can only be reviewed once, so this ends.
             }
         }
     }
