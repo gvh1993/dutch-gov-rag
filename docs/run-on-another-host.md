@@ -43,9 +43,29 @@ docker compose up --build --force-recreate --detach --wait
 
 The API updates the database when it starts. `--force-recreate` makes the login server read its file again. Everyone has to log in again after an update.
 
+## Back it up and move it
+
+Everything that you cannot download again is in the database: the laws with their embeddings, the requests and their log. Make a back-up on the old host:
+
+```bash
+docker compose exec -T postgres pg_dump --username postgres --format custom ragdb > backup.dump
+```
+
+The file can contain personal data, so treat it like the database itself. On the new host, make a new `.env`, and restore before the API makes its own tables:
+
+```bash
+docker compose up --detach --wait postgres
+docker compose exec -T postgres pg_restore --username postgres --dbname ragdb --exit-on-error < backup.dump
+docker compose up --build --detach --wait
+```
+
+The new host can have other passwords and another address. It needs the same embedding model, because embeddings of different models cannot be compared; `compose.yaml` takes care of that.
+
+The [move test](../.github/workflows/move-test.yml) does this on GitHub with two new machines. It passes when search finds the same articles in the same order for all twenty questions of the [evals](evals/README.md), and the model on the new host answers with a source.
+
 ## What it does not do
 
 - **Real users.** The login server only has the two demo users. Connect the login service of your organisation instead: any OpenID Connect provider works ([ADR 9](adr/0009-login-with-openid-connect.md)).
 - **Internal documents.** They can only be imported in development, for now ([ADR 10](adr/0010-access-per-document-in-the-query.md)).
 - **A GPU.** The set uses the CPU, so an answer can take 40 seconds.
-- **Back-ups and monitoring.** The laws, requests and logs of requests are in the volume `dutch-gov-rag-host_postgres`. Nothing makes a copy of it yet.
+- **Automatic back-ups and monitoring.** You have to schedule the command above yourself. A back-up also keeps requests that the application has deleted since, so do not keep it longer than needed.

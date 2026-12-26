@@ -15,6 +15,7 @@ Sovereign also means that you can host the assistant yourself, and move it when 
 - **HTTPS is for the reverse proxy of the host.** The ports are only open on the host itself.
 - **Laws can be imported everywhere.** The role `law-importer` protects it. A law is always for everyone and comes from the public source, so two imports at the same time do no harm. Internal documents stay limited to Development, because there an older import can win from a stricter one ([ADR 10](0010-access-per-document-in-the-query.md)).
 - **The API updates the database when it starts,** also outside Development. Instances that start together wait for each other ([ADR 14](0014-entity-framework-core-for-storage.md)).
+- **A test moves it.** One machine imports the laws and makes a back-up, another one restores it, and search must find exactly the same. It runs on GitHub when the set changes.
 - **Keycloak runs in production mode without a volume.** Its whole configuration is the realm file and `.env`, so there is nothing to back up or move.
 
 ## Why not something else?
@@ -31,4 +32,5 @@ Sovereign also means that you can host the assistant yourself, and move it when 
 - The database user of the applications may also change the tables.
 - Users have to log in again when the containers are replaced, because the login server and the keys of the cookie are in there.
 - Keycloak stores its data in a file in the container. Keycloak does not recommend that for production; it is fine for the demo users, and an organisation connects its own login service.
+- The move test compares search, not whole answers: the text of an answer can differ a little on other hardware.
 - There is one instance of everything, so an update means a short pause.
