@@ -1,3 +1,4 @@
+using DutchGovRag.Domain.WooRequests;
 using DutchGovRag.Infrastructure.Ollama;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,8 @@ internal sealed class RagDbContext(DbContextOptions<RagDbContext> options) : DbC
     public DbSet<StoredDocument> Documents => Set<StoredDocument>();
 
     public DbSet<StoredChunk> Chunks => Set<StoredChunk>();
+
+    public DbSet<WooRequest> WooRequests => Set<WooRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,5 +39,9 @@ internal sealed class RagDbContext(DbContextOptions<RagDbContext> options) : DbC
             chunk.HasOne(entity => entity.Document).WithMany().HasForeignKey(entity => entity.DocumentId)
                 .HasConstraintName("chunks_document_id_fkey").OnDelete(DeleteBehavior.Cascade);
         });
+
+        var wooRequests = new WooRequestConfiguration();
+        modelBuilder.ApplyConfiguration<WooRequest>(wooRequests);
+        modelBuilder.ApplyConfiguration<WooRequestLogEntry>(wooRequests);
     }
 }
