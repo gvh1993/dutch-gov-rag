@@ -1,4 +1,5 @@
 using DutchGovRag.Application.Features.Import;
+using DutchGovRag.Application.Features.WooRequests;
 using DutchGovRag.Application.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -16,6 +17,11 @@ public static class ApplicationServiceCollection
             .ValidateOnStart();
 
         services.AddOptions<ImportOptions>().BindConfiguration("Import");
+
+        services.AddOptions<WooRequestRetention>()
+            .BindConfiguration("WooRequestRetention")
+            .Validate(retention => retention.DaysAfterReview > 0, "WooRequestRetention:DaysAfterReview must be at least 1.")
+            .ValidateOnStart();
 
         // Every use case is a class whose name ends with Handler, so a new one is registered by itself.
         foreach (var handler in typeof(ApplicationServiceCollection).Assembly.GetTypes()
