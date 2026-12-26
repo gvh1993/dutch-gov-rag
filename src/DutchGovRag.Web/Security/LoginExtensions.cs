@@ -9,14 +9,14 @@ namespace DutchGovRag.Web.Security;
 internal static class LoginExtensions
 {
     /// <summary>
-    /// How long the groups of a login are used. After that the provider is asked again, also when the user is active;
+    /// How long the groups and roles of a login are used. After that the provider is asked again, also when the user is active;
     /// that needs no password while the session at the provider lasts. So a user who leaves a group, or whose account is
-    /// blocked, can read its documents for at most this long.
+    /// blocked, can read its documents for at most this long. The same holds for the pages of a role.
     /// </summary>
     private static readonly TimeSpan SessionLength = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// Logs users in with an OpenID Connect provider. Who they are and their groups are in an encrypted cookie that scripts
+    /// Logs users in with an OpenID Connect provider. Who they are, their groups and their roles are in an encrypted cookie that scripts
     /// in the browser cannot read. Every page needs a login unless it says otherwise.
     /// </summary>
     public static void AddLogin(this WebApplicationBuilder builder)
@@ -34,6 +34,7 @@ internal static class LoginExtensions
                 options.Cookie.Name = "assistant";
                 options.ExpireTimeSpan = SessionLength;
                 options.SlidingExpiration = false;
+                options.AccessDeniedPath = "/access-denied";
             })
             .AddOpenIdConnect(options =>
             {
@@ -51,6 +52,7 @@ internal static class LoginExtensions
                 // Keep the names of the claims as they are in the token.
                 options.MapInboundClaims = false;
                 options.TokenValidationParameters.NameClaimType = "name";
+                options.TokenValidationParameters.RoleClaimType = "roles";
                 options.Events.OnTokenValidated = KeepIdToken;
                 options.Events.OnRedirectToIdentityProviderForSignOut = NameThisApplication;
                 options.Events.OnRedirectToIdentityProvider = ExplainWhenFormCannotContinue;

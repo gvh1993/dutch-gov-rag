@@ -10,6 +10,10 @@
       {
         "name": "document-importer",
         "description": "May import and replace internal documents, and decides who may read them."
+      },
+      {
+        "name": "woo-officer",
+        "description": "May read the mails with Woo requests, and approve or reject what is recorded about them."
       }
     ]
   },
@@ -247,6 +251,18 @@
             "id.token.claim": "true",
             "access.token.claim": "false"
           }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "false"
+          }
         }
       ]
     }
@@ -291,7 +307,8 @@
         }
       ],
       "realmRoles": [
-        "default-roles-dutch-gov-rag"
+        "default-roles-dutch-gov-rag",
+        "woo-officer"
       ],
       "groups": ["/legal"]
     },

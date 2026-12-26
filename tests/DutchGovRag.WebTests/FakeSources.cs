@@ -13,6 +13,9 @@ internal sealed class FakeSources : IChunkSearch, IChatClient, IEmbeddingGenerat
 {
     public const string Question = "Binnen hoeveel tijd beslist de overheid?";
 
+    /// <summary>The model sees a Woo request in a mail with these words.</summary>
+    public const string RequestedInWooMail = "de energierekeningen";
+
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     private readonly TaskCompletionSource _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -65,6 +68,15 @@ internal sealed class FakeSources : IChunkSearch, IChatClient, IEmbeddingGenerat
         {
             _waiting.Release();
             await _finished.Task.WaitAsync(Timeout, cancellationToken);
+        }
+
+        if (prompt.StartsWith("Van:", StringComparison.Ordinal))
+        {
+            var kind = prompt.Contains(RequestedInWooMail, StringComparison.Ordinal) ? "woo-verzoek" : "anders";
+
+            return new ChatResponse(new ChatMessage(ChatRole.Assistant, $$"""
+                { "applicant": "Eva Smit", "requestedInformation": ["{{RequestedInWooMail}}"], "period": "2024", "kind": "{{kind}}" }
+                """)) { ModelId = "fake-model" };
         }
 
         var reply = prompt.Contains("onbekend", StringComparison.Ordinal) ? "ONBEKEND" : "Binnen vier weken [1]. <script>alert(1)</script>";
