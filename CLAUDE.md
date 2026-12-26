@@ -44,7 +44,7 @@ dotnet run --project src/DutchGovRag.AppHost
 ## Rules that must not break
 
 - **No answer without a valid citation.** Citations and links come from the database, never from the model. Show text of the model as text, never as HTML or Markdown ([ADR 4](docs/adr/0004-only-answers-with-valid-citations.md)).
-- **No value from a mail that is not in that mail.** Take over the text of the mail, never that of the model, and only propose: recording needs an employee ([ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md)).
+- **No value from a mail that is not in that mail.** Take over the text of the mail, never that of the model, and only propose: recording needs an employee ([ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md)). Everything that changes a `WooRequest` goes through its methods, with an `Employee`, and ends up in its log ([ADR 17](docs/adr/0017-an-employee-decides-on-every-request.md)).
 - **One chunk, one citation.** Do not combine articles in a chunk ([ADR 2](docs/adr/0002-one-citation-per-chunk.md)).
 - **Public sources only.** Use official open data, and do not work around the bot protection of a website. Never commit personal data; use made-up data for examples and tests, such as `samples/mail`.
 - **Free and local by default.** Ask before adding a paid service or anything that needs an account.
