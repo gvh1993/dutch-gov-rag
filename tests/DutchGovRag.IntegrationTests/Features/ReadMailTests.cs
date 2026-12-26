@@ -2,7 +2,9 @@ using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
 using DutchGovRag.Application.Features.Mail;
+using DutchGovRag.Evals;
 using DutchGovRag.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -77,14 +79,42 @@ public class ReadMailTests(RagApiFactory factory)
         problem.GetProperty("errors").EnumerateObject().Select(error => error.Name).Should().BeEquivalentTo("sender", "body");
     }
 
+    /// <summary>The evals have their own copy of the response, so a change of the API could go unnoticed until someone measures.</summary>
+    [Test]
+    public async Task Read_GivenClientOfTheEvals_ShouldBeUnderstood()
+    {
+        await using var api = CreateApi("""
+            { "applicant": "Eva Smit", "requestedInformation": ["de energierekeningen"], "period": "heel 2023", "kind": "woo-verzoek" }
+            """);
+        using var client = api.CreateClient();
+
+        var reading = await new AssistantClient(client).ReadMailAsync(
+            "Eva Smit <eva@example.com>", "", "Graag ontvang ik de energierekeningen.", CancellationToken.None);
+
+        reading.Should().BeEquivalentTo(new MailReading(
+            MailKind.WooRequest, "Eva Smit", ["de energierekeningen"], null, [new MailProblem("Period", "NotInMail")], FakeChatClient.Model));
+        reading!.HasMadeUpValue.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Read_GivenClientOfTheEvalsAndUnusableReply_ShouldBeNoReading()
+    {
+        await using var api = CreateApi("Dit is een Woo-verzoek.");
+        using var client = api.CreateClient();
+
+        (await new AssistantClient(client).ReadMailAsync("eva@example.com", "", "Hallo", CancellationToken.None)).Should().BeNull();
+    }
+
     private async Task<HttpResponseMessage> PostAsync(object mail, string reply)
     {
-        await using var api = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services => services.AddSingleton<IChatClient>(new FixedChatClient(reply))));
+        await using var api = CreateApi(reply);
         using var client = api.CreateClient();
 
         return await client.PostAsJsonAsync("/mail/proposals", mail);
     }
+
+    private WebApplicationFactory<Program> CreateApi(string reply) => factory.WithWebHostBuilder(builder =>
+        builder.ConfigureTestServices(services => services.AddSingleton<IChatClient>(new FixedChatClient(reply))));
 
     private sealed class FixedChatClient(string reply) : IChatClient
     {

@@ -24,8 +24,10 @@ public class LiveEvalSetTests
         var citations = new List<string>();
         foreach (var id in evalSet.Laws)
         {
-            var law = await lawSource.GetInForceAsync(new BwbId(id), DateOnly.FromDateTime(DateTime.UtcNow), CancellationToken.None);
-            citations.AddRange(DocumentChunker.Split(law!).Select(chunk => chunk.Citation));
+            var result = await lawSource.GetInForceAsync(
+                new BwbId(id), DateOnly.FromDateTime(DateTime.UtcNow), knownFingerprint: null, CancellationToken.None);
+            var found = result.Should().BeOfType<LawSourceResult.Found>().Subject;
+            citations.AddRange(DocumentChunker.Split(found.Law).Select(chunk => chunk.Citation));
         }
 
         citations.Should().Contain(evalSet.Questions.SelectMany(question => question.Articles));

@@ -1,3 +1,4 @@
+using DutchGovRag.Domain.WooRequests;
 using DutchGovRag.Infrastructure.Ollama;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +11,8 @@ internal sealed class RagDbContext(DbContextOptions<RagDbContext> options) : DbC
 
     public DbSet<StoredChunk> Chunks => Set<StoredChunk>();
 
+    public DbSet<WooRequest> WooRequests => Set<WooRequest>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("vector");
@@ -20,6 +23,7 @@ internal sealed class RagDbContext(DbContextOptions<RagDbContext> options) : DbC
             document.HasKey(entity => entity.Id).HasName("documents_pkey");
             document.Property(entity => entity.Id).HasColumnName("id");
             document.PrimitiveCollection(entity => entity.ReaderGroups).HasColumnName("reader_groups");
+            document.Property(entity => entity.SourceFingerprint).HasColumnName("source_fingerprint");
         });
 
         modelBuilder.Entity<StoredChunk>(chunk =>
@@ -36,5 +40,9 @@ internal sealed class RagDbContext(DbContextOptions<RagDbContext> options) : DbC
             chunk.HasOne(entity => entity.Document).WithMany().HasForeignKey(entity => entity.DocumentId)
                 .HasConstraintName("chunks_document_id_fkey").OnDelete(DeleteBehavior.Cascade);
         });
+
+        var wooRequests = new WooRequestConfiguration();
+        modelBuilder.ApplyConfiguration<WooRequest>(wooRequests);
+        modelBuilder.ApplyConfiguration<WooRequestLogEntry>(wooRequests);
     }
 }

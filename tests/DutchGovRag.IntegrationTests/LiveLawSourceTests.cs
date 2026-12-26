@@ -29,11 +29,39 @@ public class LiveLawSourceTests
     {
         await using var services = LiveServices.Create();
 
-        var law = await services.GetRequiredService<ILawSource>()
-            .GetInForceAsync(new BwbId(id), Date, CancellationToken.None);
+        var result = await services.GetRequiredService<ILawSource>()
+            .GetInForceAsync(new BwbId(id), Date, knownFingerprint: null, CancellationToken.None);
 
-        var article = law!.Articles.Single(article => article.Label == label);
+        var law = result.Should().BeOfType<LawSourceResult.Found>().Subject.Law;
+        var article = law.Articles.Single(article => article.Label == label);
         string.Join('\n', article.Blocks).Should().Contain(phrase);
         article.Source.Should().Be(new Uri(source));
+    }
+
+    [Test]
+    public async Task GetInForce_GivenFingerprintOfTheSameVersion_ShouldBeUnchanged()
+    {
+        await using var services = LiveServices.Create();
+        var source = services.GetRequiredService<ILawSource>();
+        var woo = new BwbId("BWBR0045754");
+        var found = (LawSourceResult.Found)await source.GetInForceAsync(woo, Date, knownFingerprint: null, CancellationToken.None);
+
+        var sameDay = await source.GetInForceAsync(woo, Date, found.Fingerprint, CancellationToken.None);
+        var earlierVersion = await source.GetInForceAsync(woo, new DateOnly(2026, 8, 14), found.Fingerprint, CancellationToken.None);
+
+        sameDay.Should().BeOfType<LawSourceResult.Unchanged>();
+        earlierVersion.Should().BeOfType<LawSourceResult.Found>();
+    }
+
+    [Test]
+    public async Task GetInForce_GivenRepealedLaw_ShouldBeNotInForce()
+    {
+        await using var services = LiveServices.Create();
+
+        // The Wob, which the Woo replaced on 1 May 2022.
+        var result = await services.GetRequiredService<ILawSource>()
+            .GetInForceAsync(new BwbId("BWBR0005252"), Date, knownFingerprint: null, CancellationToken.None);
+
+        result.Should().BeOfType<LawSourceResult.NotInForce>();
     }
 }

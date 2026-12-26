@@ -79,18 +79,24 @@ label {
   margin-bottom: 0.35rem;
 }
 
+label:not(:first-child) {
+  margin-top: 1rem;
+}
+
+input:not([type="hidden"]),
 textarea {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 0.5rem;
   color: inherit;
   font: inherit;
-  padding: 0.75rem;
+  padding: 0.6rem 0.75rem;
   resize: vertical;
   width: 100%;
 }
 
-button {
+button,
+.button {
   background: var(--accent);
   border: 1px solid var(--accent);
   border-radius: 0.5rem;
@@ -100,6 +106,16 @@ button {
   font-weight: 600;
   margin-top: 0.5rem;
   padding: 0.55rem 1.1rem;
+}
+
+.button {
+  display: inline-block;
+  text-decoration: none;
+}
+
+button.secondary {
+  background: none;
+  color: var(--accent);
 }
 
 button:disabled {
@@ -164,5 +180,101 @@ section {
 }
 
 .validation-message {
+  color: light-dark(#a02c1d, #ff9d8e);
+}
+
+/* Woo requests. The mail stays next to the form, because comparing them is the point of the page. */
+main:has(.review) {
+  max-width: 76rem;
+}
+
+.review {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+
+.review > section {
+  min-width: 0;
+}
+
+.separate {
+  border-top: 1px solid var(--line);
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+}
+
+.mail {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  font: inherit;
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0.85rem 1.1rem;
+  white-space: pre-wrap;
+}
+
+dl {
+  margin: 0 0 1rem;
+}
+
+dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+dd {
+  margin: 0 0 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+dd ul,
+ul.problem {
+  padding-left: 1.5rem;
+}
+
+dd ul {
+  margin: 0;
+}
+
+.status {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  padding: 0.2rem 0.75rem;
+  vertical-align: middle;
+}
+
+.log {
+  overflow-wrap: anywhere;
+  padding-left: 1.5rem;
+}
+
+.log del,
+.log ins {
+  white-space: pre-line;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: break-word;
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.late {
   color: light-dark(#a02c1d, #ff9d8e);
 }
