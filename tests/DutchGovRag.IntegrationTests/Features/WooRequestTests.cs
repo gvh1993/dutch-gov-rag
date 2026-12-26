@@ -131,11 +131,13 @@ public class WooRequestTests(RagApiFactory factory)
             new WooRequestSummary(first, "Eva Smit", "", new DateOnly(2023, 1, 3), WooRequestStatus.ToReview));
     }
 
-    /// <summary>PostgreSQL refuses this character, and the sender of a mail can use it.</summary>
+    /// <summary>The sender of a mail can use these characters.</summary>
     [Test]
-    public async Task Submit_GivenCharacterThatPostgresRefuses_ShouldReplaceIt()
+    [Arguments('\0')]
+    [Arguments('\uD83D')]
+    public async Task Submit_GivenCharacterThatPostgresRefuses_ShouldReplaceIt(char character)
     {
-        var mail = new IncomingMail("\0", "\0", "Graag\0 alles.");
+        var mail = new IncomingMail($"{character}", $"{character}", $"Graag{character} alles.");
 
         var result = await CreateSubmitHandler(Reply).HandleWithoutModelAsync(mail, ReceivedOn, Employee, CancellationToken.None);
 

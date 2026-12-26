@@ -1,3 +1,4 @@
+using System.Text;
 using DutchGovRag.Domain.WooRequests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -66,8 +67,14 @@ internal sealed class WooRequestConfiguration : IEntityTypeConfiguration<WooRequ
     }
 
     /// <summary>
-    /// PostgreSQL refuses the character U+0000 in a text, and an outsider can put it in a mail. It becomes the sign for an
-    /// unreadable character. Leaving it out could make a required text empty, and then the request can never be read again.
+    /// PostgreSQL refuses the character U+0000 and half of a pair in a text, and an outsider can put them in a mail. They
+    /// become the sign for an unreadable character. Leaving them out could make a required text empty, and then the
+    /// request can never be read again.
     /// </summary>
-    private sealed class StorableText() : ValueConverter<string, string>(text => text.Replace('\0', '\uFFFD'), text => text);
+    private sealed class StorableText() : ValueConverter<string, string>(text => MakeStorable(text), text => text)
+    {
+        // Encoding to UTF-8 replaces half of a pair by itself.
+        private static string MakeStorable(string text) =>
+            Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(text)).Replace('\0', '\uFFFD');
+    }
 }
