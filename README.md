@@ -98,7 +98,7 @@ flowchart LR
     db -- only what the<br/>user may read --> tools
 ```
 
-1. The [open data repository](https://repository.officiele-overheidspublicaties.nl/bwb/) behind wetten.overheid.nl lists every version of a law. The assistant takes the version that is in force on a given date.
+1. The [open data repository](https://repository.officiele-overheidspublicaties.nl/bwb/) behind wetten.overheid.nl lists every version of a law. The assistant takes the version that is in force today, and checks every six hours whether that is still the same one. See [ADR 16](docs/adr/0016-laws-refreshed-by-fingerprint.md).
 2. Repealed articles and articles that are not in force yet are left out.
 3. The text is split per article, so every chunk has exactly one citation and a link to its source. See [ADR 2](docs/adr/0002-one-citation-per-chunk.md).
 4. Every chunk gets an embedding from a local model and is stored in PostgreSQL. A question is matched on meaning, not on exact words. See [ADR 3](docs/adr/0003-local-embeddings-with-bge-m3.md).
@@ -138,6 +138,7 @@ See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md) and [ADR 17]
 - **The deadline can be earlier than the real one.** It does not know that a decision was postponed or that the period was suspended.
 - **Only for made-up mail.** Requests are deleted a year after the review, but the statement of what was destroyed, which a public body needs, is not built. The period is an example, and backups are not touched ([ADR 19](docs/adr/0019-requests-deleted-after-a-fixed-period.md)).
 - **Annexes of laws are not included yet.**
+- **A change of a law can arrive late.** The public repository sometimes publishes a version days after it took effect. Until then the assistant uses the old text. The link under an answer contains the date of the version.
 - **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes. A user who leaves a group keeps access on the web pages for at most one hour, and so does one who loses the role for Woo requests.
 
 ## Getting started
@@ -193,6 +194,12 @@ curl http://localhost:5080/answers -H "Authorization: Bearer $TOKEN" --json '{"q
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](docs/adr/0009-login-with-openid-connect.md).
 
 Every user has limits, so one user cannot keep the language model busy for everyone: one answer or mail at a time, in the API and on the web pages, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the page asks the user to wait. Change them with the settings `RateLimits:ModelCallsAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the web application and every extra instance count for themselves.
+
+### Keep laws up to date
+
+Import a law once; after that the API keeps it up to date. When it starts, and then every six hours, it compares every imported law with the public repository, and only replaces a law whose text has changed. A law that is repealed is no longer used for answers. The logs of the API in the dashboard show what was replaced.
+
+This runs in Development only, just like importing. Set `LawRefresh:Enabled` to `false` to work without internet, or change `LawRefresh:Interval`. See [ADR 16](docs/adr/0016-laws-refreshed-by-fingerprint.md).
 
 ### Access per document
 
@@ -386,7 +393,7 @@ The fields of a request that was not recognised do not count as right. The appli
 - [ ] **3. Safety and observability** *(in progress)*: OpenTelemetry (done), authentication (done), rate limiting (done), and an MCP server (done). Also:
   - guardrails against prompt injection (text that tries to give the model other instructions), measured with a fixed set of attacks. The set is ready; next are the first score, and then protection where it is needed
   - access per document (done): search only returns what the user may see, enforced in the database query and not in the prompt. Shown with made-up internal documents, because laws are public
-- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources (done), database migrations and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes. Also:
+- [ ] **4. Sovereign deployment:** one set of containers and a test that moves it to another host, evals in the pipeline, a simple chat UI with clickable sources (done), database migrations and imports outside Development (including overlapping imports of one document), and automatic updates when a law changes (done). Also:
   - feedback from users: a rejected answer becomes a new eval question after a person has checked it, and only when the user agrees that the question is stored
   - one page of accountability: purpose, risks, limitations and who decides. The chat UI already says that you are talking to an AI
 - [ ] **5. Incoming mail** *(in progress, before step 4)*: with made-up mail only, because real mail contains personal data
