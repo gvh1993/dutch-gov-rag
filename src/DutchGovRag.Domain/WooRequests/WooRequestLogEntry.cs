@@ -6,8 +6,7 @@ public sealed class WooRequestLogEntry
     internal WooRequestLogEntry(int number, DateTimeOffset at, Employee by, WooRequestAction action)
     {
         Number = number;
-        // To microseconds, as a database keeps it, so an entry is the same before and after it is stored.
-        At = new DateTimeOffset(at.UtcTicks - (at.UtcTicks % TimeSpan.TicksPerMicrosecond), TimeSpan.Zero);
+        At = at;
         By = by;
         Action = action;
     }
@@ -18,7 +17,6 @@ public sealed class WooRequestLogEntry
     /// <summary>The place in the log, from 1. Time is not enough: the corrections and the approval happen at the same moment.</summary>
     public int Number { get; private init; }
 
-    /// <summary>In UTC.</summary>
     public DateTimeOffset At { get; private init; }
 
     public Employee By { get; private init; }

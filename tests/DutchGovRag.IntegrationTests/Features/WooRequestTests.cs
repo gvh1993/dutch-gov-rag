@@ -13,11 +13,13 @@ namespace DutchGovRag.IntegrationTests.Features;
 
 /// <summary>The use cases with a real database. There is no endpoint: the web application calls these handlers.</summary>
 [ClassDataSource<RagApiFactory>(Shared = SharedType.PerTestSession)]
-public class WooRequestTests(RagApiFactory factory)
+public sealed class WooRequestTests(RagApiFactory factory) : IDisposable
 {
     private const string Reply = """
         { "applicant": "Eva Smit", "requestedInformation": ["de energierekeningen", "de contracten"], "period": "2024", "kind": "woo-verzoek" }
         """;
+
+    private readonly List<IServiceScope> _scopes = [];
 
     private static readonly DateOnly ReceivedOn = new(2026, 9, 1);
     private static readonly Employee Employee = new("id-1", "Jeroen Jurist");
@@ -116,27 +118,18 @@ public class WooRequestTests(RagApiFactory factory)
 
     /// <summary>The same, but with a second employee who is always just in time.</summary>
     [Test]
-    [Arguments(true)]
-    [Arguments(false)]
-    public async Task Review_GivenReviewWhileSaving_ShouldLookAtTheNewState(bool withCorrection)
+    public async Task Save_GivenReviewByAnotherInTheMeantime_ShouldKeepTheFirst()
     {
         var id = await SubmitAsync();
-        var seen = new List<WooRequestStatus>();
+        var store = Get<IWooRequestStore>();
+        var request = await store.FindAsync(id, CancellationToken.None);
 
-        await Get<IWooRequestStore>().ReviewAsync(id, request =>
-        {
-            seen.Add(request.Status);
-            if (request.Status == WooRequestStatus.ToReview)
-            {
-                RejectAsync(id).GetAwaiter().GetResult();
-                request.Approve(withCorrection ? Details : new("Eva Smit", request.RequestedInformation, null, ReceivedOn), Employee, DateTimeOffset.UtcNow);
-            }
+        await RejectAsync(id);
+        request!.Approve(Details, Employee, DateTimeOffset.UtcNow);
+        var saved = await store.TrySaveChangesAsync(CancellationToken.None);
 
-            return new ReviewResult.Done();
-        }, CancellationToken.None);
-
-        seen.Should().Equal(WooRequestStatus.ToReview, WooRequestStatus.Rejected);
-        (await GetAsync(id)).Status.Should().Be(WooRequestStatus.Rejected);
+        saved.Should().BeFalse();
+        (await store.FindAsync(id, CancellationToken.None))!.Status.Should().Be(WooRequestStatus.Rejected);
     }
 
     [Test]
@@ -180,6 +173,8 @@ public class WooRequestTests(RagApiFactory factory)
         request.Mail.Body.Should().Be("Graag\uFFFD alles.");
     }
 
+    public void Dispose() => _scopes.ForEach(scope => scope.Dispose());
+
     private static IncomingMail CreateMail() =>
         new("Eva Smit <eva@example.com>", "", "Graag ontvang ik de energierekeningen en de contracten.");
 
@@ -204,8 +199,15 @@ public class WooRequestTests(RagApiFactory factory)
 
     private Task<ReviewResult> RejectAsync(Guid id) => Get<RejectWooRequestHandler>().HandleAsync(id, "Dubbel", Employee, CancellationToken.None);
 
+    /// <summary>In a scope of its own, like a request of a browser.</summary>
     private T Get<T>()
-        where T : notnull => factory.Services.GetRequiredService<T>();
+        where T : notnull
+    {
+        var scope = factory.Services.CreateScope();
+        _scopes.Add(scope);
+
+        return scope.ServiceProvider.GetRequiredService<T>();
+    }
 
     private sealed class FixedChatClient(string reply, string? model) : IChatClient
     {
