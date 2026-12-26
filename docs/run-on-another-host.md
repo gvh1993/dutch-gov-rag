@@ -45,9 +45,10 @@ The API updates the database when it starts. `--force-recreate` makes the login 
 
 ## Back it up and move it
 
-Everything that you cannot download again is in the database: the laws with their embeddings, the requests and their log. Make a back-up on the old host:
+Everything that you cannot download again is in the database: the laws with their embeddings, the requests and their log. Stop the applications on the old host, so nobody records something that does not move with it, and make a back-up:
 
 ```bash
+docker compose stop web api
 docker compose exec -T postgres pg_dump --username postgres --format custom ragdb > backup.dump
 ```
 
@@ -68,4 +69,4 @@ The [move test](../.github/workflows/move-test.yml) does this on GitHub with two
 - **Real users.** The login server only has the two demo users. Connect the login service of your organisation instead: any OpenID Connect provider works ([ADR 9](adr/0009-login-with-openid-connect.md)).
 - **Internal documents.** They can only be imported in development, for now ([ADR 10](adr/0010-access-per-document-in-the-query.md)).
 - **A GPU.** The set uses the CPU, so an answer can take 40 seconds.
-- **Automatic back-ups and monitoring.** You have to schedule the command above yourself. A back-up also keeps requests that the application has deleted since, so do not keep it longer than needed.
+- **Automatic back-ups and monitoring.** You have to schedule `pg_dump` yourself; that works without stopping the applications. Write every back-up to a new file, because a command that fails leaves an empty one. A back-up also keeps requests that the application has deleted since, so do not keep it longer than needed.
