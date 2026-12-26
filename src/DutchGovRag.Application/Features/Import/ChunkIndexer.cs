@@ -8,8 +8,10 @@ public sealed class ChunkIndexer(IEmbeddingGenerator<string, Embedding<float>> e
     /// <summary>Chunks per request to the embedding model. Small enough to finish well within a timeout on a CPU.</summary>
     private const int BatchSize = 16;
 
+    /// <summary>Replaces all chunks of a law or document; see <see cref="IChunkWriter.ReplaceAsync"/>.</summary>
     public async Task IndexAsync(
-        string documentId, IReadOnlyList<string> readerGroups, IReadOnlyList<DocumentChunk> chunks, CancellationToken cancellationToken)
+        string documentId, IReadOnlyList<string> readerGroups, string? sourceFingerprint, IReadOnlyList<DocumentChunk> chunks,
+        CancellationToken cancellationToken)
     {
         var embedded = new List<EmbeddedChunk>(chunks.Count);
 
@@ -19,6 +21,6 @@ public sealed class ChunkIndexer(IEmbeddingGenerator<string, Embedding<float>> e
             embedded.AddRange(batch.Zip(embeddings, (chunk, embedding) => new EmbeddedChunk(chunk, embedding.Vector)));
         }
 
-        await chunkWriter.ReplaceAsync(documentId, readerGroups, embedded, cancellationToken);
+        await chunkWriter.ReplaceAsync(documentId, readerGroups, sourceFingerprint, embedded, cancellationToken);
     }
 }

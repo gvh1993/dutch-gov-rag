@@ -48,6 +48,7 @@ public static class InfrastructureServiceCollection
         services.AddSingleton<PostgresChunkStore>();
         services.AddSingleton<IChunkWriter>(provider => provider.GetRequiredService<PostgresChunkStore>());
         services.AddSingleton<IChunkSearch>(provider => provider.GetRequiredService<PostgresChunkStore>());
+        services.AddSingleton<IImportedLaws>(provider => provider.GetRequiredService<PostgresChunkStore>());
         services.AddScoped<IWooRequestStore, PostgresWooRequestStore>();
 
         services.AddEmbeddingModel(configuration, EmbeddingsConnectionStringName);
