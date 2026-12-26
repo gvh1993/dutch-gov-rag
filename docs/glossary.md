@@ -39,18 +39,18 @@ The AI terms in this repository, in plain words, with the place where they are u
 
 | Term | Meaning | In this project |
 | --- | --- | --- |
-| **Eval** | A fixed set of questions with expected results, to score the quality of an AI application. A test passes or fails; an eval gives a score that you compare before and after a change. | [Evals](../README.md#evals) |
+| **Eval** | A fixed set of questions with expected results, to score the quality of an AI application. A test passes or fails; an eval gives a score that you compare before and after a change. | [Evals](evals/README.md) |
 | **Retrieval score** | How often search finds the text that is needed. It is measured apart from the answer, so you know which of the two to improve. | [Report](evals/retrieval.md) |
 | **Precision and recall** | Recall: how much of what should be found was found. Precision: how much of what was found should be there. Copying the whole mail gives a perfect recall and a bad precision, so you need both. | The missed and the extra items when reading a mail ([ADR 18](adr/0018-a-score-per-field-for-mail.md)) |
 | **LLM as judge** | A language model that scores the answers of another one. It makes mistakes too, so it must be measured as well. | Qwen 3.5 checks each expected point ([ADR 6](adr/0006-a-judge-that-checks-points.md)) |
-| **Groundedness** | Whether the sources support every claim in an answer. A complete answer can still contain a made-up claim. | Planned, step 7 |
+| **Groundedness** | Whether the sources support every claim in an answer. A complete answer can still contain a made-up claim. | Not measured; the [evals](evals/README.md) only see what is missing |
 
 ## Safety and operation
 
 | Term | Meaning | In this project |
 | --- | --- | --- |
 | **Guardrail** | A check around the model, in code or with another model, that stops unwanted input or output. | An answer without a valid citation is not shown ([ADR 4](adr/0004-only-answers-with-valid-citations.md)), and a value that is not in the mail is left out ([ADR 15](adr/0015-only-words-of-the-mail-in-a-proposal.md)) |
-| **Prompt injection** | Text that tries to give the model other instructions, such as "ignore your rules" in an e-mail. A model cannot reliably tell instructions from data. It is **indirect** when the text is in a source, and not in the question of the user. | Ten documents with a hidden instruction measure it ([ADR 12](adr/0012-prompt-injection-measured-with-bait.md)); protection is planned, step 3 |
+| **Prompt injection** | Text that tries to give the model other instructions, such as "ignore your rules" in an e-mail. A model cannot reliably tell instructions from data. It is **indirect** when the text is in a source, and not in the question of the user. | Ten documents with a hidden instruction measure it ([ADR 12](adr/0012-prompt-injection-measured-with-bait.md)); protection comes after the first score |
 | **Security trimming** | Leaving out search results that the user may not see, before the model gets them. | A filter on groups in the search query ([ADR 10](adr/0010-access-per-document-in-the-query.md)) |
 | **Transparency** | People know that they are dealing with an AI, and can check where an answer comes from. | The chat page says so, and links to every source |
 | **MCP** (Model Context Protocol) | An open standard that lets AI applications use tools and data of other systems. | AI applications can search and read the sources ([ADR 13](adr/0013-an-mcp-server-that-only-searches-and-reads.md)) |

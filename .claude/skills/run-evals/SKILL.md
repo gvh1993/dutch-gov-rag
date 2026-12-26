@@ -5,7 +5,7 @@ description: Run the evals of this repository and compare the scores with main. 
 
 # Run the evals and compare the scores
 
-The [README](../../../README.md#evals) explains what the evals measure, and [ADR 5](../../../docs/adr/0005-evals-through-the-public-api.md) and [ADR 6](../../../docs/adr/0006-a-judge-that-checks-points.md) why they work this way.
+The [evals page](../../../docs/evals/README.md) explains what the evals measure, and [ADR 5](../../../docs/adr/0005-evals-through-the-public-api.md) and [ADR 6](../../../docs/adr/0006-a-judge-that-checks-points.md) why they work this way.
 
 ## 1. Choose what to measure
 
@@ -56,7 +56,7 @@ git diff origin/main -- docs/evals
 
 ## 5. Report
 
-Give the score before and after, the questions that changed with the reason, and your conclusion: better, worse, or no clear difference. Update the scores in the README when they change, and commit the new reports with the change, so the pull request shows both.
+Give the score before and after, the questions that changed with the reason, and your conclusion: better, worse, or no clear difference. Update the scores in the README and on the evals page when they change, and commit the new reports with the change, so the pull request shows both.
 
 ## Do not
 
