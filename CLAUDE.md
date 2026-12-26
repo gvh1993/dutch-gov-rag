@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-RAG assistant for Dutch laws, in .NET 11. The [README](README.md) explains the goal, how it works and the roadmap. This file only holds what you cannot see from the code.
+RAG assistant for Dutch laws, in .NET 11. The [README](README.md) explains the goal and the roadmap, and links to the details in `docs`. Keep it short: a reader must understand it in two minutes. This file only holds what you cannot see from the code.
 
 ## Commands
 
@@ -55,11 +55,11 @@ dotnet run --project src/DutchGovRag.AppHost
 - **Only the role `woo-officer` sees Woo requests:** every page about them has `[Authorize(Roles = Roles.WooOfficer)]`, because the mails contain personal data.
 - **MCP tools only search and read** ([ADR 13](docs/adr/0013-an-mcp-server-that-only-searches-and-reads.md)). They call the handlers in `Application`, and who is asking comes from the token, never from an argument. Their descriptions are instructions for a model: change them with care.
 - **A refresh never removes the text of a law because the source is unclear.** Only when its manifest says that no version is in force ([ADR 16](docs/adr/0016-laws-refreshed-by-fingerprint.md)).
-- **Importing needs the role `law-importer` or `document-importer`** and stays limited to Development until step 4 of the roadmap, and so does the automatic refresh of laws.
+- **Importing needs the role `law-importer` or `document-importer`** and stays limited to Development until the assistant can run on another host (see the roadmap), and so does the automatic refresh of laws.
 
 ## Evals
 
-After a change to chunking, embeddings, search, a prompt or a model, run the [evals](README.md#evals) and commit the new reports, so the pull request shows the score before and after. Start with an empty database. Do not change questions, expected points, expected articles, attacks, mails or expected values to improve a score. After a change to the judge, measure the judge as well.
+After a change to chunking, embeddings, search, a prompt or a model, run the [evals](docs/evals/README.md) and commit the new reports, so the pull request shows the score before and after. Start with an empty database. Do not change questions, expected points, expected articles, attacks, mails or expected values to improve a score. After a change to the judge, measure the judge as well.
 
 ## When to write an ADR
 
@@ -71,7 +71,7 @@ Use the next number and the same sections as the others: Context, Decision, Cons
 
 Do this without being asked, before you ask the owner to look at it. Repeat the steps that apply after a later change.
 
-1. **Read the README again from top to bottom** next to the diff, not only the part you changed: the diagram, the endpoints, the limitations and the roadmap. Do the same for the glossary and the ADRs that the change touches.
+1. **Read the README again from top to bottom** next to the diff, not only the part you changed. Do the same for the pages in `docs` about how it works, how to use it, the limitations and the evals, for the glossary and the ADRs that the change touches.
 2. **Look for missing tests.** Is every new rule tested, also when it should refuse something? Do the commands and files that the README mentions still work? Break the important rules on purpose and check that a test fails.
 3. **Look at the design again.** Does every piece of data, such as a column, belong where it is now?
 4. **Read the code as if you see it for the first time.** Does every name say what it does, and is every method clear without its comment? If not, make the code simpler; do not add a comment to explain it.
@@ -84,4 +84,4 @@ Do this without being asked, before you ask the owner to look at it. Repeat the 
 - Code, comments, commits and documentation are in plain English. Text for users of the assistant is in Dutch.
 - Commit titles say what changes, in the imperative: "Measure search with a fixed set of eval questions".
 - Test names follow `Subject_GivenSituation_ShouldResult`. Test new behaviour, not only the happy path.
-- Update the README when behaviour, commands or the roadmap change. State only results that you measured, and keep known limitations visible.
+- Update the README and `docs` when behaviour, commands or the roadmap change. State only results that you measured, and keep known limitations visible.

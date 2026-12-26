@@ -35,6 +35,6 @@ An answer can take almost a minute on a machine without a GPU, so the page must 
 - A question that is sent after the login has expired is lost: the user gets a page with a link to log in again.
 - The API creates the tables, and importing goes through it. So the local environment starts the API first, although the page does not call it.
 - Every question stands on its own. A real conversation needs a place to store it and a way to rewrite follow-up questions, and a choice about how long to keep them.
-- The keys that encrypt the cookie are kept on the machine. With more than one instance, or in a container, step 4 of the roadmap must store them somewhere shared.
+- The keys that encrypt the cookie are kept on the machine. With more than one instance, or in a container, we must store them somewhere shared.
 - The local accounts have the simple password `demo`. That is acceptable because this Keycloak only listens on the developer's machine; the password is not in the realm file, and the accounts are off unless `DEMO_USERS_ENABLED` is set.
 - The automated tests do not run JavaScript. What the browser does with a redirect was checked by hand in Chromium.

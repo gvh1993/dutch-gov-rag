@@ -1,0 +1,65 @@
+# How it works
+
+New to terms such as embedding or chunk? See the [glossary](glossary.md). The [design decisions](adr) say why it works this way.
+
+## Answer a question
+
+```mermaid
+flowchart LR
+    subgraph Import
+        bwb[Open data of<br/>wetten.overheid.nl] --> chunk[Split per article<br/>or section]
+        internal[Internal documents<br/>with their readers] --> chunk --> embed[Embed<br/>bge-m3]
+    end
+    subgraph Answer
+        question[Question] --> embedq[Embed<br/>bge-m3] --> search[Five closest chunks<br/>that the user may read] --> model[Gemma 4] --> check{Valid<br/>citation?}
+        check -- yes --> answer[Answer with sources]
+        check -- no --> unknown[Dat weet ik niet]
+    end
+    subgraph AI application
+        other[Its own model] <--> tools[MCP tools:<br/>search and read]
+    end
+    embed --> db[(PostgreSQL<br/>pgvector)]
+    db --> search
+    db -- only what the<br/>user may read --> tools
+```
+
+1. The [open data repository](https://repository.officiele-overheidspublicaties.nl/bwb/) behind wetten.overheid.nl lists every version of a law. The assistant takes the version that is in force today, and checks every six hours whether that is still the same one. See [ADR 16](adr/0016-laws-refreshed-by-fingerprint.md).
+2. Repealed articles and articles that are not in force yet are left out.
+3. The text is split per article, so every chunk has exactly one citation and a link to its source. See [ADR 2](adr/0002-one-citation-per-chunk.md).
+4. Every chunk gets an embedding from a local model and is stored in PostgreSQL. A question is matched on meaning, not on exact words. See [ADR 3](adr/0003-local-embeddings-with-bge-m3.md).
+5. Search only looks at laws and at internal documents that the user may read. See [ADR 10](adr/0010-access-per-document-in-the-query.md).
+6. For an answer, a local language model gets the five closest chunks and may only use those. A reply without a valid citation is not shown. See [ADR 4](adr/0004-only-answers-with-valid-citations.md).
+7. The chat page and the API use the same handler, so the same rules for access and citations apply. See [ADR 11](adr/0011-a-chat-page-on-the-application-layer.md).
+8. AI applications such as Claude Code can search and read the same sources with MCP, as the user who logged in. They write their own answer. See [ADR 13](adr/0013-an-mcp-server-that-only-searches-and-reads.md).
+
+## Read a mail
+
+Reading a mail does not use search. The model points out pieces of the mail, and code checks that they are really there:
+
+```mermaid
+flowchart LR
+    mail[Mail] --> read[Gemma 4<br/>fills in a fixed form] --> literal{Literally<br/>in the mail?}
+    literal -- yes --> proposal[Proposal]
+    literal -- no --> problem[Left out, and<br/>reported as a problem]
+    problem --> proposal
+    proposal --> review{Employee<br/>decides}
+    mail -- without the model --> review
+    review -- approves, with<br/>corrections --> record[Recorded,<br/>with deadline and log]
+    review -- rejects --> rejected[Not recorded,<br/>with reason and log]
+```
+
+See [ADR 15](adr/0015-only-words-of-the-mail-in-a-proposal.md) and [ADR 17](adr/0017-an-employee-decides-on-every-request.md). Approved and rejected requests are deleted a year after the review ([ADR 19](adr/0019-requests-deleted-after-a-fixed-period.md)).
+
+## Projects
+
+.NET 11 with Clean Architecture. Dependencies point inwards, and the architecture tests enforce it.
+
+| Project | Responsibility |
+| --- | --- |
+| `DutchGovRag.Domain` | Core concepts, without dependencies |
+| `DutchGovRag.Application` | Use cases and the ports they need, such as search |
+| `DutchGovRag.Infrastructure` | Adapters: PostgreSQL with pgvector through Entity Framework Core, and the language models in Ollama |
+| `DutchGovRag.Api` | HTTP API (minimal APIs), and the MCP server for AI applications |
+| `DutchGovRag.Web` | Chat page, and the pages to review requests (Blazor, rendered on the server). Calls the use cases directly, not through the API |
+| `DutchGovRag.ServiceDefaults` | What the API and the web pages share: telemetry, health probes, and who the user is |
+| `DutchGovRag.AppHost` | Local environment with [Aspire](https://aspire.dev) |
