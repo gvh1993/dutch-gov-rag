@@ -74,14 +74,17 @@ public class ImportAndSearchTests(RagApiFactory factory)
     }
 
     [Test]
-    public async Task Import_GivenProduction_ShouldNotBeAvailable()
+    public async Task Import_GivenProduction_ShouldAcceptLawsButNoDocuments()
     {
+        factory.Laws.Set("BWBR0000050", "Verhuiswet", "Een verhuizing begint met een doos.");
         await using var api = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
         using var client = api.CreateClient();
 
-        using var response = await client.PutAsync("/laws/BWBR0000001", content: null);
+        using var law = await client.PutAsync("/laws/BWBR0000050", content: null);
+        using var document = await client.PutAsync("/documents/handleiding", content: null);
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        law.StatusCode.Should().Be(HttpStatusCode.OK);
+        document.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Test]

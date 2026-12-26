@@ -14,7 +14,7 @@ What comes next makes this heavier: a schema outside Development, and ordinary b
 - Entity Framework Core stores and searches the chunks, with `Npgsql.EntityFrameworkCore.PostgreSQL` and `Pgvector.EntityFrameworkCore`. It stays in `Infrastructure`, behind the same ports as before. The architecture tests check that no other layer uses it.
 - Queries are LINQ, so the compiler checks the names. This includes the search on vectors: `CosineDistance` becomes the operator `<=>` of pgvector.
 - Every query starts with the same method, `ReadableBy`, which only returns chunks that the reader may see ([ADR 10](0010-access-per-document-in-the-query.md)). It becomes part of the SQL, so the database still filters before it ranks.
-- The schema is changed with migrations. The API runs them when it starts, in Development only for now. Instances that start together wait for each other. A test fails when the model has changed and the migration is missing.
+- The schema is changed with migrations. The API runs them when it starts. Instances that start together wait for each other. A test fails when the model has changed and the migration is missing.
 
 ## Why not something else?
 
@@ -28,6 +28,6 @@ What comes next makes this heavier: a schema outside Development, and ordinary b
 - `Pgvector.EntityFrameworkCore` 0.3.0 was built against version 9 of the PostgreSQL provider, and we use version 11. The tests cover what we use, but an update of either can break it.
 - Entity Framework Core has no "insert or update" for PostgreSQL. When two imports add the same new document at the same moment, the second one fails and is tried once more.
 - An import sends one insert per chunk, in batches. That is slower than a bulk copy, but the embeddings take far more time.
-- The library for PostgreSQL reads the types of the database once, at the first connection. A chat page that connects before the API has made the schema does not know the type for vectors, and has to be restarted. The AppHost starts the API first, so it does not happen there. Every other environment has to keep that order.
+- The library for PostgreSQL reads the types of the database once, at the first connection. A chat page that connects before the API has made the schema does not know the type for vectors, and has to be restarted. The AppHost starts the API first, so it does not happen there. `compose.yaml` keeps that order too.
 - Two small pieces of SQL are left: the health check, which asks PostgreSQL whether pgvector is available, and the lock that lets one instance at a time change the schema.
 - A local database that was made before the migrations, and was not started since, is not supported any more: the API stops at the start, because the tables already exist. Delete the volume with `docker volume rm dutch-gov-rag-postgres` and import the laws again.

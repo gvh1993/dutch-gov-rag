@@ -21,11 +21,8 @@ builder.AddMcp();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-if (builder.Environment.IsDevelopment())
-{
-    // Just like importing. It starts after the migrations below, because hosted services start with the application.
-    builder.AddLawRefresh();
-}
+// It starts after the migrations below, because hosted services start with the application.
+builder.AddLawRefresh();
 
 // RFC 9457 problem details for every error.
 builder.Services.AddProblemDetails();
@@ -44,15 +41,15 @@ app.MapSearchLaws();
 app.MapAnswerQuestion();
 app.MapReadMail();
 app.MapMcpEndpoint();
+app.MapImportLaw();
 
 if (app.Environment.IsDevelopment())
 {
-    // Importing is expensive and changes data. It needs its own roles, and stays limited to Development for now.
-    app.MapImportLaw();
+    // When two imports of a document overlap, the older one can win, also for who may read it (ADR 10).
     app.MapImportDocument();
-
-    await app.Services.MigrateDatabaseAsync();
 }
+
+await app.Services.MigrateDatabaseAsync();
 
 await app.RunAsync();
 

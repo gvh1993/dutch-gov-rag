@@ -12,7 +12,7 @@ Twenty fixed [questions](../../evals/DutchGovRag.Evals/questions.json) measure w
 
 Three questions have no answer in these laws, so there "I do not know" is correct; the assistant got all three right. For five of the eight answers that are not correct, search did find the right article, so both search and the answers need work.
 
-The judge is a local language model that checks, point by point, whether an answer contains what it should; code turns that into a grade. A judge makes mistakes too, so its reliability is measured as well. See [ADR 5](../adr/0005-evals-through-the-public-api.md) and [ADR 6](../adr/0006-a-judge-that-checks-points.md).
+The judge is a local language model that checks, point by point, whether an answer contains what it should; code turns that into a grade. A judge makes mistakes too, so its reliability is measured as well. No lawyer has checked the expected answers, or the expected values of the mails below. See [ADR 5](../adr/0005-evals-through-the-public-api.md) and [ADR 6](../adr/0006-a-judge-that-checks-points.md).
 
 To run the evals, start the assistant with an empty database, so no other laws influence the result. The judge (6.6 GB) is downloaded the first time.
 

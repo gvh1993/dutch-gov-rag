@@ -1,6 +1,7 @@
 {
   "realm": "dutch-gov-rag",
   "enabled": true,
+  "bruteForceProtected": true,
   "roles": {
     "realm": [
       {
@@ -235,10 +236,10 @@
       "secret": "${WEB_SECRET}",
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://localhost:5090/signin-oidc"],
+      "redirectUris": ["${WEB_ADDRESS:http://localhost:5090}/signin-oidc"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5090/signout-callback-oidc"
+        "post.logout.redirect.uris": "${WEB_ADDRESS:http://localhost:5090}/signout-callback-oidc"
       },
       "protocolMappers": [
         {
