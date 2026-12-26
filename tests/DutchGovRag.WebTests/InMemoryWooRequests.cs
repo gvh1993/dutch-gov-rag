@@ -22,6 +22,5 @@ internal sealed class InMemoryWooRequests : IWooRequestStore
         Task.FromResult<IReadOnlyList<WooRequestSummary>>([.. _requests.Values.Select(request =>
             new WooRequestSummary(request.Id, request.Applicant, request.Mail.Subject, request.ReceivedOn, request.Status))]);
 
-    public Task<ReviewResult?> ReviewAsync(Guid id, Func<WooRequest, ReviewResult> review, CancellationToken cancellationToken) =>
-        Task.FromResult(_requests.TryGetValue(id, out var request) ? review(request) : null);
+    public Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(true);
 }
