@@ -1,31 +1,20 @@
-using DutchGovRag.Application.Features.Search;
 using DutchGovRag.Domain.Legislation;
 
 namespace DutchGovRag.Application.Features.Import;
 
 /// <summary>Makes a law searchable: reads the version in force, splits it, and stores the chunks with their embeddings.</summary>
-public sealed class ImportLawHandler(
-    ILawSource lawSource,
-    ChunkIndexer indexer,
-    TimeProvider timeProvider)
+public sealed class ImportLawHandler(LawIndexer indexer)
 {
-    private static readonly TimeZoneInfo DutchTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/Amsterdam");
-
-    /// <summary>Imports a law. A previous import of the same law is replaced.</summary>
+    /// <summary>Imports a law. A previous import of the same law is replaced, also when the text is still the same.</summary>
     public async Task<ImportLawResult> HandleAsync(BwbId id, CancellationToken cancellationToken)
     {
-        // Laws take effect at midnight in the Netherlands, not in UTC.
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), DutchTime).DateTime);
-
-        var law = await lawSource.GetInForceAsync(id, today, cancellationToken);
-        if (law is null)
+        if (await indexer.ReadAsync(id, knownFingerprint: null, cancellationToken) is not LawSourceResult.Found found)
         {
             return new ImportLawResult.NotFound();
         }
 
-        var chunks = DocumentChunker.Split(law);
-        await indexer.IndexAsync(law.Id.Value, [Reader.Everyone], chunks, cancellationToken);
+        var chunkCount = await indexer.IndexAsync(found, cancellationToken);
 
-        return new ImportLawResult.Imported(law.Title, law.ValidFrom, law.Articles.Count, chunks.Count);
+        return new ImportLawResult.Imported(found.Law.Title, found.Law.ValidFrom, found.Law.Articles.Count, chunkCount);
     }
 }

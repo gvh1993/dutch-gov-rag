@@ -15,7 +15,7 @@ public sealed class ImportDocumentHandler(ChunkIndexer indexer)
         }
 
         var chunks = DocumentChunker.Split(document);
-        await indexer.IndexAsync(document.Id.Value, document.ReaderGroups, chunks, cancellationToken);
+        await indexer.IndexAsync(document.Id.Value, document.ReaderGroups, sourceFingerprint: null, chunks, cancellationToken);
 
         return new ImportDocumentResult.Imported(chunks.Count);
     }

@@ -24,6 +24,7 @@ public static class ApplicationServiceCollection
         return services
             .AddSingleton(TimeProvider.System)
             .AddTransient<ChunkIndexer>()
+            .AddTransient<LawIndexer>()
             .AddSingleton<ModelLimiter>();
     }
 }
