@@ -26,7 +26,7 @@ public sealed class WooRequest
         Id = Guid.CreateVersion7(now);
         Mail = mail;
         ReceivedOn = receivedOn;
-        AddToLog(now, by, WooRequestAction.Submitted);
+        _log.Add(new WooRequestLogEntry(NextLogNumber, now, by, WooRequestAction.Submitted));
     }
 
     /// <summary>For the storage, which fills in the properties.</summary>
@@ -59,6 +59,8 @@ public sealed class WooRequest
     /// <summary>In the order in which it happened.</summary>
     public IReadOnlyList<WooRequestLogEntry> Log => [.. _log.OrderBy(entry => entry.Number)];
 
+    private int NextLogNumber => _log.Count + 1;
+
     /// <summary>A date in the future is a mistake, and so is one before the law existed.</summary>
     public static bool CanBeReceivedOn(DateOnly day, DateOnly today) => day >= FirstDayOfTheWoo && day <= today;
 
@@ -85,7 +87,7 @@ public sealed class WooRequest
     /// <summary>Records the request with the values that the employee gives. What differs from the proposal goes in the log.</summary>
     public void Approve(WooRequestDetails details, Employee by, DateTimeOffset now)
     {
-        RequireReviewable();
+        ThrowWhenAlreadyReviewed();
         if (!CanBeReceivedOn(details.ReceivedOn, DutchCalendar.DateOf(now)))
         {
             throw new ArgumentOutOfRangeException(nameof(details));
@@ -101,13 +103,18 @@ public sealed class WooRequest
         Period = details.Period;
         ReceivedOn = details.ReceivedOn;
         Status = WooRequestStatus.Approved;
-        AddToLog(now, by, WooRequestAction.Approved);
+        _log.Add(new WooRequestLogEntry(NextLogNumber, now, by, WooRequestAction.Approved));
 
         void LogCorrection(WooRequestField field, string? oldValue, string? newValue)
         {
             if (oldValue != newValue)
             {
-                AddToLog(now, by, WooRequestAction.Corrected, field, oldValue, newValue);
+                _log.Add(new WooRequestLogEntry(NextLogNumber, now, by, WooRequestAction.Corrected)
+                {
+                    Field = field,
+                    OldValue = oldValue,
+                    NewValue = newValue,
+                });
             }
         }
     }
@@ -115,14 +122,14 @@ public sealed class WooRequest
     /// <summary>Decides that this mail is not a request to record, such as a complaint or a duplicate. Not a decision on the request itself.</summary>
     public void Reject(string reason, Employee by, DateTimeOffset now)
     {
-        RequireReviewable();
+        ThrowWhenAlreadyReviewed();
         if (!IsReason(reason))
         {
             throw new ArgumentException("A rejection needs a reason.", nameof(reason));
         }
 
         Status = WooRequestStatus.Rejected;
-        AddToLog(now, by, WooRequestAction.Rejected, reason: reason.Trim());
+        _log.Add(new WooRequestLogEntry(NextLogNumber, now, by, WooRequestAction.Rejected) { Reason = reason.Trim() });
     }
 
     public static bool IsReason(string? value) => !string.IsNullOrWhiteSpace(value);
@@ -130,17 +137,7 @@ public sealed class WooRequest
     /// <summary>Not the data, so it does not end up in a log file by accident (ADR 8).</summary>
     public override string ToString() => $"Request {Id}, {Status}";
 
-    private void AddToLog(
-        DateTimeOffset at,
-        Employee by,
-        WooRequestAction action,
-        WooRequestField? field = null,
-        string? oldValue = null,
-        string? newValue = null,
-        string? reason = null) =>
-        _log.Add(new WooRequestLogEntry(_log.Count + 1, at, by, action) { Field = field, OldValue = oldValue, NewValue = newValue, Reason = reason });
-
-    private void RequireReviewable()
+    private void ThrowWhenAlreadyReviewed()
     {
         if (Status != WooRequestStatus.ToReview)
         {
