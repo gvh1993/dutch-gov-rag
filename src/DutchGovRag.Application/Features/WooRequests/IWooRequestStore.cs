@@ -13,9 +13,8 @@ public interface IWooRequestStore
     Task<IReadOnlyList<WooRequestSummary>> ListAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Runs <paramref name="review"/> on the stored request and saves the result. When someone else changed the request in
-    /// the meantime, it runs again on the new state, so it has to look at the status itself. Returns null when there is no
-    /// such request.
+    /// Saves what changed in the request that <see cref="FindAsync"/> returned. Returns false, and saves nothing, when
+    /// someone else changed that request in the meantime.
     /// </summary>
-    Task<ReviewResult?> ReviewAsync(Guid id, Func<WooRequest, ReviewResult> review, CancellationToken cancellationToken);
+    Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken);
 }
