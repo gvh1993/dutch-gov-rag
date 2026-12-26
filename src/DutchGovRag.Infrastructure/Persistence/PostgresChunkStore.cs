@@ -1,5 +1,6 @@
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Features.Search;
+using DutchGovRag.Domain.Legislation;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Pgvector;
@@ -8,19 +9,20 @@ using Pgvector.EntityFrameworkCore;
 namespace DutchGovRag.Infrastructure.Persistence;
 
 /// <summary>Stores and searches chunks in PostgreSQL with pgvector, through Entity Framework Core (ADR 14).</summary>
-internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> contextFactory) : IChunkWriter, IChunkSearch
+internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> contextFactory) : IChunkWriter, IChunkSearch, IImportedLaws
 {
     public async Task ReplaceAsync(
-        string documentId, IReadOnlyList<string> readerGroups, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken)
+        string documentId, IReadOnlyList<string> readerGroups, string? sourceFingerprint, IReadOnlyList<EmbeddedChunk> chunks,
+        CancellationToken cancellationToken)
     {
         try
         {
-            await TryReplaceAsync(documentId, readerGroups, chunks, cancellationToken);
+            await TryReplaceAsync(documentId, readerGroups, sourceFingerprint, chunks, cancellationToken);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             // Another import added the same new document in the meantime. Now it exists, so replace it.
-            await TryReplaceAsync(documentId, readerGroups, chunks, cancellationToken);
+            await TryReplaceAsync(documentId, readerGroups, sourceFingerprint, chunks, cancellationToken);
         }
     }
 
@@ -55,7 +57,21 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
         return [.. rows.Select(row => new DocumentChunk(row.Citation, row.Text, new Uri(row.Source)))];
     }
 
-    /// <summary>The chunks of documents that share a group with the reader. Every query starts here (ADR 10).</summary>
+    public async Task<IReadOnlyList<ImportedLaw>> GetAllAsync(CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var documents = await context.Documents
+            .OrderBy(document => document.Id)
+            .Select(document => new { document.Id, document.SourceFingerprint })
+            .ToListAsync(cancellationToken);
+
+        // An internal document can never have the id of a law; see DocumentId.
+        return [.. documents
+            .Where(document => BwbId.IsValid(document.Id))
+            .Select(document => new ImportedLaw(new BwbId(document.Id), document.SourceFingerprint))];
+    }
+
+    /// <summary>The chunks of documents that share a group with the reader. Every query for text starts here (ADR 10).</summary>
     private static IQueryable<StoredChunk> ReadableBy(RagDbContext context, Reader reader)
     {
         string[] groups = [Reader.Everyone, .. reader.Groups];
@@ -64,7 +80,8 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
     }
 
     private async Task TryReplaceAsync(
-        string documentId, IReadOnlyList<string> readerGroups, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken)
+        string documentId, IReadOnlyList<string> readerGroups, string? sourceFingerprint, IReadOnlyList<EmbeddedChunk> chunks,
+        CancellationToken cancellationToken)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -74,10 +91,14 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
         // insert their chunks.
         var updated = await context.Documents
             .Where(document => document.Id == documentId)
-            .ExecuteUpdateAsync(document => document.SetProperty(entity => entity.ReaderGroups, groups), cancellationToken);
+            .ExecuteUpdateAsync(
+                document => document
+                    .SetProperty(entity => entity.ReaderGroups, groups)
+                    .SetProperty(entity => entity.SourceFingerprint, sourceFingerprint),
+                cancellationToken);
         if (updated == 0)
         {
-            context.Documents.Add(new StoredDocument { Id = documentId, ReaderGroups = groups });
+            context.Documents.Add(new StoredDocument { Id = documentId, ReaderGroups = groups, SourceFingerprint = sourceFingerprint });
             await context.SaveChangesAsync(cancellationToken);
         }
 

@@ -20,6 +20,7 @@ internal sealed class RagDbContext(DbContextOptions<RagDbContext> options) : DbC
             document.HasKey(entity => entity.Id).HasName("documents_pkey");
             document.Property(entity => entity.Id).HasColumnName("id");
             document.PrimitiveCollection(entity => entity.ReaderGroups).HasColumnName("reader_groups");
+            document.Property(entity => entity.SourceFingerprint).HasColumnName("source_fingerprint");
         });
 
         modelBuilder.Entity<StoredChunk>(chunk =>

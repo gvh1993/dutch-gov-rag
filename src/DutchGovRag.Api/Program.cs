@@ -1,6 +1,7 @@
 using DutchGovRag.Api.Features.Answers.AnswerQuestion;
 using DutchGovRag.Api.Features.Documents.ImportDocument;
 using DutchGovRag.Api.Features.Laws.ImportLaw;
+using DutchGovRag.Api.Features.Laws.RefreshLaws;
 using DutchGovRag.Api.Features.Mail.ReadMail;
 using DutchGovRag.Api.Features.Search.SearchLaws;
 using DutchGovRag.Api.Mcp;
@@ -19,6 +20,12 @@ builder.AddMcp();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+if (builder.Environment.IsDevelopment())
+{
+    // Just like importing. It starts after the migrations below, because hosted services start with the application.
+    builder.AddLawRefresh();
+}
 
 // RFC 9457 problem details for every error.
 builder.Services.AddProblemDetails();

@@ -87,7 +87,9 @@ public class DatabaseSchemaTests(RagApiFactory factory)
             await instance.DisposeAsync();
         }
 
-        (await ReadAsync(database, "SELECT count(*) FROM \"__EFMigrationsHistory\"")).Should().Be(1L);
+        const string CountMigrations = "SELECT count(*) FROM \"__EFMigrationsHistory\"";
+        var expected = await ReadAsync(factory.Services.GetRequiredService<NpgsqlDataSource>(), CountMigrations);
+        (await ReadAsync(database, CountMigrations)).Should().Be(expected);
         (await ReadAsync(database, "SELECT count(*) FROM chunks")).Should().Be(2L);
     }
 

@@ -28,6 +28,7 @@ The AI terms in this repository, in plain words, with the place where they are u
 | **RAG** (retrieval-augmented generation) | First search in your own sources, then let the model answer with only what was found. The model does not need to be trained on those sources. | The whole assistant |
 | **Chunk** | A piece of text that is stored and found as one unit. | One article of a law, or a part of a long one ([ADR 2](adr/0002-one-citation-per-chunk.md)) |
 | **Embedding** | A list of numbers that represents the meaning of a text. Texts with a similar meaning get similar numbers. | 1,024 numbers per chunk, made by bge-m3 ([ADR 3](adr/0003-local-embeddings-with-bge-m3.md)) |
+| **Index** | The stored chunks with their embeddings. It is a copy: when a source changes, the index has to follow, or the answers are outdated. The model itself does not change. | Laws are compared with the public source every six hours ([ADR 16](adr/0016-laws-refreshed-by-fingerprint.md)) |
 | **Vector search** | Finding the texts whose embeddings are closest to that of the question. It works on meaning, not on exact words. | PostgreSQL with pgvector ([ADR 1](adr/0001-pgvector-as-the-first-vector-store.md)) |
 | **Hybrid search** | Combining vector search with a search on words. | Not used |
 | **Reranker** | A second, more precise model that puts the search results in a better order. | Not used |

@@ -42,6 +42,9 @@ public sealed class RagApiFactory : WebApplicationFactory<Program>, IAsyncInitia
         builder.UseSetting("ConnectionStrings:embeddings", "Endpoint=http://127.0.0.1:1;Model=unused");
         builder.UseSetting("ConnectionStrings:chat", "Endpoint=http://127.0.0.1:1;Model=unused");
 
+        // It would refresh the laws of every test that uses this database. LawRefreshTests turns it on.
+        builder.UseSetting("LawRefresh:Enabled", "false");
+
         builder.UseSetting("Authentication:Schemes:Bearer:Authority", TestTokens.Issuer);
 
         // Aspire asks for the text of messages and for complete addresses. The API must not record questions even then.
