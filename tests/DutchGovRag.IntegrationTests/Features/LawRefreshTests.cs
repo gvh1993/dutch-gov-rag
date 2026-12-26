@@ -11,7 +11,7 @@ namespace DutchGovRag.IntegrationTests.Features;
 [ClassDataSource<RagApiFactory>(Shared = SharedType.PerTestSession)]
 public class LawRefreshTests(RagApiFactory factory)
 {
-    private const string Id = "BWBR0000040";
+    private const string Id = "BWBR0000042";
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
