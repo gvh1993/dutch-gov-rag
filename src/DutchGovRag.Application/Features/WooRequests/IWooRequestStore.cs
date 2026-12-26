@@ -17,4 +17,9 @@ public interface IWooRequestStore
     /// someone else changed that request in the meantime.
     /// </summary>
     Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes every request that was approved or rejected before this moment, with its mail and log. Returns how many.
+    /// </summary>
+    Task<int> DeleteReviewedBeforeAsync(DateTimeOffset moment, CancellationToken cancellationToken);
 }

@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace DutchGovRag.Infrastructure.Persistence;
 
-/// <summary>Stores requests in PostgreSQL. Entries of a log are only ever added.</summary>
+/// <summary>Stores requests in PostgreSQL. Entries of a log are only ever added, until the whole request is deleted.</summary>
 internal sealed class PostgresWooRequestStore(RagDbContext context) : IWooRequestStore
 {
     public async Task AddAsync(WooRequest request, CancellationToken cancellationToken)
@@ -41,4 +41,11 @@ internal sealed class PostgresWooRequestStore(RagDbContext context) : IWooReques
             return false;
         }
     }
+
+    // The database deletes the log and the problems of a request together with the request (cascade).
+    public Task<int> DeleteReviewedBeforeAsync(DateTimeOffset moment, CancellationToken cancellationToken) =>
+        context.WooRequests
+            .Where(request => request.Log.Any(entry =>
+                (entry.Action == WooRequestAction.Approved || entry.Action == WooRequestAction.Rejected) && entry.At < moment))
+            .ExecuteDeleteAsync(cancellationToken);
 }
