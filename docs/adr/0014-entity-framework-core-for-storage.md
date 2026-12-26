@@ -14,7 +14,7 @@ The next steps of the [roadmap](../../README.md#roadmap) make this heavier: a sc
 - Entity Framework Core stores and searches the chunks, with `Npgsql.EntityFrameworkCore.PostgreSQL` and `Pgvector.EntityFrameworkCore`. It stays in `Infrastructure`, behind the same ports as before. The architecture tests check that no other layer uses it.
 - Queries are LINQ, so the compiler checks the names. This includes the search on vectors: `CosineDistance` becomes the operator `<=>` of pgvector.
 - Every query starts with the same method, `ReadableBy`, which only returns chunks that the reader may see ([ADR 10](0010-access-per-document-in-the-query.md)). It becomes part of the SQL, so the database still filters before it ranks.
-- The schema is changed with migrations. The API runs them when it starts, in Development only for now. A test fails when the model has changed and the migration is missing.
+- The schema is changed with migrations. The API runs them when it starts, in Development only for now. Instances that start together wait for each other. A test fails when the model has changed and the migration is missing.
 - A database from before this decision already has the tables. The first migration is then recorded as done, and the data stays.
 
 ## Why not something else?

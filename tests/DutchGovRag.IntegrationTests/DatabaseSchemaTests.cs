@@ -1,3 +1,4 @@
+using System.Net;
 using AwesomeAssertions;
 using DutchGovRag.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -91,6 +92,22 @@ public class DatabaseSchemaTests(RagApiFactory factory)
         var expected = await ReadAsync(factory.Services.GetRequiredService<NpgsqlDataSource>(), CountMigrations);
         (await ReadAsync(database, CountMigrations)).Should().Be(expected);
         (await ReadAsync(database, "SELECT count(*) FROM chunks")).Should().Be(2L);
+    }
+
+    /// <summary>An instance that waited connected before the type of the embeddings existed, and must still know it.</summary>
+    [Test]
+    public async Task Migrate_GivenEmptyDatabaseAndInstancesThatStartTogether_ShouldLetAllOfThemSearch()
+    {
+        await using var database = await CreateDatabaseAsync("schema_together_empty");
+
+        var instances = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => StartApi(database))));
+
+        foreach (var instance in instances)
+        {
+            using var client = instance.CreateClient();
+            (await client.GetAsync("/search?question=tekst")).StatusCode.Should().Be(HttpStatusCode.OK);
+            await instance.DisposeAsync();
+        }
     }
 
     private async Task<NpgsqlDataSource> CreateDatabaseAsync(string name)
