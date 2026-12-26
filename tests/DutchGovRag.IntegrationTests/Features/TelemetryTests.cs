@@ -75,6 +75,20 @@ public class TelemetryTests(RagApiFactory factory)
     }
 
     [Test]
+    public async Task Telemetry_GivenMail_ShouldNotContainMailOrProposal()
+    {
+        await using var api = new RecordingApi(factory, answer: """
+            { "applicant": "Mailwoord", "requestedInformation": ["Mailwoord", "Verzonnenwoord"], "period": "", "kind": "woo-verzoek" }
+            """);
+
+        await api.SendAsync(client => client.PostAsJsonAsync("/mail/proposals", new { sender = "Mailwoord", subject = "Mailwoord", body = "Mailwoord" }));
+
+        var recorded = api.ReadEverything();
+        recorded.Should().Contain("/mail/proposals", "otherwise this test proves nothing");
+        recorded.Should().NotContainEquivalentOf("Mailwoord").And.NotContainEquivalentOf("Verzonnenwoord");
+    }
+
+    [Test]
     public async Task Metrics_GivenTwoQuestions_ShouldAddUpTheirTokens()
     {
         factory.Laws.Set("BWBR0000012", "Fietswet", "Een fiets heeft een bel.");

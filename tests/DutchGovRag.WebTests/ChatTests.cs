@@ -81,7 +81,7 @@ public class ChatTests(WebFactory factory)
     [Test]
     public async Task Question_GivenAnswerInProgress_ShouldBeRefusedForThatUserOnly()
     {
-        await using var web = factory.WithWebHostBuilder(builder => builder.UseSetting("RateLimits:AnswersAtOnce", "1"));
+        await using var web = factory.WithWebHostBuilder(builder => builder.UseSetting("RateLimits:ModelCallsAtOnce", "1"));
         var slow = AskAsync("jurist", "Een traag antwoord", web);
         await factory.Sources.WaitForSlowQuestionAsync();
 

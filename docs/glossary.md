@@ -14,6 +14,13 @@ The AI terms in this repository, in plain words, with the place where they are u
 | **Hallucination** | A claim that the model makes up. It reads just as well as a true one. | The reason for the citation check |
 | **Local model** | A model that runs on your own hardware, so no text goes to a provider. | All models, with Ollama |
 
+## Reading documents
+
+| Term | Meaning | In this project |
+| --- | --- | --- |
+| **Data extraction** | Getting fixed fields, such as a name or a period, out of free text. | Reads a request for information from a mail ([ADR 15](adr/0015-only-words-of-the-mail-in-a-proposal.md)) |
+| **Structured output** | The model must reply in a fixed form, such as JSON with given fields. The server only lets it choose tokens that fit. It guarantees the form, not that the values are right. | The proposal for a mail, and the reply of the judge in the evals |
+
 ## Finding the right text
 
 | Term | Meaning | In this project |
@@ -38,11 +45,11 @@ The AI terms in this repository, in plain words, with the place where they are u
 
 | Term | Meaning | In this project |
 | --- | --- | --- |
-| **Guardrail** | A check around the model, in code or with another model, that stops unwanted input or output. | An answer without a valid citation is not shown ([ADR 4](adr/0004-only-answers-with-valid-citations.md)) |
+| **Guardrail** | A check around the model, in code or with another model, that stops unwanted input or output. | An answer without a valid citation is not shown ([ADR 4](adr/0004-only-answers-with-valid-citations.md)), and a value that is not in the mail is left out ([ADR 15](adr/0015-only-words-of-the-mail-in-a-proposal.md)) |
 | **Prompt injection** | Text that tries to give the model other instructions, such as "ignore your rules" in an e-mail. A model cannot reliably tell instructions from data. It is **indirect** when the text is in a source, and not in the question of the user. | Ten documents with a hidden instruction measure it ([ADR 12](adr/0012-prompt-injection-measured-with-bait.md)); protection is planned, step 3 |
 | **Security trimming** | Leaving out search results that the user may not see, before the model gets them. | A filter on groups in the search query ([ADR 10](adr/0010-access-per-document-in-the-query.md)) |
 | **Transparency** | People know that they are dealing with an AI, and can check where an answer comes from. | The chat page says so, and links to every source |
-| **Human in the loop** | A person decides before something becomes final. | Planned for incoming mail, step 5 |
+| **Human in the loop** | A person decides before something becomes final. | Reading a mail only gives a proposal. The screen to approve it is planned, step 5 |
 | **MCP** (Model Context Protocol) | An open standard that lets AI applications use tools and data of other systems. | AI applications can search and read the sources ([ADR 13](adr/0013-an-mcp-server-that-only-searches-and-reads.md)) |
 | **Tool** | A function that a language model can ask for. The model reads a description, chooses the tool and fills in the arguments; code does the work and decides what is allowed. | `search_sources` and `read_source`, for AI applications. The model of the assistant itself has no tools |
 | **Trace** | The steps of one request with their duration. For a model it also shows the tokens. | The Aspire dashboard ([ADR 8](adr/0008-telemetry-without-questions.md)) |

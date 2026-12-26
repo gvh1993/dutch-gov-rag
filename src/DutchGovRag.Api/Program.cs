@@ -1,6 +1,7 @@
 using DutchGovRag.Api.Features.Answers.AnswerQuestion;
 using DutchGovRag.Api.Features.Documents.ImportDocument;
 using DutchGovRag.Api.Features.Laws.ImportLaw;
+using DutchGovRag.Api.Features.Mail.ReadMail;
 using DutchGovRag.Api.Features.Search.SearchLaws;
 using DutchGovRag.Api.Mcp;
 using DutchGovRag.Api.Security;
@@ -34,6 +35,7 @@ app.UseRateLimiter();
 app.MapHealthEndpoints();
 app.MapSearchLaws();
 app.MapAnswerQuestion();
+app.MapReadMail();
 app.MapMcpEndpoint();
 
 if (app.Environment.IsDevelopment())

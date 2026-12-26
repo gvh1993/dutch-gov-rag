@@ -27,9 +27,10 @@ internal static class OllamaModels
 
     /// <summary>
     /// Tokens for the prompt and the answer together. Ollama silently drops the start of a longer prompt, which is
-    /// where the instructions are. Five chunks of about 700 tokens and an answer fit easily.
+    /// where the instructions are. Five chunks of about 700 tokens and an answer fit easily,
+    /// and the longest mail fits whatever characters it has.
     /// </summary>
-    private const int ContextLength = 8192;
+    public const int ContextLength = 8192;
 
     /// <summary>On a CPU, a batch of embeddings or an answer can take minutes.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);

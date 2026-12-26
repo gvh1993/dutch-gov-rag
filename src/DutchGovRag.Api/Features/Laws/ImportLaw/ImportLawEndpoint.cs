@@ -23,8 +23,10 @@ internal static class ImportLawEndpoint
             });
         }
 
-        return await handler.HandleAsync(new BwbId(id), cancellationToken) is { } law
-            ? TypedResults.Ok(ImportLawResponse.From(law))
-            : TypedResults.NotFound();
+        return await handler.HandleAsync(new BwbId(id), cancellationToken) switch
+        {
+            ImportLawResult.Imported law => TypedResults.Ok(ImportLawResponse.From(law)),
+            _ => TypedResults.NotFound(),
+        };
     }
 }

@@ -12,8 +12,7 @@ public sealed class ImportLawHandler(
     private static readonly TimeZoneInfo DutchTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/Amsterdam");
 
     /// <summary>Imports a law. A previous import of the same law is replaced.</summary>
-    /// <returns>What was imported, or null when the law is unknown or not in force today.</returns>
-    public async Task<ImportedLaw?> HandleAsync(BwbId id, CancellationToken cancellationToken)
+    public async Task<ImportLawResult> HandleAsync(BwbId id, CancellationToken cancellationToken)
     {
         // Laws take effect at midnight in the Netherlands, not in UTC.
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), DutchTime).DateTime);
@@ -21,12 +20,12 @@ public sealed class ImportLawHandler(
         var law = await lawSource.GetInForceAsync(id, today, cancellationToken);
         if (law is null)
         {
-            return null;
+            return new ImportLawResult.NotFound();
         }
 
         var chunks = DocumentChunker.Split(law);
         var questionCount = await indexer.IndexAsync(law.Id.Value, [Reader.Everyone], chunks, cancellationToken);
 
-        return new ImportedLaw(law.Title, law.ValidFrom, law.Articles.Count, chunks.Count, questionCount);
+        return new ImportLawResult.Imported(law.Title, law.ValidFrom, law.Articles.Count, chunks.Count, questionCount);
     }
 }
