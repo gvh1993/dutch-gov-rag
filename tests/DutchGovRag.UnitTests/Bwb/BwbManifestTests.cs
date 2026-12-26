@@ -38,6 +38,7 @@ public class BwbManifestTests
     /// <summary>"Not in force" removes the text of a law, so it must not be the answer when the manifest is unclear.</summary>
     [Test]
     [Arguments("expression")]
+    [Arguments("datum_inwerkingtreding")]
     [Arguments("einddatum")]
     [Arguments("item")]
     [Arguments("hashcode")]
@@ -46,6 +47,16 @@ public class BwbManifestTests
         var version = Version("2026-01-01_0", "2026-01-01", "9999-12-31", visibleFrom: "2026-01-01", "law.xml");
         var manifest = new XDocument(new XElement("work", version));
         manifest.Descendants(missing).Remove();
+
+        var find = () => BwbManifest.FindInForce(manifest, new DateOnly(2026, 6, 1));
+
+        find.Should().Throw<InvalidDataException>();
+    }
+
+    [Test]
+    public void FindInForce_GivenFutureVersionWithoutEndDate_ShouldThrow()
+    {
+        var manifest = new XDocument(new XElement("work", Version("2027-01-01_0", "2027-01-01", "", visibleFrom: "2027-01-01", "future.xml")));
 
         var find = () => BwbManifest.FindInForce(manifest, new DateOnly(2026, 6, 1));
 

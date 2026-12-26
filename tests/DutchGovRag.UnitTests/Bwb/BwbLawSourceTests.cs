@@ -14,7 +14,7 @@ public class BwbLawSourceTests
 
     private const string Manifest = $"""
         <work><expression label="v1">
-          <metadata><datum_inwerkingtreding>2026-01-01</datum_inwerkingtreding><einddatum>9999-12-31</einddatum></metadata>
+          <metadata><datum_inwerkingtreding>2026-01-01</datum_inwerkingtreding><einddatum>9999-12-31</einddatum><zichtdatum_start>2026-01-01</zichtdatum_start></metadata>
           <manifestation label="xml"><metadata><hashcode>{Hash}</hashcode></metadata><item label="law.xml" /></manifestation>
         </expression></work>
         """;

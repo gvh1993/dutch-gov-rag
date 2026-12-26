@@ -16,47 +16,59 @@ internal static class BwbManifest
     public static BwbVersion? FindInForce(XDocument manifest, DateOnly date)
     {
         var versions = manifest.Descendants("expression").ToList();
-        var inForce = versions
-            .Where(version => Date(version, "datum_inwerkingtreding") <= date && date <= Date(version, "einddatum"))
-            .ToList();
-
-        // Corrections made afterwards give several versions for the same period. The one that became visible last counts.
-        var latest = inForce
-            .Where(version => XmlFile(version) is not null)
-            .MaxBy(version => Date(version, "zichtdatum_start"));
-
-        if (latest is not null)
+        if (versions.Count == 0)
         {
-            var label = latest.Attribute("label")?.Value;
-            var hash = XmlManifestation(latest)?.Element("metadata")?.Element("hashcode")?.Value;
-
-            // Two versions without a hash would look the same, and the law would never be refreshed again.
-            return string.IsNullOrWhiteSpace(hash)
-                ? throw new InvalidDataException($"The manifest has no hash for version '{label}'.")
-                : new BwbVersion($"{label}/xml/{XmlFile(latest)}", hash);
+            throw new InvalidDataException("The manifest has no versions.");
         }
 
-        return inForce.Count == 0 && versions.Count > 0 && versions.All(HasPeriod)
-            ? null
-            : throw new InvalidDataException($"The manifest does not tell which version is in force on {date:yyyy-MM-dd}.");
+        var inForce = versions.Where(version => IsInForce(version, date)).ToList();
+
+        return inForce.Count == 0 ? null : ReadVersion(FindLatestCorrection(inForce));
     }
 
-    private static bool HasPeriod(XElement version) =>
-        Date(version, "datum_inwerkingtreding") is not null && Date(version, "einddatum") is not null;
+    private static bool IsInForce(XElement version, DateOnly date)
+    {
+        // Read both before comparing, so a version without one of them is always noticed.
+        var from = ReadDate(version, "datum_inwerkingtreding");
+        var until = ReadDate(version, "einddatum");
 
-    private static string? XmlFile(XElement version) =>
-        XmlManifestation(version)?.Elements("item")
+        return from <= date && date <= until;
+    }
+
+    /// <summary>Corrections made afterwards give several versions for the same period. The one that became visible last counts.</summary>
+    private static XElement FindLatestCorrection(IEnumerable<XElement> versions) =>
+        versions
+            .Where(version => FindXmlFile(version) is not null)
+            .MaxBy(version => ReadDate(version, "zichtdatum_start"))
+        ?? throw new InvalidDataException("The manifest has no XML file for the version in force.");
+
+    private static BwbVersion ReadVersion(XElement version)
+    {
+        var label = version.Attribute("label")?.Value;
+        var hash = FindXml(version)?.Element("metadata")?.Element("hashcode")?.Value;
+
+        // Two versions without a hash would look the same, and the law would never be refreshed again.
+        if (string.IsNullOrWhiteSpace(hash))
+        {
+            throw new InvalidDataException($"The manifest has no hash for version '{label}'.");
+        }
+
+        return new BwbVersion($"{label}/xml/{FindXmlFile(version)}", hash);
+    }
+
+    private static string? FindXmlFile(XElement version) =>
+        FindXml(version)?.Elements("item")
             .FirstOrDefault(item => item.Attribute("_deleted")?.Value != "true")
             ?.Attribute("label")?.Value;
 
-    private static XElement? XmlManifestation(XElement version) =>
+    private static XElement? FindXml(XElement version) =>
         version.Elements("manifestation").FirstOrDefault(manifestation => manifestation.Attribute("label")?.Value == "xml");
 
-    private static DateOnly? Date(XElement version, string name) =>
+    private static DateOnly ReadDate(XElement version, string name) =>
         DateOnly.TryParseExact(
             version.Element("metadata")?.Element(name)?.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
             ? date
-            : null;
+            : throw new InvalidDataException($"Version '{version.Attribute("label")?.Value}' in the manifest has no valid '{name}'.");
 }
 
 /// <param name="File">The path of the XML file, relative to the law.</param>
