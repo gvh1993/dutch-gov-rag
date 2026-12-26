@@ -62,7 +62,7 @@ docker compose up --build --detach --wait
 
 The new host can have other passwords and another address. It needs the same embedding model, because embeddings of different models cannot be compared; `compose.yaml` takes care of that.
 
-The [move test](../.github/workflows/move-test.yml) does this on GitHub with two new machines. It passes when search finds the same articles in the same order for all twenty questions of the [evals](evals/README.md), and the model on the new host answers with a source.
+The [move test](../.github/workflows/move-test.yml) does this on GitHub with two new machines. It passes when search finds the same five articles for all twenty questions of the [evals](evals/README.md), and the model on the new host answers with a source. The order is not compared: another processor calculates a slightly different embedding of the question, and in the first run that made two articles that are almost as close change places.
 
 ## What it does not do
 
