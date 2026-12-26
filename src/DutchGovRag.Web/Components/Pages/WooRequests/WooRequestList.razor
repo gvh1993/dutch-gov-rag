@@ -31,8 +31,10 @@ else
                         <td>@request.Subject</td>
                         <td>
                             @DutchText.Of(request.Deadline.Date)
+                            @* Not for an approved request: the organisation may have decided on it, and that is not recorded here. *@
                             @if (request.Status == WooRequestStatus.ToReview && request.Deadline.HasPassedOn(_today))
                             {
+                                <text>&#32;</text>
                                 <strong class="late">verlopen</strong>
                             }
                         </td>

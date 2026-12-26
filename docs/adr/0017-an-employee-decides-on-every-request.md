@@ -21,6 +21,10 @@ Reading a mail gives a proposal that only has words of the mail ([ADR 15](0015-o
 
 **The deadline is calculated in code.** Four weeks, counted from the day after the mail was received ([Woo, article 4.4](https://wetten.overheid.nl/BWBR0045754)), and moved to the next working day when it ends on a weekend or holiday ([Algemene termijnenwet](https://wetten.overheid.nl/BWBR0002448)). The model is not asked for a date, not even for the day of receipt: the employee gives that. The deadline is not stored, so it cannot differ from the day of receipt.
 
+**The mail is next to the form.** The page shows the whole mail beside the values, says that they come from an AI and can be wrong, and lists what the code found suspicious. The day of receipt starts empty instead of with today, because the deadline depends on it.
+
+**Only employees with the role `woo-officer` can open these pages.** The mails contain personal data. The API and the MCP server do not offer the requests at all.
+
 **The domain model is stored as it is.** Entity Framework Core maps `WooRequest` directly. Laws and documents have separate storage classes because they are stored in another form, with embeddings. Here a second set of classes would only be a copy.
 
 ## Why not something else?
@@ -37,6 +41,6 @@ Reading a mail gives a proposal that only has words of the mail ([ADR 15](0015-o
 - The deadline does not know that a decision is postponed for two weeks, or that the period is suspended, for example while the applicant explains the request. It also leaves out the extra days that the government can treat as a holiday. In all these cases the real deadline is later, never earlier.
 - The database now holds personal data: the whole mail, also of a rejected request, and the names of employees. There is no period after which it is deleted yet. That must be there before real mail is used.
 - The application only adds to the log, but someone with access to the database can still change it.
-- The use cases do not check who may handle requests. The page that offers them has to require a role for it, because the mails contain personal data.
+- The use cases do not check who may handle requests. The pages do, with the role `woo-officer`. A second host that offers them needs the same check.
 - What an employee fills in does not have to be in the mail. That is on purpose, for "the same reports as last year". The log shows that a person wrote it.
 - An approved request cannot be changed any more, also not to correct a mistake.

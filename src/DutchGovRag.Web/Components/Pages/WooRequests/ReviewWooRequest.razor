@@ -116,11 +116,11 @@
                     @DutchText.Of(entry.At), @entry.By.Name: <strong>@DutchText.Of(entry.Action)</strong>
                     @if (entry.Field is { } field)
                     {
-                        <text>@DutchText.Of(field), van <del>@(entry.OldValue ?? "leeg")</del> naar <ins>@(entry.NewValue ?? "leeg")</ins></text>
+                        <text>&#32;@DutchText.Of(field), van <del>@(entry.OldValue ?? "leeg")</del> naar <ins>@(entry.NewValue ?? "leeg")</ins></text>
                     }
                     @if (entry.Reason is not null)
                     {
-                        <text>met als reden: @entry.Reason</text>
+                        <text>&#32;met als reden: @entry.Reason</text>
                     }
                 </li>
             }

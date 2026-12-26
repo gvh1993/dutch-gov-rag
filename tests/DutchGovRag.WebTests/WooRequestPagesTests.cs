@@ -78,7 +78,7 @@ public partial class WooRequestPagesTests(WebFactory factory)
         review.Html.Should().Contain("Periode: de AI noemde iets dat niet in de mail staat.");
         approved.Address.Should().Be(review.Address);
         approved.Html.Should().Contain("Goedgekeurd").And.NotContain("Goedkeuren en vastleggen");
-        approved.Html.Should().Contain("Jeroen Jurist: <strong>Aangepast</strong>").And.Contain("<del>Eva Smit</del> naar <ins>E. Smit</ins>");
+        approved.Html.Should().Contain("Jeroen Jurist: <strong>Aangepast</strong> aanvrager").And.Contain("<del>Eva Smit</del> naar <ins>E. Smit</ins>");
         var request = await FindAsync(Guid.Parse(review.Address.Segments[^1]));
         request.RequestedInformation.Should().Equal(FakeSources.RequestedInWooMail, "de contracten");
         request.Log.Should().HaveCount(4);

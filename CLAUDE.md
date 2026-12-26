@@ -20,7 +20,7 @@ dotnet test --project tests/DutchGovRag.IntegrationTests --treenode-filter "/*/*
 # After a change of RagDbContext or its entities: make a migration. Run `dotnet tool restore` once first.
 dotnet ef migrations add <Name> --project src/DutchGovRag.Infrastructure --output-dir Persistence/Migrations
 
-# The whole assistant: PostgreSQL, Ollama, Keycloak, the API on http://localhost:5080 and the chat page on http://localhost:5090
+# The whole assistant: PostgreSQL, Ollama, Keycloak, the API on http://localhost:5080 and the web pages on http://localhost:5090
 dotnet run --project src/DutchGovRag.AppHost
 ```
 
@@ -51,6 +51,7 @@ dotnet run --project src/DutchGovRag.AppHost
 - **Every endpoint needs a token**, except the health probes and the MCP login metadata ([ADR 9](docs/adr/0009-login-with-openid-connect.md)). Decide in code what a user may see or do, never in a prompt.
 - **A handler that calls the language model for a user** takes a lease of `ModelLimiter` first.
 - **Search only what the user may read.** The filter is in the database query (every query starts with `ReadableBy`), and a document without groups is for nobody ([ADR 10](docs/adr/0010-access-per-document-in-the-query.md)).
+- **Only the role `woo-officer` sees Woo requests:** every page about them has `[Authorize(Roles = Roles.WooOfficer)]`, because the mails contain personal data.
 - **MCP tools only search and read** ([ADR 13](docs/adr/0013-an-mcp-server-that-only-searches-and-reads.md)). They call the handlers in `Application`, and who is asking comes from the token, never from an argument. Their descriptions are instructions for a model: change them with care.
 - **Importing needs the role `law-importer` or `document-importer`** and stays limited to Development until step 4 of the roadmap.
 
