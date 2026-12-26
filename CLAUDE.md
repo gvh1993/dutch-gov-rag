@@ -36,7 +36,7 @@ dotnet run --project src/DutchGovRag.AppHost
 - A use case is a class in `Application` whose name ends with `Handler`; it is registered by that name. Rules for input that every host needs go in a type of `Domain`, such as `Question`.
 - Prefer a rich domain model: a rule belongs in the type that it is about, and that type cannot exist when the rule is broken. `WooRequestProposal` is the example. A limit that only exists because of a model or a database is not a domain rule.
 - A handler with more than one outcome returns its own closed result type, such as `ReadMailResult`, and the host translates it. No `null` for "not found", no general `Result<T>`. Exceptions are for what should not happen.
-- Write the simplest code that works, so that someone still understands it a year from now. Prefer steps that you can read from top to bottom over callbacks, retry loops and clever generic code. A comment says why, not what.
+- **Simple and clear comes first.** Someone who reads a piece of code for the first time, or again after a year, must understand it at once. A name says exactly what the thing does, and the thing does nothing else. Write the simplest code that works. Prefer steps that you can read from top to bottom over callbacks, retry loops and clever generic code. A comment says why, not what.
 - Add a port to `Application` together with its first use case, not before.
 - Use models only through `IEmbeddingGenerator` and `IChatClient`. Ollama types stay in `Infrastructure`, and so does Entity Framework Core ([ADR 14](docs/adr/0014-entity-framework-core-for-storage.md)).
 - Package versions go in `Directory.Packages.props`, not in a project file.
@@ -73,8 +73,9 @@ Do this without being asked, before you ask the owner to look at it. Repeat the 
 1. **Read the README again from top to bottom** next to the diff, not only the part you changed: the diagram, the endpoints, the limitations and the roadmap. Do the same for the glossary and the ADRs that the change touches.
 2. **Look for missing tests.** Is every new rule tested, also when it should refuse something? Do the commands and files that the README mentions still work? Break the important rules on purpose and check that a test fails.
 3. **Look at the design again.** Does every piece of data, such as a column, belong where it is now?
-4. **Review the whole diff** with `/code-review`. Fix what is real, and check a database or volume from before the change too.
-5. **Say in the pull request** what the review found, what you fixed, and what you left and why.
+4. **Read the code as if you see it for the first time.** Does every name say what it does, and is every method clear without its comment? If not, make the code simpler; do not add a comment to explain it.
+5. **Review the whole diff** with `/code-review`. Fix what is real, and check a database or volume from before the change too.
+6. **Say in the pull request** what the review found, what you fixed, and what you left and why.
 
 ## Pull requests
 
