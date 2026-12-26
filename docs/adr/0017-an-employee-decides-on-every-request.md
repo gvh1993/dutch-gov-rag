@@ -25,7 +25,7 @@ Reading a mail gives a proposal that only has words of the mail ([ADR 15](0015-o
 
 ## Why not something else?
 
-- **Record automatically when nothing seems wrong,** and only show the doubtful mails. The code can see that a value is in the mail, but not that it is the right one. There is no score yet that says how often that goes wrong.
+- **Record automatically when nothing seems wrong,** and only show the doubtful mails. The code can see that a value is in the mail, but not that it is the right one. The small model gets 16 of 25 test mails completely right, and followed the instruction of an attacker in all three mails that have one ([report](../evals/mail.md)).
 - **Ask the model for the deadline.** It would often be right, and nobody would notice when it is not. A calculation with fixed rules belongs in code.
 - **A lock on a request while someone reviews it.** Locks stay behind when someone closes the page. Now the first decision counts, and the second employee is told that it has already been reviewed.
 - **Event sourcing,** with the log as the only truth. That is a lot of machinery for a request that changes once.
