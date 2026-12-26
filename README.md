@@ -4,25 +4,40 @@
 
 An AI application in .NET 11 that shows how to use a language model responsibly, for two things that many organisations ask for:
 
-- **Answer questions** from their own sources, with the source behind every answer (retrieval-augmented generation, RAG). Here the sources are Dutch laws.
-- **Process documents:** turn an incoming mail into checked data that an employee approves. Here it is a request for information under the Woo, the Dutch open government act.
+1. **Answer questions** from their own sources, with the source behind every answer. Here the sources are Dutch laws.
+2. **Process documents:** turn an incoming mail into checked data that an employee approves. Here it is a request for information under the Woo, the Dutch open government act.
 
 Everything runs on your own machine, also the language models. It uses public sources and made-up mails only.
 
-![A question about a law with its answer and source, and then a mail with the proposal of the AI, which the employee approves](docs/images/demo.gif)
+## Ask a question
 
-*Recorded with the small default model, on a machine without a GPU. The time that the model needs, up to about 40 seconds, is cut. The answer is not edited, so it has a wrong word: "verduidelijkt" (clarified) should be "verdaagd" (postponed).*
+![A question about a law, and the answer with a link to the article](docs/images/ask-a-question.gif)
+
+*The answer is not edited, so it has a wrong word: "verduidelijkt" (clarified) should be "verdaagd" (postponed).*
+
+## Process a mail
+
+![A mail, the proposal of the AI next to it, and the employee who approves it](docs/images/process-a-mail.gif)
+
+*Both recordings use the small default model, on a machine without a GPU. The time that the model needs, up to about 40 seconds, is cut.*
 
 ## The AI proposes, code checks, a person decides
 
-| Risk | What the application does about it |
-| --- | --- |
-| The model makes something up | An answer without a valid citation is not shown, and the link comes from the database. That does not prove every sentence, so the source is always one click away. A value that is not literally in the mail is left out. |
-| The model shows a document to the wrong person | The database query only searches what the user may read, so the model never gets the rest. |
-| The model decides about a person | An employee approves or rejects every request. A log keeps who decided what. |
-| The model calculates wrong | Code calculates the legal deadline. |
-| Data leaves the organisation | Models, database and login run locally, unless you connect an AI application that uses the cloud. Questions and mails are not in logs or traces. |
-| Personal data is kept too long | A request is deleted a fixed period after the review. |
+What we thought of when building with AI, and what is done about it. The [glossary](docs/glossary.md) explains the terms.
+
+| Topic | How it is done here | What is still missing |
+| --- | --- | --- |
+| **Own knowledge** (RAG) | The model answers with articles that search finds, not from memory. Laws are [kept up to date](docs/adr/0016-laws-refreshed-by-fingerprint.md). | Search misses some articles |
+| **Made-up answers** | An answer [without a valid citation](docs/adr/0004-only-answers-with-valid-citations.md) is not shown. A value that is [not literally in the mail](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md) is left out. | A check of every sentence against its source |
+| **Hidden instructions** (prompt injection) | Text of the model is never shown as HTML, and the model cannot approve or change anything by itself. The small model followed the instruction in all three test mails that have one, at least in part, so an employee has to check. | A [score for documents](docs/adr/0012-prompt-injection-measured-with-bait.md), and extra protection |
+| **Access** | The [database query](docs/adr/0010-access-per-document-in-the-query.md) only returns what the user may read, so the model never gets the rest. | |
+| **A person decides** (human in the loop) | An [employee](docs/adr/0017-an-employee-decides-on-every-request.md) corrects, approves or rejects every request, and a log keeps who did what. Code calculates the legal deadline. | |
+| **Privacy** | Models, database and login run locally. Requests are [deleted](docs/adr/0019-requests-deleted-after-a-fixed-period.md) a fixed period after the review. | |
+| **Transparency** | The pages say that you are dealing with an AI and which model it is, and link to the sources. | |
+| **Quality** (evals) | Fixed [test sets](docs/evals/README.md) for search, answers and mails give a score before and after a change. | A lawyer who reviews the expected answers |
+| **Monitoring** | [Traces](docs/adr/0008-telemetry-without-questions.md) show how long every step takes and how many tokens the model uses, but never a question, answer or mail. | Alerts, and monitoring outside development |
+| **Cost and load** | A small model by default, one answer at a time per user, and a limit on requests to the API. | |
+| **Tools for other AI** (MCP) | An AI application can [search and read](docs/adr/0013-an-mcp-server-that-only-searches-and-reads.md) the sources as the user who logged in, and change nothing. If that application uses the cloud, the texts it finds go there too. | |
 
 ## How good is it?
 
@@ -35,7 +50,7 @@ Fixed test sets measure every change. These are the scores of the small default 
 | Says "I do not know" when the laws have no answer | 3 of 3 questions |
 | Mail read without anything to correct | 16 of 25 mails |
 
-**So it is not good enough to use for real yet.** It also followed, at least in part, the hidden instruction in all three test mails that have one. A larger model is measured next. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
+**So it is not good enough to use for real yet.** A larger model is measured next. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
 
 ## How it works
 
