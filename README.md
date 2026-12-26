@@ -15,7 +15,7 @@ This is a showcase of building AI applications responsibly, for two things that 
 
 **The AI proposes, code checks, a person decides.**
 
-- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. The page says that you are talking to an AI. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so. Data from a mail is only proposed when it is literally in that mail, and only recorded when an employee approves it. Code calculates the deadline, and a log keeps who decided what.
+- *Works now:* an answer without a valid citation is not shown, and links come from the database, never from the model. The page says that you are talking to an AI. Search only returns documents that the user may read. When the laws do not contain the answer, the assistant can say so. Data from a mail is only proposed when it is literally in that mail, and only recorded when an employee approves it. Code calculates the deadline, and a log keeps who decided what. Requests are deleted a fixed period after the review, because they contain personal data.
 - *Planned:* corrections by employees become new test cases.
 
 **You stay in control of your data and your platform.** Sovereign also means that you can easily host it yourself, or move it.
@@ -121,7 +121,7 @@ flowchart LR
     review -- rejects --> rejected[Not recorded,<br/>with reason and log]
 ```
 
-See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md) and [ADR 17](docs/adr/0017-an-employee-decides-on-every-request.md).
+See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md) and [ADR 17](docs/adr/0017-an-employee-decides-on-every-request.md). Approved and rejected requests are deleted a year after the review ([ADR 19](docs/adr/0019-requests-deleted-after-a-fixed-period.md)).
 
 ## Limitations
 
@@ -136,7 +136,7 @@ See [ADR 15](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md) and [ADR 17]
 - **An AI application that you connect writes its own answers.** The check on citations does not apply there, and a hidden instruction in a document can do more damage when that application has other tools, such as a terminal.
 - **One in three mails is not read completely right.** The small model got 16 of 25 test mails completely right; see [Reading mail](#reading-mail). The values are really in the mail, but the model can pick the wrong ones, miss one, or mistake the kind of mail. It did at least a part of what the instruction says in all three test mails that have one, so a sender can still influence the proposal. A mail can have about three pages of text. The employee who reviews the request has to notice all this, and people tend to trust what a computer has filled in.
 - **The deadline can be earlier than the real one.** It does not know that a decision was postponed or that the period was suspended.
-- **Only for made-up mail.** Mails and requests are kept without an end date, and there is no way to delete them yet.
+- **Only for made-up mail.** Requests are deleted a year after the review, but the statement of what was destroyed, which a public body needs, is not built. The period is an example, and backups are not touched ([ADR 19](docs/adr/0019-requests-deleted-after-a-fixed-period.md)).
 - **Annexes of laws are not included yet.**
 - **Changed rights need a new import.** Who may read a document is stored when it is imported, and is not updated when the original changes. A user who leaves a group keeps access on the web pages for at most one hour, and so does one who loses the role for Woo requests.
 
@@ -256,6 +256,7 @@ On the web pages, an employee decides what is recorded. Log in on `http://localh
 - The model can miss a request or fail. *Zelf invullen* (fill in yourself) puts the mail in the list without the model.
 - The deadline is four weeks after receipt (Woo, article 4.4), and never on a weekend or holiday (Algemene termijnenwet). Code calculates it, not the model.
 - Only the role `woo-officer` can open these pages. `personeelsadviseur` cannot.
+- A request is deleted 365 days after the review, with its mail and log. Change `WooRequestRetention:DaysAfterReview` in the [settings of the web application](src/DutchGovRag.Web/appsettings.json) for another period. A request that is not reviewed is always kept.
 
 ### Use it from an AI application
 
@@ -391,7 +392,7 @@ The fields of a request that was not recognised do not count as right. The appli
 - [ ] **5. Incoming mail** *(in progress, before step 4)*: with made-up mail only, because real mail contains personal data
   - read the text of a Woo request and propose its data, checked in code (done)
   - calculate the deadline in code, and only record a request after an employee has corrected and approved it, with a log (done)
-  - delete mails and requests after a fixed period
+  - delete mails and requests a fixed period after the review (done). Next is a statement of what was destroyed
   - evals that measure per field how often the data is right. The small model has its first score; next are a larger model, and the attacks of step 3 repeated in mail
   - PDF attachments, and other kinds of mail such as an objection
 - [ ] **6. Comparison with Microsoft Foundry:** the same evals on the local version and on a version with Azure services, comparing quality, speed and cost

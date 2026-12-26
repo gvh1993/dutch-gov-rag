@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using DutchGovRag.Domain.Mail;
 using DutchGovRag.Domain.WooRequests;
+using Microsoft.Extensions.Options;
 
 namespace DutchGovRag.WebTests;
 
@@ -29,6 +30,36 @@ public partial class WooRequestPagesTests(WebFactory factory)
         home.Html.Should().NotContain("/woo-verzoeken");
         page.Address.AbsolutePath.Should().Be("/access-denied");
         page.Html.Should().Contain("Geen toegang").And.NotContain("Eva Smit");
+    }
+
+    [Test]
+    public async Task List_GivenRetentionPeriod_ShouldTellWhenRequestsAreDeleted()
+    {
+        var (browser, _) = await factory.LogInAsync("jurist");
+        using var __ = browser;
+
+        var page = await browser.OpenAsync(ListPage);
+
+        page.Html.Should().Contain("365 dagen na de beoordeling automatisch verwijderd");
+    }
+
+    /// <summary>Otherwise the page promises something that nothing does.</summary>
+    [Test]
+    public void Application_GivenStart_ShouldDeleteOldRequests()
+    {
+        factory.WooRequests.Deletions.Should().NotBeEmpty();
+        factory.WooRequests.Deletions.Should().OnlyContain(moment => moment < DateTimeOffset.UtcNow.AddDays(-364));
+    }
+
+    /// <summary>It would delete every request right after the review.</summary>
+    [Test]
+    public async Task Application_GivenNoDaysToKeepRequests_ShouldNotStart()
+    {
+        await using var web = factory.WithWebHostBuilder(builder => builder.UseSetting("WooRequestRetention:DaysAfterReview", "0"));
+
+        var start = () => web.Server;
+
+        start.Should().Throw<OptionsValidationException>().WithMessage("*DaysAfterReview*");
     }
 
     /// <summary>Hiding the page is not enough: the form can be sent without it.</summary>

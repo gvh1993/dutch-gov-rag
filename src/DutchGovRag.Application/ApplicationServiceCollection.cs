@@ -1,4 +1,5 @@
 using DutchGovRag.Application.Features.Import;
+using DutchGovRag.Application.Features.WooRequests;
 using DutchGovRag.Application.Models;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +13,11 @@ public static class ApplicationServiceCollection
         services.AddOptions<ModelLimits>()
             .BindConfiguration("RateLimits")
             .Validate(limits => limits.ModelCallsAtOnce > 0, "RateLimits:ModelCallsAtOnce must be at least 1.")
+            .ValidateOnStart();
+
+        services.AddOptions<WooRequestRetention>()
+            .BindConfiguration("WooRequestRetention")
+            .Validate(retention => retention.DaysAfterReview > 0, "WooRequestRetention:DaysAfterReview must be at least 1.")
             .ValidateOnStart();
 
         // Every use case is a class whose name ends with Handler, so a new one is registered by itself.

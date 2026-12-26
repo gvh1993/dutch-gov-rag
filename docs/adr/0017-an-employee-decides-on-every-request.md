@@ -39,8 +39,8 @@ Reading a mail gives a proposal that only has words of the mail ([ADR 15](0015-o
 - An employee can approve without reading the mail well. People tend to trust what a computer has filled in (automation bias). The corrections in the log will show how often the proposal is changed, but not how often a mistake is missed.
 - One employee is enough, and it can be the same one who submitted the mail. An organisation that wants a second pair of eyes has to add that rule.
 - The deadline does not know that a decision is postponed for two weeks, or that the period is suspended, for example while the applicant explains the request. It also leaves out the extra days that the government can treat as a holiday. In all these cases the real deadline is later, never earlier.
-- The database now holds personal data: the whole mail, also of a rejected request, and the names of employees. There is no period after which it is deleted yet. That must be there before real mail is used.
-- The application only adds to the log, but someone with access to the database can still change it.
+- The database now holds personal data: the whole mail, also of a rejected request, and the names of employees. A request is deleted a fixed period after its review ([ADR 19](0019-requests-deleted-after-a-fixed-period.md)).
+- The application only adds to the log, until the whole request is deleted, but someone with access to the database can still change it.
 - The use cases do not check who may handle requests. The pages do, with the role `woo-officer`. A second host that offers them needs the same check.
 - What an employee fills in does not have to be in the mail. That is on purpose, for "the same reports as last year". The log shows that a person wrote it.
 - An approved request cannot be changed any more, also not to correct a mistake.
