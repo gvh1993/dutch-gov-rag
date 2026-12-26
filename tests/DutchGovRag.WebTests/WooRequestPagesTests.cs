@@ -74,6 +74,7 @@ public partial class WooRequestPagesTests(WebFactory factory)
             ["Approval.ReceivedOn"] = "2026-09-01",
         });
 
+        submitted.Html.Should().NotContain("Laat de AI lezen", "the same mail would get in the list twice");
         review.Html.Should().Contain("Voorstel van een AI").And.Contain("29 september 2026").And.Contain("value=\"Eva Smit\"");
         review.Html.Should().Contain("Periode: de AI noemde iets dat niet in de mail staat.");
         approved.Address.Should().Be(review.Address);
@@ -114,6 +115,19 @@ public partial class WooRequestPagesTests(WebFactory factory)
         var page = await SubmitAsync(browser, "Graag alles.", new() { [field] = value });
 
         page.Html.Should().Contain(expected);
+        ReviewLink().IsMatch(page.Html).Should().BeFalse();
+    }
+
+    /// <summary>A browser would silently cut a longer text when the field has a maximum, and the request can be at the end.</summary>
+    [Test]
+    public async Task Submit_GivenTooLongMail_ShouldBeRefusedAndNotCut()
+    {
+        var (browser, _) = await factory.LogInAsync("jurist");
+        using var __ = browser;
+
+        var page = await SubmitAsync(browser, new string('a', 50_001), new() { ["Input.WithoutModel"] = "true" });
+
+        page.Html.Should().Contain("Gebruik hoogstens 50000 tekens.").And.NotContain("maxlength");
         ReviewLink().IsMatch(page.Html).Should().BeFalse();
     }
 
@@ -172,7 +186,7 @@ public partial class WooRequestPagesTests(WebFactory factory)
 
         var page = await browser.SubmitAsync(review, "Approval.Applicant", Approval("Eva Smit", "alles"));
 
-        page.Html.Should().Contain("Iemand anders heeft dit verzoek al beoordeeld.").And.Contain("Anna Archivaris");
+        page.Html.Should().Contain("Dit verzoek was al beoordeeld.").And.Contain("Anna Archivaris");
         (await FindAsync(id)).Status.Should().Be(WooRequestStatus.Rejected);
     }
 

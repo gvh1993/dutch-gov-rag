@@ -13,28 +13,32 @@
     Dit is een demo. Gebruik alleen verzonnen mails, geen echte persoonsgegevens.
 </p>
 
-<EditForm Model="Input" FormName="mail" OnValidSubmit="SubmitAsync" Enhance>
-    <DataAnnotationsValidator />
+@* Gone after it worked, so the same mail does not get in the list twice. No maxlength: a browser cuts a longer text without saying so. *@
+@if (_result is not SubmitMailResult.Submitted)
+{
+    <EditForm Model="Input" FormName="mail" OnValidSubmit="SubmitAsync" Enhance>
+        <DataAnnotationsValidator />
 
-    <label for="sender">Afzender</label>
-    <InputText id="sender" @bind-Value="Input!.Sender" required maxlength="500" placeholder="Eva Smit &lt;eva@example.com&gt;" />
-    <ValidationMessage For="() => Input!.Sender" />
+        <label for="sender">Afzender</label>
+        <InputText id="sender" @bind-Value="Input!.Sender" required placeholder="Eva Smit &lt;eva@example.com&gt;" />
+        <ValidationMessage For="() => Input!.Sender" />
 
-    <label for="subject">Onderwerp</label>
-    <InputText id="subject" @bind-Value="Input!.Subject" maxlength="1000" />
-    <ValidationMessage For="() => Input!.Subject" />
+        <label for="subject">Onderwerp</label>
+        <InputText id="subject" @bind-Value="Input!.Subject" />
+        <ValidationMessage For="() => Input!.Subject" />
 
-    <label for="received">Ontvangen op</label>
-    <InputDate id="received" @bind-Value="Input!.ReceivedOn" required />
-    <ValidationMessage For="() => Input!.ReceivedOn" />
+        <label for="received">Ontvangen op</label>
+        <InputDate id="received" @bind-Value="Input!.ReceivedOn" required />
+        <ValidationMessage For="() => Input!.ReceivedOn" />
 
-    <label for="body">Tekst</label>
-    <InputTextArea id="body" @bind-Value="Input!.Body" rows="12" required maxlength="50000" />
-    <ValidationMessage For="() => Input!.Body" />
+        <label for="body">Tekst</label>
+        <InputTextArea id="body" @bind-Value="Input!.Body" rows="12" required />
+        <ValidationMessage For="() => Input!.Body" />
 
-    <button type="submit" disabled="@_waiting">Laat de AI lezen</button>
-    <button type="submit" class="secondary" name="Input.WithoutModel" value="true" disabled="@_waiting">Zelf invullen</button>
-</EditForm>
+        <button type="submit" disabled="@_waiting">Laat de AI lezen</button>
+        <button type="submit" class="secondary" name="Input.WithoutModel" value="true" disabled="@_waiting">Zelf invullen</button>
+    </EditForm>
+}
 
 <section aria-live="polite">
     @if (_waiting)
@@ -43,7 +47,7 @@
     }
     else if (_result is SubmitMailResult.Submitted { Id: var id })
     {
-        <p class="waiting">De mail staat klaar. <a href="/woo-verzoeken/@id">Beoordeel het verzoek</a></p>
+        <p class="waiting">De mail staat klaar. <a href="/woo-verzoeken/@id">Beoordeel het verzoek</a> of <a href="/woo-verzoeken/nieuw">voer nog een mail in</a>.</p>
     }
     else if (_result is SubmitMailResult.OtherMail)
     {

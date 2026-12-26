@@ -12,7 +12,7 @@
 
     @if (_alreadyReviewed)
     {
-        <p class="problem" role="alert">Iemand anders heeft dit verzoek al beoordeeld. Jouw keuze is niet opgeslagen.</p>
+        <p class="problem" role="alert">Dit verzoek was al beoordeeld. Er is nu niets veranderd. In het logboek staat door wie en hoe.</p>
     }
 
     <p>
@@ -59,15 +59,15 @@
                     <DataAnnotationsValidator />
 
                     <label for="applicant">Aanvrager</label>
-                    <InputText id="applicant" @bind-Value="Approval!.Applicant" required maxlength="500" />
+                    <InputText id="applicant" @bind-Value="Approval!.Applicant" required />
                     <ValidationMessage For="() => Approval!.Applicant" />
 
                     <label for="information">Gevraagde informatie, één per regel</label>
-                    <InputTextArea id="information" @bind-Value="Approval!.RequestedInformation" rows="6" required maxlength="20000" />
+                    <InputTextArea id="information" @bind-Value="Approval!.RequestedInformation" rows="6" required />
                     <ValidationMessage For="() => Approval!.RequestedInformation" />
 
                     <label for="period">Periode (mag leeg zijn)</label>
-                    <InputText id="period" @bind-Value="Approval!.Period" maxlength="500" />
+                    <InputText id="period" @bind-Value="Approval!.Period" />
                     <ValidationMessage For="() => Approval!.Period" />
 
                     <label for="received">Ontvangen op</label>
@@ -82,7 +82,7 @@
                 <EditForm Model="Rejection" FormName="reject" OnValidSubmit="RejectAsync">
                     <DataAnnotationsValidator />
                     <label for="reason">Reden</label>
-                    <InputText id="reason" @bind-Value="Rejection!.Reason" required maxlength="1000" />
+                    <InputText id="reason" @bind-Value="Rejection!.Reason" required />
                     <ValidationMessage For="() => Rejection!.Reason" />
                     <button type="submit" class="secondary">Afwijzen</button>
                 </EditForm>
