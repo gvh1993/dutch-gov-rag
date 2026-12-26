@@ -39,6 +39,8 @@ internal static class LoginExtensions
             .AddOpenIdConnect(options =>
             {
                 options.Authority = Required("Authority");
+                // Only needed when this application reaches the provider at another address than the browser does.
+                options.MetadataAddress = settings["MetadataAddress"];
                 options.ClientId = Required("ClientId");
                 options.ClientSecret = Required("ClientSecret");
                 options.RequireHttpsMetadata = settings.GetValue("RequireHttpsMetadata", defaultValue: true);

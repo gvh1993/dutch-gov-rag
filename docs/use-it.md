@@ -54,7 +54,7 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 
 | Endpoint | Purpose | Access |
 | --- | --- | --- |
-| `PUT /laws/{id}` | Import or replace a law (Development only) | Role `law-importer` |
+| `PUT /laws/{id}` | Import or replace a law | Role `law-importer` |
 | `PUT /documents/{id}` | Import or replace an internal document (Development only) | Role `document-importer` |
 | `POST /answers` | Answer a question, with citations | Logged in |
 | `POST /mail/proposals` | Read a mail and propose the data of a request; stores nothing | Logged in |
@@ -169,7 +169,7 @@ A browser opens to log in, for example as `jurist` with password `demo`, and Key
 
 Import a law once; after that the API keeps it up to date. When it starts, and then every six hours, it compares every imported law with the public repository, and only replaces a law whose text has changed. A law that is repealed is no longer used for answers. The logs of the API in the dashboard show what was replaced.
 
-This runs in Development only, just like importing. Set `LawRefresh:Enabled` to `false` to work without internet, or change `LawRefresh:Interval`. See [ADR 16](adr/0016-laws-refreshed-by-fingerprint.md).
+Set `LawRefresh:Enabled` to `false` to work without internet, or change `LawRefresh:Interval`. See [ADR 16](adr/0016-laws-refreshed-by-fingerprint.md).
 
 ## See what happens
 

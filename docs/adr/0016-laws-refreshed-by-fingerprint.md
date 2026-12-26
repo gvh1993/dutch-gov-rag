@@ -15,7 +15,7 @@ The public repository has a manifest for each law, with every version, its perio
 - That hash is stored with the law as its fingerprint, in the same transaction as the text.
 - The old text stays searchable until the new one is complete. When something fails, the old text stays and the next check tries again.
 - A law that is no longer in force loses its text, because an answer from a repealed law is wrong. The assistant still knows the law, so it comes back when a version is in force again. This only happens when the manifest clearly says so. When the repository does not know the law, the manifest cannot be understood, or a new version has no articles that we can read, the text stays and the log says so.
-- It runs in the API as a background service, only in Development for now, just like importing. `LawRefresh:Enabled` and `LawRefresh:Interval` change it.
+- It runs in the API as a background service. `LawRefresh:Enabled` and `LawRefresh:Interval` change it.
 
 ## Why not something else?
 

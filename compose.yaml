@@ -1,0 +1,109 @@
+# The whole assistant on any host with Docker, without the .NET SDK. See docs/run-on-another-host.md.
+# For development, use the AppHost: that one has a dashboard and starts your own code.
+#
+# Every port is only open on the host itself. A reverse proxy with HTTPS makes the web pages and the login server public.
+name: dutch-gov-rag-host
+
+x-app: &app
+  restart: unless-stopped
+  environment: &app-environment
+    ConnectionStrings__ragdb: Host=postgres;Database=ragdb;Username=postgres;Password=${POSTGRES_PASSWORD:?Fill in .env}
+    ConnectionStrings__embeddings: Endpoint=http://ollama:11434;Model=bge-m3
+    ConnectionStrings__chat: Endpoint=http://ollama:11434;Model=${CHAT_MODEL:?Fill in .env}
+    # The reverse proxy tells which address the browser used.
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+
+services:
+  web:
+    <<: *app
+    build: { context: ., target: web }
+    ports: ["127.0.0.1:5090:8080"]
+    environment:
+      <<: *app-environment
+      Login__Authority: ${LOGIN_ADDRESS:?Fill in .env}/realms/dutch-gov-rag
+      Login__MetadataAddress: http://keycloak:8080/realms/dutch-gov-rag/.well-known/openid-configuration
+      Login__RequireHttpsMetadata: "false" # Only for the address above, inside this set of containers.
+      Login__ClientSecret: ${WEB_SECRET:?Fill in .env}
+    depends_on:
+      # The API creates the tables.
+      api: { condition: service_healthy }
+
+  api:
+    <<: *app
+    build: { context: ., target: api }
+    ports: ["127.0.0.1:5080:8080"]
+    environment:
+      <<: *app-environment
+      Authentication__Schemes__Bearer__Authority: ${LOGIN_ADDRESS:?Fill in .env}/realms/dutch-gov-rag
+      Authentication__Schemes__Bearer__MetadataAddress: http://keycloak:8080/realms/dutch-gov-rag/.well-known/openid-configuration
+      Authentication__Schemes__Bearer__RequireHttpsMetadata: "false" # Only for the address above, inside this set of containers.
+    healthcheck:
+      # The API opens its port when the tables are ready. The image has no curl.
+      test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/8080"]
+      interval: 5s
+      start_period: 2m
+    depends_on:
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      models: { condition: service_completed_successfully }
+
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ragdb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Fill in .env}
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck:
+      # With -h, because the image first starts a temporary server that only has a local socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      start_period: 1m
+
+  # Everything it needs is in the realm file and .env, so it has no volume. A login ends when this container is replaced.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    ports: ["127.0.0.1:8180:8080"]
+    environment:
+      KC_DB: dev-file # Inside the container.
+      KC_HOSTNAME: ${LOGIN_ADDRESS:?Fill in .env}
+      # The other containers use http://keycloak:8080.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      WEB_ADDRESS: ${WEB_ADDRESS:?Fill in .env}
+      WEB_SECRET: ${WEB_SECRET:?Fill in .env}
+      LOCAL_TOOLS_SECRET: ${LOCAL_TOOLS_SECRET:?Fill in .env}
+      DEMO_USERS_ENABLED: "true"
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Fill in .env}
+    volumes: ["./src/DutchGovRag.AppHost/keycloak:/opt/keycloak/data/import:ro"]
+    healthcheck:
+      # Keycloak opens its port when the file is imported. The image has no curl.
+      test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/8080"]
+      interval: 5s
+      start_period: 2m
+
+  ollama:
+    image: ollama/ollama:0.34.4
+    restart: unless-stopped
+    ports: ["127.0.0.1:11435:11434"]
+    volumes: ["ollama:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      start_period: 1m
+
+  # Downloads the models and stops.
+  models:
+    image: ollama/ollama:0.34.4
+    entrypoint: ["sh", "-c", "ollama pull bge-m3 && ollama pull ${CHAT_MODEL:?Fill in .env}"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama: { condition: service_healthy }
+
+volumes:
+  postgres:
+  ollama:
