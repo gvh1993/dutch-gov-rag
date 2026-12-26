@@ -36,7 +36,7 @@ public sealed class RagApiFactory : WebApplicationFactory<Program>, IAsyncInitia
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        // Importing laws is only possible in Development.
+        // Importing internal documents is only possible in Development.
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:ragdb", _database.GetConnectionString());
         builder.UseSetting("ConnectionStrings:embeddings", "Endpoint=http://127.0.0.1:1;Model=unused");
