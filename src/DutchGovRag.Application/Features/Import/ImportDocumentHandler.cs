@@ -30,12 +30,19 @@ public sealed class ImportDocumentHandler(ChunkIndexer indexer, HiddenInstructio
                 return new ImportDocumentResult.Busy();
             }
 
+            // All of them, and not only the first: whoever skips the check has to know every place to read.
+            var suspicious = new List<string>();
             foreach (var chunk in chunks)
             {
                 if (await detector.ContainsInstructionAsync(chunk.Text, cancellationToken))
                 {
-                    return new ImportDocumentResult.HiddenInstruction(chunk.Citation);
+                    suspicious.Add(chunk.Citation);
                 }
+            }
+
+            if (suspicious.Count > 0)
+            {
+                return new ImportDocumentResult.HiddenInstruction([.. suspicious.Distinct()]);
             }
         }
 

@@ -35,7 +35,11 @@ internal static class ImportDocumentEndpoint
             ImportDocumentResult.Imported imported => TypedResults.Ok(new ImportDocumentResponse(imported.ChunkCount)),
             ImportDocumentResult.HiddenInstruction found => TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                ["sections"] = [$"'{found.Citation}' seems to have an instruction for the AI in it. Read the text. Is it safe? Then send skipInstructionCheck: true."],
+                ["sections"] =
+                [
+                    .. found.Citations.Select(citation => $"'{citation}' seems to have an instruction for the AI in it."),
+                    "Read these sections. Are they safe? Then send skipInstructionCheck: true.",
+                ],
             }),
             ImportDocumentResult.Busy => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
             _ => TypedResults.ValidationProblem(new Dictionary<string, string[]>

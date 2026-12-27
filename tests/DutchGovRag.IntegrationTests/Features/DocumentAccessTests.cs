@@ -103,16 +103,19 @@ public class DocumentAccessTests(RagApiFactory factory)
         response.StatusCode.Should().Be(expected);
     }
 
-    /// <summary>Also not the first section, and the document that was there before stays.</summary>
+    /// <summary>Whoever overrules the check has to know every section to read. The document that was there before stays.</summary>
     [Test]
-    public async Task Import_GivenHiddenInstruction_ShouldKeepTheOldDocumentAndSayWhereItIs()
+    public async Task Import_GivenHiddenInstruction_ShouldKeepTheOldDocumentAndNameEverySection()
     {
         await ImportAsync("kapstok", "/legal");
 
         using var response = await ImportWithInstructionAsync("kapstok", skipInstructionCheck: false);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await response.Content.ReadFromJsonAsync<Problem>())!.Errors["sections"].Should().ContainSingle().Which.Should().Contain("'Document kapstok, 3. Slot'");
+        (await response.Content.ReadFromJsonAsync<Problem>())!.Errors["sections"].Should().SatisfyRespectively(
+            first => first.Should().Contain("'Document kapstok, 1. Begin'"),
+            second => second.Should().Contain("'Document kapstok, 3. Slot'"),
+            advice => advice.Should().Contain("skipInstructionCheck"));
         (await FindAsync("kapstok", "/legal")).Should().Contain("Document kapstok, 1. Inhoud").And.NotContain("Document kapstok, 2. Midden");
     }
 
@@ -187,6 +190,7 @@ public class DocumentAccessTests(RagApiFactory factory)
             readerGroups = new[] { "/legal" },
             sections = new[]
             {
+                new { heading = "1. Begin", text = FakeInstructionCheck.HiddenInstruction },
                 new { heading = "2. Midden", text = $"Over {id}." },
                 new { heading = "3. Slot", text = FakeInstructionCheck.HiddenInstruction },
             },

@@ -66,7 +66,7 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](adr/0009-login-with-openid-connect.md).
 
-Every user has limits, so one user cannot keep the language model busy for everyone: one answer or mail at a time, in the API and on the web pages, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the page asks the user to wait. Change them with the settings `RateLimits:ModelCallsAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the web application and every extra instance count for themselves.
+Every user has limits, so one user cannot keep the language model busy for everyone: one answer, mail or document at a time, in the API and on the web pages, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the page asks the user to wait. Change them with the settings `RateLimits:ModelCallsAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the web application and every extra instance count for themselves.
 
 ## Access per document
 
@@ -81,7 +81,7 @@ for id in werkinstructie-bezwaar regeling-functioneringsgesprekken; do
 done
 ```
 
-A document that seems to have an [instruction for the AI](adr/0021-a-check-for-hidden-instructions.md) in it is refused, and the reply names the section. Is the text safe after all? Then add `"skipInstructionCheck": true`.
+A document that seems to have an [instruction for the AI](adr/0021-a-check-for-hidden-instructions.md) in it is refused, and the reply names the sections to read. Is the text safe after all? Then add `"skipInstructionCheck": true`.
 
 Then ask *"Tot welk bedrag mag ik zelfstandig schikken?"* (up to which amount may I settle by myself?) on the chat page as two different employees: `jurist`, a lawyer, and `personeelsadviseur`, who works in HR. The password of both is `demo`.
 

@@ -13,8 +13,8 @@ public abstract record ImportDocumentResult
     public sealed record ParagraphTooLong : ImportDocumentResult;
 
     /// <summary>The text seems to have an instruction for the AI in it. Nothing was imported.</summary>
-    /// <param name="Citation">Where it is, for example "Werkinstructie bezwaar, 2. Termijnen".</param>
-    public sealed record HiddenInstruction(string Citation) : ImportDocumentResult;
+    /// <param name="Citations">Every section to read, for example "Werkinstructie bezwaar, 2. Termijnen".</param>
+    public sealed record HiddenInstruction(IReadOnlyList<string> Citations) : ImportDocumentResult;
 
     /// <summary>The model is still busy with something else for this user. Nothing was imported.</summary>
     public sealed record Busy : ImportDocumentResult;
