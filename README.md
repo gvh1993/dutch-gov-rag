@@ -68,7 +68,7 @@ flowchart LR
     embed --> db[(PostgreSQL<br/>pgvector)] --> search
 ```
 
-Clean Architecture with a rich domain model, minimal APIs, Blazor, Entity Framework Core, PostgreSQL with pgvector, Ollama, Keycloak, OpenTelemetry and Aspire. An MCP server lets AI applications such as Claude Code search the same sources.
+[Clean Architecture](docs/adr/0022-clean-architecture-with-feature-folders.md) with a rich domain model, minimal APIs, Blazor, Entity Framework Core, PostgreSQL with pgvector, Ollama, Keycloak, OpenTelemetry and Aspire. An MCP server lets AI applications such as Claude Code search the same sources.
 
 - [How it works](docs/how-it-works.md): importing, answering, reading mail, and the projects
 - [Design decisions](docs/adr): what was chosen, why, and what the alternative was
