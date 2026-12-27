@@ -58,7 +58,7 @@ See [ADR 15](adr/0015-only-words-of-the-mail-in-a-proposal.md), [ADR 17](adr/001
 
 ## Projects
 
-.NET 11 with Clean Architecture. Dependencies point inwards, and the architecture tests enforce it. An arrow means "uses":
+.NET 11 with Clean Architecture. Dependencies point inwards, and the architecture tests enforce it. See [ADR 22](adr/0022-clean-architecture-with-feature-folders.md) for the reason, and the comparison with vertical slices. An arrow means "uses":
 
 ```mermaid
 flowchart LR
