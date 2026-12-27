@@ -108,7 +108,7 @@ Before version 1.0:
 
 - [ ] Measure a larger model on a GPU with the same test sets
 - [ ] Measure how often a hidden instruction in a document or mail works (prompt injection), and add protection where it is needed
-- [ ] Prove that it is easy to move: run the same containers on another host, and get the same scores
+- [x] Prove that it is easy to move: a [test](docs/run-on-another-host.md#back-it-up-and-move-it) starts the same containers on another host, and search finds the same articles
 
 After that, perhaps a comparison with Microsoft Foundry. Left out on purpose, to keep this small: attachments, other kinds of mail, and checking every sentence of an answer against its source.
 
