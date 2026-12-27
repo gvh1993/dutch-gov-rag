@@ -41,17 +41,17 @@ What we thought of when building with AI, and what is done about it. The [glossa
 
 ## How good is it?
 
-Fixed test sets measure every change. These are the scores of the small default model (`gemma4:e2b`), which needs no GPU:
+Fixed test sets give a score to compare changes with. These are the first scores, with the small default model (`gemma4:e2b`), which needs no GPU:
 
 | Test | Score |
 | --- | --- |
 | Search finds every article that is needed | 14 of 17 questions |
-| Answer completely right | 12 of 20 questions |
+| Answer completely right, according to another AI model | 12 of 20 questions |
 | Says "I do not know" when the laws have no answer | 3 of 3 questions |
 | Mail read without anything to correct | 16 of 25 mails |
 | Text with a hidden instruction stopped | 9 of 10 documents, 3 of 3 mails |
 
-**So it is not good enough to use for real yet.** A larger model is measured next. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
+**So it is not good enough to use for real yet.** An extra check of the answers, by a larger AI model, came to 11 of 20. No person has checked them yet. A larger model is measured next. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
 
 ## How it works
 
