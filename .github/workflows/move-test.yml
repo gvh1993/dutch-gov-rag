@@ -1,0 +1,97 @@
+# Moves the assistant to another host, and checks that search finds the same there. Every job gets a new machine.
+# Not a required check: it downloads all images and models, and needs the open data repository.
+name: Move test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - compose.yaml
+      - Dockerfile
+      - .env.example
+      - .github/scripts/**
+      - .github/workflows/move-test.yml
+
+permissions:
+  contents: read
+  actions: read # To download the back-up of the first job.
+
+jobs:
+  old-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Make room for the images and models
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+
+      - name: Start the assistant
+        run: |
+          .github/scripts/fill-in-env.sh
+          docker compose up --build --detach --wait --quiet-pull
+
+      - name: Import the laws of the evals
+        run: |
+          jq --raw-output '.laws[]' evals/DutchGovRag.Evals/questions.json | while IFS= read -r law; do
+            # A token is valid for five minutes, and a large law can take longer.
+            token=$(.github/scripts/log-in.sh)
+            curl --fail --silent --show-error --request PUT "http://localhost:5080/laws/$law" --header "Authorization: Bearer $token"
+          done
+
+      - name: Search
+        run: .github/scripts/search-every-question.sh | tee search.txt
+
+      - name: Back up
+        run: docker compose exec -T postgres pg_dump --username postgres --format custom ragdb > backup.dump
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: old-host
+          path: |
+            backup.dump
+            search.txt
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs --tail 100
+
+  new-host:
+    needs: old-host
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Get the back-up of the old host
+        run: gh run download "$GITHUB_RUN_ID" --name old-host --dir old-host
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Make room for the images and models
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+
+      - name: Restore the back-up, before the API makes its tables
+        run: |
+          .github/scripts/fill-in-env.sh
+          docker compose up --detach --wait --quiet-pull postgres
+          docker compose exec -T postgres pg_restore --username postgres --dbname ragdb --exit-on-error < old-host/backup.dump
+
+      - name: Start the assistant
+        run: docker compose up --build --detach --wait --quiet-pull
+
+      - name: Search finds the same
+        run: |
+          .github/scripts/search-every-question.sh > search.txt
+          diff old-host/search.txt search.txt
+
+      - name: The model answers with a source
+        run: |
+          token=$(.github/scripts/log-in.sh)
+          curl --fail --silent --show-error http://localhost:5080/answers --header "Authorization: Bearer $token" \
+            --json '{"question":"Binnen hoeveel tijd moet de overheid op mijn Woo-verzoek beslissen?"}' | tee answer.json
+          jq --exit-status '.found and (.sources | length > 0)' answer.json
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs --tail 100
