@@ -8,11 +8,16 @@ read_hook_input
 cmd="$(tool_argument command)"
 [[ "$cmd" == *git* ]] || exit 0
 
-# Reduce the ways to write a command to 'git <subcommand> <arguments>': lines that continue with \, quotes,
+# Reduce the ways to write a command to 'git <subcommand> <arguments>': more lines, quotes,
 # redirections such as 2>&1, and general options such as -C <folder>.
+# Quoted text with a space, such as a commit message, is not a command and becomes 'text'.
 cmd="${cmd//$'\\\n'/ }"
+cmd="${cmd//$'\n'/;}"
 cmd="$(sed -E \
-  -e "s/[\"']//g" \
+  -e 's/"([^"[:space:]]*)"/\1/g' \
+  -e 's/"[^"]*"/text/g' \
+  -e "s/'([^'[:space:]]*)'/\1/g" \
+  -e "s/'[^']*'/text/g" \
   -e 's/[0-9]*>+(&[0-9]+|[[:space:]]*[^[:space:]|;&]+)//g' \
   -e 's/git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--(git-dir|work-tree|namespace)[[:space:]]+[^[:space:]]+|-[^[:space:]]+))+/git/g' \
   <<< "$cmd")"
@@ -34,14 +39,19 @@ if runs_git "push${args}[[:space:]](--delete|-d${end}|:[^[:space:]]+)"; then
 fi
 if runs_git "reset${args}[[:space:]]--hard" ||
   runs_git "clean${args}[[:space:]](-[a-zA-Z]*f|--force)" ||
-  runs_git "checkout${args}[[:space:]]\.${end}" ||
-  runs_git "restore([[:space:]]+(--worktree|-W|--))*[[:space:]]+\.${end}" ||
+  runs_git "(checkout|switch)${args}[[:space:]](-f|--force|--discard-changes)${end}" ||
+  runs_git "checkout${args}[[:space:]]\./?${end}" ||
+  runs_git "restore([[:space:]]+(--source=[^[:space:]]+|--))*[[:space:]]+\./?${end}" ||
+  runs_git "restore${args}[[:space:]](--worktree|-W)${args}[[:space:]]\./?${end}" ||
+  runs_git "stash[[:space:]]+(drop|clear)" ||
   runs_git "branch${args}[[:space:]](-[a-zA-Z]*[Df]|--force)"; then
   block "Blocked: this can throw away work for good. Ask the user to run it."
 fi
-# A push without a branch name, or with HEAD, pushes the current branch.
-if [[ "$(current_branch)" == "main" ]] &&
-  runs_git "push([[:space:]]+-[^[:space:]]+)*([[:space:]]+[^[:space:]|;&-][^[:space:]|;&]*)?([[:space:]]+HEAD)?[[:space:]]*([|;&)]|\$)"; then
-  block "Blocked: main is checked out, so this pushes to main."
+# A push without a branch name pushes the branch that is checked out.
+if runs_git "push" && [[ "$(current_branch)" == "main" ]]; then
+  block "Blocked: no push while main is checked out. Switch to your own branch first, in a separate command."
+fi
+if runs_git "(switch|checkout)[[:space:]]+main${end}.*git[[:space:]]+push"; then
+  block "Blocked: this switches to main and then pushes."
 fi
 exit 0

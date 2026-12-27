@@ -14,7 +14,7 @@ block_if_found() { # <description> <pattern>
   fi
 }
 
-block_if_found "password in a connection string" '(Password|Pwd)[[:space:]]*=[[:space:]]*[^;[:space:]\\"<{$%*]{4,}'
+block_if_found "password in a connection string" '[;"][[:space:]]*(Password|Pwd)=[^;[:space:]\\"<{$%*]{4,}'
 block_if_found "storage account key" 'AccountKey=[A-Za-z0-9+/=]{20,}'
 block_if_found "private key" '-----BEGIN ([A-Z]+ )?PRIVATE KEY-----'
 block_if_found "AWS access key" 'AKIA[0-9A-Z]{16}'

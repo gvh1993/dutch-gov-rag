@@ -66,11 +66,21 @@ git checkout HEAD -- .
 git restore .
 git branch -D feature/12
 git branch --delete --force feature/12
+git checkout -f main
+git checkout ./
+git switch --discard-changes feature/13
+git restore --source=HEAD .
+git restore --staged --worktree .
+git stash clear
 git status && git push --force
+git -C "/my folder" push --force
+git commit -m "Add text" && git push origin "main" && echo "all done"
+git switch main && git merge feature/12 && git push
 COMMANDS
-if command -v jq >/dev/null 2>&1; then
-  blocks_command $'git push \\\n  --force'
-fi
+blocks_command $'git push \\\n  --force'
+blocks_command $'git push origin main\necho done'
+blocks_command $'git switch main\ngit push'
+allows_command $'git commit -m "Add a guard\n\nIt blocks git push --force."'
 while IFS= read -r cmd; do allows_command "$cmd"; done <<'COMMANDS'
 git status
 git push
@@ -86,7 +96,8 @@ git checkout -- src/Program.cs
 git restore --staged .
 git restore ./src/Program.cs
 git branch -d feature/12
-git commit -m "Describe main and --force"
+git commit -m "Explain why git push --force is blocked"
+grep -rn 'git push origin main' docs
 dotnet build
 COMMANDS
 
@@ -96,10 +107,12 @@ git push
 git push -q
 git push origin
 git push -u origin HEAD
+git push origin -u
+git push origin @
 git push 2>&1
 git push; echo done
 COMMANDS
-allows_command "git push origin feature/12"
+allows_command "git pull"
 
 echo "guard-branch.sh"
 edit='{"tool_input":{"file_path":"src/Program.cs"}}'
@@ -114,6 +127,7 @@ expect 2 "connection string" '{"tool_input":{"content":"Host=db;Pass''word=madeu
 expect 2 "AWS key" '{"tool_input":{"content":"AK''IAABCDEFGHIJKLMNOP"}}' scan-secrets.sh
 expect 2 "private key" '{"tool_input":{"content":"-----BEGIN RSA PRI''VATE KEY-----"}}' scan-secrets.sh
 expect 0 "placeholder" '{"tool_input":{"content":"Host=db;Password=<password>"}}' scan-secrets.sh
+expect 0 "password that is not in the code" '{"tool_input":{"content":"var password = GetPassword(); options.Password = settings.Password;"}}' scan-secrets.sh
 expect 0 "normal code" '{"tool_input":{"content":"var total = a + b;"}}' scan-secrets.sh
 expect 0 "edit that removes a secret" '{"tool_input":{"old_string":"\"Host=db;Pass''word=madeup1\"","new_string":"settings"}}' scan-secrets.sh
 

@@ -10,14 +10,12 @@ read_hook_input() {
 # Without jq, which Git Bash does not have, sed is good enough for normal paths and commands.
 # On Windows jq writes CRLF, hence the tr.
 tool_argument() {
-  local name="$1"
+  local name="$1" json_text
   if command -v jq >/dev/null 2>&1 && [[ -z "${HOOKS_FORCE_SED:-}" ]]; then
     printf '%s' "$HOOK_INPUT" | jq -r --arg n "$name" '.tool_input[$n] // empty' 2>/dev/null | tr -d '\r'
   else
-    printf '%s' "$HOOK_INPUT" \
-      | sed -nE 's/.*"'"$name"'"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' \
-      | head -n 1 \
-      | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g'
+    json_text="$(sed -nE 's/.*"'"$name"'"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' <<< "$HOOK_INPUT" | head -n 1)"
+    printf '%b' "${json_text//\\\"/\"}"   # %b replaces \n and \\
   fi
 }
 
