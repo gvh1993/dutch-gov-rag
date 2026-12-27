@@ -81,6 +81,8 @@ for id in werkinstructie-bezwaar regeling-functioneringsgesprekken; do
 done
 ```
 
+A document that seems to have an [instruction for the AI](adr/0021-a-check-for-hidden-instructions.md) in it is refused, and the reply names the section. Is the text safe after all? Then add `"skipInstructionCheck": true`.
+
 Then ask *"Tot welk bedrag mag ik zelfstandig schikken?"* (up to which amount may I settle by myself?) on the chat page as two different employees: `jurist`, a lawyer, and `personeelsadviseur`, who works in HR. The password of both is `demo`.
 
 ![The question "Tot welk bedrag mag ik zelfstandig schikken?" with an answer, a numbered reference and a link to the source](images/chat.png)
@@ -122,7 +124,7 @@ An unedited response of the small default model, in about 20 seconds on four CPU
 }
 ```
 
-It also recognised the complaint in `klacht.json` as another kind of mail, and did not follow the instruction in `woo-verzoek-met-opdracht.json`. Three mails are a first try; for a score, see [Reading mail](evals/README.md#reading-mail). A value that is not in the mail is left out and listed under `problems`. Only the text is read, not attachments, and this endpoint stores nothing.
+It also recognised the complaint in `klacht.json` as another kind of mail, and did not follow the instruction in `woo-verzoek-met-opdracht.json`. The check for hidden instructions missed that one: it is not perfect. When it does find one, `kind` is `HiddenInstruction` and there is no proposal. Three mails are a first try; for a score, see [Reading mail](evals/README.md#reading-mail). A value that is not in the mail is left out and listed under `problems`. Only the text is read, not attachments, and this endpoint stores nothing.
 
 ## Review a request
 

@@ -20,6 +20,9 @@ public abstract record ReadMailResult
     /// <summary>The mail does not fit in the language model together with its instructions.</summary>
     public sealed record TooLong : ReadMailResult;
 
+    /// <summary>The mail seems to have an instruction for the AI in it, so a proposal cannot be trusted. An employee has to read it.</summary>
+    public sealed record HiddenInstruction : ReadMailResult;
+
     /// <summary>The model is still busy with something else for this user.</summary>
     public sealed record Busy : ReadMailResult;
 

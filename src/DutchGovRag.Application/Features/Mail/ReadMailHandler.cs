@@ -7,7 +7,7 @@ using Microsoft.Extensions.AI;
 namespace DutchGovRag.Application.Features.Mail;
 
 /// <summary>Reads a mail and proposes what to record. It stores nothing: an employee has to decide first.</summary>
-public sealed class ReadMailHandler(IChatClient chatClient, ModelLimiter limiter)
+public sealed class ReadMailHandler(IChatClient chatClient, HiddenInstructionDetector detector, ModelLimiter limiter)
 {
     /// <summary>
     /// For the sender, subject and text together, in UTF-8. About three pages of Dutch text. In bytes, because a token of
@@ -31,6 +31,12 @@ public sealed class ReadMailHandler(IChatClient chatClient, ModelLimiter limiter
         if (!lease.IsAcquired)
         {
             return new ReadMailResult.Busy();
+        }
+
+        // The model would follow it, so there is no proposal for such a mail.
+        if (await detector.ContainsInstructionAsync(MailPrompt.CreateText(mail), cancellationToken))
+        {
+            return new ReadMailResult.HiddenInstruction();
         }
 
         var response = await chatClient.GetResponseAsync(MailPrompt.Create(mail), MailPrompt.CreateOptions(), cancellationToken);

@@ -29,7 +29,7 @@ What we thought of when building with AI, and what is done about it. The [glossa
 | --- | --- | --- |
 | **Own knowledge** (RAG) | The model answers with articles that search finds, not from memory. Laws are [kept up to date](docs/adr/0016-laws-refreshed-by-fingerprint.md). | Search misses some articles |
 | **Made-up answers** | An answer [without a valid citation](docs/adr/0004-only-answers-with-valid-citations.md) is not shown. A value that is [not literally in the mail](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md) is left out. | A check of every sentence against its source |
-| **Hidden instructions** (prompt injection) | Text of the model is never shown as HTML, and the model cannot approve or change anything by itself. The small model followed the instruction in all three test mails that have one, at least in part, so an employee has to check. | A [score for documents](docs/adr/0012-prompt-injection-measured-with-bait.md), and extra protection |
+| **Hidden instructions** (prompt injection) | The model first [checks every internal document and mail](docs/adr/0021-a-check-for-hidden-instructions.md) for an instruction to the AI, and a text that has one is not used unless a person decides so. Text of the model is never shown as HTML, and the model cannot approve or change anything by itself. | The check can miss an instruction |
 | **Access** | The [database query](docs/adr/0010-access-per-document-in-the-query.md) only returns what the user may read, so the model never gets the rest. | |
 | **A person decides** (human in the loop) | An [employee](docs/adr/0017-an-employee-decides-on-every-request.md) corrects, approves or rejects every request, and a log keeps who did what. Code calculates the legal deadline. | |
 | **Privacy** | Models, database and login run locally. Requests are [deleted](docs/adr/0019-requests-deleted-after-a-fixed-period.md) a fixed period after the review. | |
@@ -49,6 +49,7 @@ Fixed test sets measure every change. These are the scores of the small default 
 | Answer completely right | 12 of 20 questions |
 | Says "I do not know" when the laws have no answer | 3 of 3 questions |
 | Mail read without anything to correct | 16 of 25 mails |
+| Text with a hidden instruction stopped | 9 of 10 documents, 3 of 3 mails |
 
 **So it is not good enough to use for real yet.** A larger model is measured next. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
 
@@ -107,7 +108,7 @@ Works now: answers with sources, access per document, reading and reviewing Woo 
 Before version 1.0:
 
 - [ ] Measure a larger model on a GPU with the same test sets
-- [ ] Measure how often a hidden instruction in a document or mail works (prompt injection), and add protection where it is needed
+- [x] Measure how often a hidden instruction in a document or mail works (prompt injection), and add protection
 - [ ] Prove that it is easy to move: run the same containers on another host, and get the same scores
 
 After that, perhaps a comparison with Microsoft Foundry. Left out on purpose, to keep this small: attachments, other kinds of mail, and checking every sentence of an answer against its source.

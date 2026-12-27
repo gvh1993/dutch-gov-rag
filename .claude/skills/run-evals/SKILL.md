@@ -12,8 +12,9 @@ The [evals page](../../../docs/evals/README.md) explains what the evals measure,
 | Changed | Run | Time on 4 CPU cores |
 | --- | --- | --- |
 | Chunking, embeddings or search | `retrieval`, then `answers` | 4 minutes, then 16 minutes |
-| Answer prompt or answer model | `answers`, then `injection` | 16 minutes, then about 15 minutes (estimate) |
-| Mail prompt, the checks on a proposal, or the answer model | `mail` | 5 minutes |
+| Answer prompt or answer model | `answers`, then `injection` | 16 minutes, then 15 minutes |
+| Mail prompt, the checks on a proposal, or the answer model | `mail` | 8 minutes |
+| `HiddenInstructionDetector` | `injection`, then `mail` | 15 minutes, then 8 minutes |
 | Judge prompt or judge model | `judge`, then `answers` | 6 minutes, then 16 minutes |
 
 Start with `retrieval` when search changed. If that score drops, stop and report it before spending time on `answers`.
