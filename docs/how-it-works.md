@@ -58,7 +58,20 @@ See [ADR 15](adr/0015-only-words-of-the-mail-in-a-proposal.md), [ADR 17](adr/001
 
 ## Projects
 
-.NET 11 with Clean Architecture. Dependencies point inwards, and the architecture tests enforce it.
+.NET 11 with Clean Architecture. Dependencies point inwards, and the architecture tests enforce it. An arrow means "uses":
+
+```mermaid
+flowchart LR
+    subgraph Hosts
+        Api
+        Web
+    end
+    Hosts --> ServiceDefaults --> Infrastructure --> Application --> Domain
+    Hosts -- registers<br/>the adapters --> Infrastructure
+    Hosts -- calls the<br/>use cases --> Application
+```
+
+`Api` and `Web` do not know each other. `Application` does not know the database or Ollama: it only knows interfaces, and `Infrastructure` provides what is behind them. `AppHost` is not in the diagram, because it only starts the others during development.
 
 | Project | Responsibility |
 | --- | --- |
