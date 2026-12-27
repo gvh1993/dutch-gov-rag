@@ -8,11 +8,13 @@ Twenty fixed [questions](../../evals/DutchGovRag.Evals/questions.json) measure w
 | [Answers](answers.md) | Correct, according to the judge | **12 of 20** |
 | | Partly correct | 4 of 20 |
 | | Wrong or not answered | 4 of 20 |
-| [Judge](judge.md) | Checks that agree with those made by hand | 30 of 32 |
+| [Judge](judge.md) | Checks that agree with those made "by hand" | 30 of 32 |
+
+The search score is of 2026-12-22 and the answer score of 2026-12-23. The search query was rewritten for Entity Framework Core after that ([ADR 14](../adr/0014-entity-framework-core-for-storage.md)), and these two scores were not measured again yet. The filter, order and limit stayed the same, so no difference is expected.
 
 Three questions have no answer in these laws, so there "I do not know" is correct; the assistant got all three right. For five of the eight answers that are not correct, search did find the right article, so both search and the answers need work.
 
-The judge is a local language model that checks, point by point, whether an answer contains what it should; code turns that into a grade. A judge makes mistakes too, so its reliability is measured as well. No lawyer has checked the expected answers, or the expected values of the mails below. See [ADR 5](../adr/0005-evals-through-the-public-api.md) and [ADR 6](../adr/0006-a-judge-that-checks-points.md).
+The judge is a local language model that checks, point by point, whether an answer contains what it should; code turns that into a grade. A judge makes mistakes too, so its reliability is measured as well. "By hand" means here: checked one by one by Claude, a larger AI model, and not by a person. That check came to 11 of 20 correct answers, because the judge missed that one answer leaves out a signature. No lawyer has checked the expected answers, or the expected values of the mails below. See [ADR 5](../adr/0005-evals-through-the-public-api.md) and [ADR 6](../adr/0006-a-judge-that-checks-points.md).
 
 To run the evals, start the assistant with an empty database, so no other laws influence the result. The judge (6.6 GB) is downloaded the first time.
 

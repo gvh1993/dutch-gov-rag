@@ -17,6 +17,7 @@ public class AnswerParserTests
     [Arguments("Dat is zes weken [2].", new[] { 2 })]
     [Arguments("Eerst dit [3]. Dan dat [1] en weer dit [3].", new[] { 1, 3 })]
     [Arguments("Dat volgt uit twee artikelen [1, 2].", new[] { 1, 2 })]
+    [Arguments("Is het adres onbekend, dan komt het besluit in een krant [1].", new[] { 1 })]
     public void Parse_GivenCitations_ShouldOnlyReturnCitedSources(string reply, int[] expected)
     {
         var answer = AnswerParser.Parse(reply, Sources);
@@ -29,6 +30,7 @@ public class AnswerParserTests
     [Test]
     [Arguments("ONBEKEND")]
     [Arguments("Onbekend.")]
+    [Arguments("ONBEKEND. De bronnen gaan over iets anders [1].")]
     [Arguments("Dat is zes weken.")]
     [Arguments("Dat is zes weken [4].")]
     [Arguments("Dat is zes weken [1], of acht [0].")]
