@@ -33,6 +33,9 @@ public sealed class WebFactory : WebApplicationFactory<Program>, IAsyncInitializ
 
     internal InMemoryWooRequests WooRequests { get; } = new();
 
+    /// <summary>The realm at Keycloak.</summary>
+    internal Uri LoginServer => new(new Uri(_keycloak.GetBaseAddress()), "realms/dutch-gov-rag");
+
     public async Task InitializeAsync()
     {
         await _keycloak.StartAsync();
@@ -58,7 +61,7 @@ public sealed class WebFactory : WebApplicationFactory<Program>, IAsyncInitializ
         builder.UseSetting("ConnectionStrings:chat", "Endpoint=http://127.0.0.1:1;Model=unused");
         // Tests that run at the same time log in as the same user.
         builder.UseSetting("RateLimits:ModelCallsAtOnce", "100");
-        builder.UseSetting("Login:Authority", new Uri(new Uri(_keycloak.GetBaseAddress()), "realms/dutch-gov-rag").AbsoluteUri);
+        builder.UseSetting("Login:Authority", LoginServer.AbsoluteUri);
         builder.UseSetting("Login:RequireHttpsMetadata", "false");
         builder.UseSetting("Login:ClientSecret", Secret);
 

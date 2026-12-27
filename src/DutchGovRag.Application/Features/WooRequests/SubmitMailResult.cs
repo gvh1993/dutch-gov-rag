@@ -16,6 +16,9 @@ public abstract record SubmitMailResult
     /// <summary>The mail does not fit in the language model.</summary>
     public sealed record TooLong : SubmitMailResult;
 
+    /// <summary>The mail seems to have an instruction for the AI in it. The employee can submit it without the model.</summary>
+    public sealed record HiddenInstruction : SubmitMailResult;
+
     /// <summary>The model is still busy with something else for this employee.</summary>
     public sealed record Busy : SubmitMailResult;
 

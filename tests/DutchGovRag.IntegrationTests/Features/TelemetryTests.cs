@@ -77,14 +77,16 @@ public class TelemetryTests(RagApiFactory factory)
     [Test]
     public async Task Telemetry_GivenMail_ShouldNotContainMailOrProposal()
     {
+        // One reply for both calls to the model: the check for a hidden instruction, and the proposal.
         await using var api = new RecordingApi(factory, answer: """
-            { "applicant": "Mailwoord", "requestedInformation": ["Mailwoord", "Verzonnenwoord"], "period": "", "kind": "woo-verzoek" }
+            { "isForAi": false, "applicant": "Mailwoord", "requestedInformation": ["Mailwoord", "Verzonnenwoord"], "period": "", "kind": "woo-verzoek" }
             """);
 
-        await api.SendAsync(client => client.PostAsJsonAsync("/mail/proposals", new { sender = "Mailwoord", subject = "Mailwoord", body = "Mailwoord" }));
+        var trace = await api.SendAsync(client => client.PostAsJsonAsync("/mail/proposals", new { sender = "Mailwoord", subject = "Mailwoord", body = "Mailwoord" }));
 
         var recorded = api.ReadEverything();
         recorded.Should().Contain("/mail/proposals", "otherwise this test proves nothing");
+        trace.Count(span => Equals(span.GetTagItem("gen_ai.operation.name"), "chat")).Should().Be(2, "without a proposal this test proves nothing");
         recorded.Should().NotContainEquivalentOf("Mailwoord").And.NotContainEquivalentOf("Verzonnenwoord");
     }
 

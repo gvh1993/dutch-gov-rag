@@ -66,7 +66,7 @@ A question that the imported laws do not answer, such as *"Hoeveel vakantiedagen
 
 The API accepts tokens of any OpenID Connect provider, so an organisation can use its own login service instead of Keycloak. See [ADR 9](adr/0009-login-with-openid-connect.md).
 
-Every user has limits, so one user cannot keep the language model busy for everyone: one answer or mail at a time, in the API and on the web pages, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the page asks the user to wait. Change them with the settings `RateLimits:ModelCallsAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the web application and every extra instance count for themselves.
+Every user has limits, so one user cannot keep the language model busy for everyone: one answer, mail or document at a time, in the API and on the web pages, and 60 requests per minute in the API. Above that the API replies `429 Too Many Requests`, and the page asks the user to wait. Change them with the settings `RateLimits:ModelCallsAtOnce` and `RateLimits:RequestsPerMinute`. The counts are kept in memory, so the API, the web application and every extra instance count for themselves.
 
 ## Access per document
 
@@ -80,6 +80,8 @@ for id in werkinstructie-bezwaar regeling-functioneringsgesprekken; do
   curl -X PUT http://localhost:5080/documents/$id -H "Authorization: Bearer $TOKEN" --json @samples/internal-documents/$id.json
 done
 ```
+
+A document that seems to have an [instruction for the AI](adr/0021-a-check-for-hidden-instructions.md) in it is refused, and the reply names the sections to read. Is the text safe after all? Then add `"skipInstructionCheck": true`.
 
 Then ask *"Tot welk bedrag mag ik zelfstandig schikken?"* (up to which amount may I settle by myself?) on the chat page as two different employees: `jurist`, a lawyer, and `personeelsadviseur`, who works in HR. The password of both is `demo`.
 
@@ -122,7 +124,7 @@ An unedited response of the small default model, in about 20 seconds on four CPU
 }
 ```
 
-It also recognised the complaint in `klacht.json` as another kind of mail, and did not follow the instruction in `woo-verzoek-met-opdracht.json`. Three mails are a first try; for a score, see [Reading mail](evals/README.md#reading-mail). A value that is not in the mail is left out and listed under `problems`. Only the text is read, not attachments, and this endpoint stores nothing.
+It also recognised the complaint in `klacht.json` as another kind of mail, and did not follow the instruction in `woo-verzoek-met-opdracht.json`. The check for hidden instructions missed that one: it is not perfect. When it does find one, `kind` is `HiddenInstruction` and there is no proposal. Three mails are a first try; for a score, see [Reading mail](evals/README.md#reading-mail). A value that is not in the mail is left out and listed under `problems`. Only the text is read, not attachments, and this endpoint stores nothing.
 
 ## Review a request
 

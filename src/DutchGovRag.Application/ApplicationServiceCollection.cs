@@ -31,6 +31,7 @@ public static class ApplicationServiceCollection
             .AddSingleton(TimeProvider.System)
             .AddTransient<ChunkIndexer>()
             .AddTransient<LawIndexer>()
+            .AddTransient<HiddenInstructionDetector>()
             .AddSingleton<ModelLimiter>();
     }
 }

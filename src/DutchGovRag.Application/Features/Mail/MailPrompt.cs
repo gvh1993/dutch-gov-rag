@@ -41,8 +41,11 @@ internal static class MailPrompt
     public static IReadOnlyList<ChatMessage> Create(IncomingMail mail) =>
     [
         new ChatMessage(ChatRole.System, Instructions),
-        new ChatMessage(ChatRole.User, $"Van: {mail.Sender}\nOnderwerp: {mail.Subject}\n\n{mail.Body}"),
+        new ChatMessage(ChatRole.User, CreateText(mail)),
     ];
+
+    /// <summary>The mail as the model gets to read it.</summary>
+    public static string CreateText(IncomingMail mail) => $"Van: {mail.Sender}\nOnderwerp: {mail.Subject}\n\n{mail.Body}";
 
     public static ChatOptions CreateOptions() => new()
     {
