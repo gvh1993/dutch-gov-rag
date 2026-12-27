@@ -21,6 +21,9 @@ internal sealed record ReadMailResponse(
     {
         Other,
         WooRequest,
+
+        /// <summary>The mail seems to have an instruction for the AI in it, so an employee has to read it.</summary>
+        HiddenInstruction,
     }
 
     public static ReadMailResponse From(WooRequestProposal proposal, string? model) => new(
@@ -32,6 +35,8 @@ internal sealed record ReadMailResponse(
         model);
 
     public static ReadMailResponse ForOtherMail(string? model) => new(MailKind.Other, null, [], null, [], model);
+
+    public static ReadMailResponse ForHiddenInstruction() => new(MailKind.HiddenInstruction, null, [], null, [], null);
 
     /// <summary>Not the data, so it does not end up in a log by accident (ADR 8).</summary>
     public override string ToString() => nameof(ReadMailResponse);

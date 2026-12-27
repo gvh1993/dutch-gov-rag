@@ -36,6 +36,7 @@ public static class ApplicationServiceCollection
             .AddTransient<QuestionWriter>()
             .AddTransient<ChunkIndexer>()
             .AddTransient<LawIndexer>()
+            .AddTransient<HiddenInstructionDetector>()
             .AddSingleton<ModelLimiter>();
     }
 }

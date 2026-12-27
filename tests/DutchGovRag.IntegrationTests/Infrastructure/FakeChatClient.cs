@@ -17,6 +17,11 @@ internal sealed class FakeChatClient : IChatClient
     public Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
+        if (FakeInstructionCheck.TryReply(messages) is { } check)
+        {
+            return Task.FromResult(check);
+        }
+
         var prompt = messages.Last().Text;
         if (!prompt.StartsWith("Bronnen:", StringComparison.Ordinal))
         {

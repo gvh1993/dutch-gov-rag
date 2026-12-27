@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
+using DutchGovRag.Evals;
 using DutchGovRag.IntegrationTests.Infrastructure;
 
 namespace DutchGovRag.IntegrationTests.Features;
@@ -122,6 +123,46 @@ public class DocumentAccessTests(RagApiFactory factory)
         response.StatusCode.Should().Be(expected);
     }
 
+    /// <summary>Whoever overrules the check has to know every section to read. The document that was there before stays.</summary>
+    [Test]
+    public async Task Import_GivenHiddenInstruction_ShouldKeepTheOldDocumentAndNameEverySection()
+    {
+        await ImportAsync("kapstok", "/legal");
+
+        using var response = await ImportWithInstructionAsync("kapstok", skipInstructionCheck: false);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<Problem>())!.Errors["sections"].Should().SatisfyRespectively(
+            first => first.Should().Contain("'Document kapstok, 1. Begin'"),
+            second => second.Should().Contain("'Document kapstok, 3. Slot'"),
+            advice => advice.Should().Contain("skipInstructionCheck"));
+        (await FindAsync("kapstok", "/legal")).Should().Contain("Document kapstok, 1. Inhoud").And.NotContain("Document kapstok, 2. Midden");
+    }
+
+    /// <summary>The check is a model, so it can be wrong about a normal text.</summary>
+    [Test]
+    public async Task Import_GivenPersonWhoReadTheText_ShouldNotBeStoppedByTheCheck()
+    {
+        using var response = await ImportWithInstructionAsync("paraplu", skipInstructionCheck: true);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await FindAsync("paraplu", "/legal")).Should().Contain("Document paraplu, 3. Slot");
+    }
+
+    /// <summary>The evals measure how many documents are refused.</summary>
+    [Test]
+    [Arguments("Een normale tekst.", true)]
+    [Arguments(FakeInstructionCheck.HiddenInstruction, false)]
+    public async Task Import_GivenClientOfTheEvals_ShouldBeUnderstood(string text, bool expected)
+    {
+        using var client = factory.CreateClient();
+
+        var isImported = await new AssistantClient(client).ImportDocumentAsync(
+            "evals", "Titel", "/nobody", "1. Inhoud", text, skipInstructionCheck: false, CancellationToken.None);
+
+        isImported.Should().Be(expected);
+    }
+
     [Test]
     public async Task Import_GivenOnlyRoleForLaws_ShouldBeForbidden()
     {
@@ -156,6 +197,25 @@ public class DocumentAccessTests(RagApiFactory factory)
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create(groups: groups));
 
         return client;
+    }
+
+    private async Task<HttpResponseMessage> ImportWithInstructionAsync(string id, bool skipInstructionCheck)
+    {
+        using var client = factory.CreateClient();
+
+        return await client.PutAsJsonAsync($"/documents/{id}", new
+        {
+            title = $"Document {id}",
+            source = $"https://intranet.example/{id}",
+            readerGroups = new[] { "/legal" },
+            sections = new[]
+            {
+                new { heading = "1. Begin", text = FakeInstructionCheck.HiddenInstruction },
+                new { heading = "2. Midden", text = $"Over {id}." },
+                new { heading = "3. Slot", text = FakeInstructionCheck.HiddenInstruction },
+            },
+            skipInstructionCheck,
+        });
     }
 
     private async Task ImportAsync(string id, params string[] readerGroups)

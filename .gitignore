@@ -22,6 +22,7 @@ coverage*.xml
 *.db
 *.db-shm
 *.db-wal
+*.dump
 *.log
 
 # Secrets

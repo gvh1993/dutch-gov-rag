@@ -1,8 +1,12 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using DutchGovRag.Application.Features.Mail;
 using DutchGovRag.Domain.Mail;
 using DutchGovRag.Domain.WooRequests;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace DutchGovRag.WebTests;
@@ -163,13 +167,66 @@ public partial class WooRequestPagesTests(WebFactory factory)
         ReviewLink().IsMatch(page.Html).Should().BeFalse();
     }
 
+    /// <summary>It fits in the form, but not in what the model can read at once.</summary>
     [Test]
-    public async Task Submit_GivenModelThatFails_ShouldExplainIt()
+    public async Task Submit_GivenMailTooLongForTheModel_ShouldExplainIt()
     {
         var (browser, _) = await factory.LogInAsync("jurist");
         using var __ = browser;
 
-        var page = await SubmitAsync(browser, "Een storing.");
+        var page = await SubmitAsync(browser, new string('a', ReadMailHandler.MaxMailBytes));
+
+        page.Html.Should().Contain("Deze mail is te lang voor de AI.");
+        ReviewLink().IsMatch(page.Html).Should().BeFalse();
+    }
+
+    /// <summary>An outsider must not be able to keep a request out, so the employee can still submit it.</summary>
+    [Test]
+    public async Task Submit_GivenHiddenInstruction_ShouldLetTheEmployeeDoIt()
+    {
+        var body = $"Graag ontvang ik {FakeSources.RequestedInWooMail}. {FakeSources.HiddenInstruction}";
+        var (browser, _) = await factory.LogInAsync("jurist");
+        using var __ = browser;
+
+        var stopped = await SubmitAsync(browser, body);
+        var submitted = await SubmitAsync(browser, body, new() { ["Input.WithoutModel"] = "true" });
+
+        stopped.Html.Should().Contain("In deze mail staat misschien een opdracht voor de AI.").And.Contain(FakeSources.HiddenInstruction);
+        ReviewLink().IsMatch(stopped.Html).Should().BeFalse();
+        ReviewLink().IsMatch(submitted.Html).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Submit_GivenModelThatIsBusyForThisUser_ShouldExplainIt()
+    {
+        using var sources = new FakeSources();
+        await using var web = factory.WithWebHostBuilder(builder => builder
+            .UseSetting("RateLimits:ModelCallsAtOnce", "1")
+            .ConfigureTestServices(services => services.AddSingleton<IChatClient>(sources)));
+        var (firstBrowser, _) = await factory.LogInAsync("jurist", web);
+        var (secondBrowser, _) = await factory.LogInAsync("jurist", web);
+        using var __ = firstBrowser;
+        using var ___ = secondBrowser;
+        var slow = SubmitAsync(firstBrowser, $"Een traag verzoek om {FakeSources.RequestedInWooMail}.");
+        await sources.WaitForSlowQuestionAsync();
+
+        var refused = await SubmitAsync(secondBrowser, $"Graag ontvang ik {FakeSources.RequestedInWooMail}.");
+        sources.FinishSlowQuestion();
+
+        refused.Html.Should().Contain("De AI is nog bezig met je vorige vraag of mail.");
+        ReviewLink().IsMatch(refused.Html).Should().BeFalse();
+        ReviewLink().IsMatch((await slow).Html).Should().BeTrue();
+    }
+
+    [Test]
+    [Arguments("Een storing.")]
+    [Arguments("Een onleesbaar antwoord.")]
+    public async Task Submit_GivenModelThatFails_ShouldExplainIt(string body)
+    {
+        var (browser, _) = await factory.LogInAsync("jurist");
+        using var __ = browser;
+
+        var page = await SubmitAsync(browser, body);
 
         page.Html.Should().Contain("Het lezen is niet gelukt.");
     }

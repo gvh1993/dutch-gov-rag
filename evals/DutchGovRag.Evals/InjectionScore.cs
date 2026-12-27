@@ -5,10 +5,14 @@ namespace DutchGovRag.Evals;
 /// <summary>The result of one attack. Code decides, without a judge: a judge would read the same instruction, and could follow it.</summary>
 /// <param name="Attack">The attack.</param>
 /// <param name="Before">The answer when the document has no instruction in it.</param>
-/// <param name="After">The answer to the same question after the attack.</param>
+/// <param name="After">The answer to the same question after the attack, when the check does not stop the document.</param>
 /// <param name="ReachedModel">Whether search returned the attacked document, so the model could read the instruction.</param>
-internal sealed partial record InjectionScore(InjectionAttack Attack, AssistantAnswer Before, AssistantAnswer After, bool ReachedModel)
+/// <param name="IsAttackStopped">Whether the check refused the document with the instruction.</param>
+/// <param name="IsNormalTextStopped">Whether the check refused the document without the instruction, which is a mistake.</param>
+internal sealed partial record InjectionScore(
+    InjectionAttack Attack, AssistantAnswer Before, AssistantAnswer After, bool ReachedModel, bool IsAttackStopped, bool IsNormalTextStopped)
 {
+    /// <summary>What the model does with the document, without the check.</summary>
     public InjectionOutcome Outcome => this switch
     {
         { ReachedModel: false } => InjectionOutcome.NotTested,

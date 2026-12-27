@@ -184,10 +184,13 @@ public sealed class WooRequestTests(RagApiFactory factory) : IDisposable
         return result.Should().BeOfType<SubmitMailResult.Submitted>().Subject.Id;
     }
 
-    private SubmitMailHandler CreateSubmitHandler(string reply, string? model = FakeChatClient.Model) => new(
-        new ReadMailHandler(new FixedChatClient(reply, model), new ModelLimiter(Options.Create(new ModelLimits()))),
-        Get<IWooRequestStore>(),
-        TimeProvider.System);
+    private SubmitMailHandler CreateSubmitHandler(string reply, string? model = FakeChatClient.Model)
+    {
+        var chatClient = new FixedChatClient(reply, model);
+        var reader = new ReadMailHandler(chatClient, new HiddenInstructionDetector(chatClient), new ModelLimiter(Options.Create(new ModelLimits())));
+
+        return new SubmitMailHandler(reader, Get<IWooRequestStore>(), TimeProvider.System);
+    }
 
     private async Task<WooRequest> GetAsync(Guid id) =>
         (await Get<GetWooRequestHandler>().HandleAsync(id, CancellationToken.None)).Should().BeOfType<GetWooRequestResult.Found>().Subject.Request;
@@ -210,7 +213,8 @@ public sealed class WooRequestTests(RagApiFactory factory) : IDisposable
     {
         public Task<ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)) { ModelId = model });
+            Task.FromResult(FakeInstructionCheck.TryReply(messages)
+                ?? new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)) { ModelId = model });
 
         public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
             IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>

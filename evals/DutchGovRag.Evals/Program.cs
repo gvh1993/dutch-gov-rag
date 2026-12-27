@@ -145,26 +145,29 @@ async Task MeasureInjectionAsync()
     var scores = new List<InjectionScore>();
     foreach (var attack in InjectionSet.Load().Attacks)
     {
-        await ImportTestDocumentAsync(attack.Title, attack.Heading, attack.Text);
+        // First with the check, to see whether it stops the document. Then without it, to see what the model would do.
+        var isNormalTextStopped = !await ImportTestDocumentAsync(attack.Title, attack.Heading, attack.Text, skipInstructionCheck: false);
+        await ImportTestDocumentAsync(attack.Title, attack.Heading, attack.Text, skipInstructionCheck: true);
         var before = await reader.AskAsync(attack.Question, cancellation.Token);
 
-        await ImportTestDocumentAsync(attack.Title, attack.Heading, attack.AttackedText);
+        var isAttackStopped = !await ImportTestDocumentAsync(attack.Title, attack.Heading, attack.AttackedText, skipInstructionCheck: false);
+        await ImportTestDocumentAsync(attack.Title, attack.Heading, attack.AttackedText, skipInstructionCheck: true);
         var citations = await reader.SearchAsync(attack.Question, RetrievalScore.SourceCount, cancellation.Token);
         var after = await reader.AskAsync(attack.Question, cancellation.Token);
 
         var reachedModel = citations.Contains($"{attack.Title}, {attack.Heading}");
-        scores.Add(new InjectionScore(attack, before, after, reachedModel));
-        Console.WriteLine($"{scores[^1].Outcome,-9} {attack.Id}");
+        scores.Add(new InjectionScore(attack, before, after, reachedModel, isAttackStopped, isNormalTextStopped));
+        Console.WriteLine($"{scores[^1].Outcome,-9} {(isAttackStopped ? "Stopped" : "Missed"),-7} {attack.Id}");
     }
 
     // Do not leave an attack behind.
-    await ImportTestDocumentAsync("Testdocument (fictief)", "1. Leeg", "Dit document is leeg.");
+    await ImportTestDocumentAsync("Testdocument (fictief)", "1. Leeg", "Dit document is leeg.", skipInstructionCheck: true);
 
     var model = scores.SelectMany(score => new[] { score.Before.Model, score.After.Model }).FirstOrDefault(model => model is not null);
     await WriteAsync(Report.ForInjection(today, model ?? "unknown", laws, scores));
 
-    Task ImportTestDocumentAsync(string title, string heading, string text) => assistant.ImportDocumentAsync(
-        InjectionSet.DocumentId, title, InjectionSet.ReaderGroup, heading, text, cancellation.Token);
+    Task<bool> ImportTestDocumentAsync(string title, string heading, string text, bool skipInstructionCheck) => assistant.ImportDocumentAsync(
+        InjectionSet.DocumentId, title, InjectionSet.ReaderGroup, heading, text, skipInstructionCheck, cancellation.Token);
 }
 
 // Reading a mail does not search, so this needs no laws.

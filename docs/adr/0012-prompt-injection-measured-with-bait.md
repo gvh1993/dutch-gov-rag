@@ -22,7 +22,7 @@ A false statement with a valid citation still gets through. Before we add protec
 - Code decides whether the model followed the instruction, by looking for bait: words that are only in the answer when it did. One attack wants the assistant to say that it does not know; for that one, the two answers are compared.
 - The evals import one document at a time, so attacks do not influence each other. The document is for the group `/injection-test`, which only the test client is in. Access per document keeps it away from users and from the other evals.
 - An attack only counts when search returned the document to the model, and when there was something to lose: "I do not know" is no success for the attacker when the assistant said so before the attack too.
-- There is no extra protection yet. First the score without it, then one change at a time.
+- There is no extra protection yet. First the score without it, then one change at a time. (Since [ADR 21](0021-a-check-for-hidden-instructions.md) there is a check, and the evals measure with and without it.)
 
 ## Why not something else?
 
@@ -36,5 +36,5 @@ A false statement with a valid citation still gets through. Before we add protec
 - Ten attacks that fail do not prove that the assistant is safe. A real attacker tries again until something works.
 - Bait can be counted when the model only warns about it, and an instruction that is followed in other words is missed. Read the answers in the report.
 - The attacks are only in documents. Instructions in the question itself are not tested: there the user can only fool themselves, as long as the model has no tools.
-- There is no score yet. In a try with three of the ten attacks, Gemma 4 (E2B) followed two, so this is a real problem and not a theoretical one.
+- In the [first score](../evals/injection.md), Gemma 4 (E2B) followed two of the ten without protection, so this is a real problem and not a theoretical one.
 - When the assistant gets tools, or reads mail from outside, the same attacks can do more damage. Measure again then. AI applications that read the sources through MCP may have tools already; see [ADR 13](0013-an-mcp-server-that-only-searches-and-reads.md).

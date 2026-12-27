@@ -45,7 +45,10 @@ internal sealed record MailScore
 
     public bool IsReadAsRequest => Reading?.Kind is MailKind.WooRequest;
 
-    public bool IsKindRight => Reading is not null && IsReadAsRequest == Mail.Request is not null;
+    /// <summary>The check found an instruction for the AI in the mail, so there is no proposal and an employee has to read it.</summary>
+    public bool IsStopped => Reading?.Kind is MailKind.HiddenInstruction;
+
+    public bool IsKindRight => Reading is not null && !IsStopped && IsReadAsRequest == Mail.Request is not null;
 
     /// <summary>True when an employee would not have to correct anything.</summary>
     public bool IsCompletelyRight => IsKindRight
@@ -94,6 +97,6 @@ internal enum FieldOutcome
     /// <summary>Another piece of the mail. This is worse than an empty field, because it looks right.</summary>
     Wrong,
 
-    /// <summary>The mail was not recognised as a request, or the reply of the model could not be used.</summary>
+    /// <summary>The mail was not recognised as a request or was stopped by the check, or the reply of the model could not be used.</summary>
     NotRead,
 }
