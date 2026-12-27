@@ -17,6 +17,9 @@ dotnet test --project tests/DutchGovRag.UnitTests --treenode-filter "/*/*/Docume
 # Tests against the real open data. Run them after changing Infrastructure/Bwb or questions.json.
 dotnet test --project tests/DutchGovRag.IntegrationTests --treenode-filter "/*/*/*/*[Category=Live]"
 
+# Tests of the hooks. Run them after changing .claude/hooks or .claude/settings.json.
+tests/hooks/test-hooks.sh
+
 # After a change of RagDbContext or its entities: make a migration. Run `dotnet tool restore` once first.
 dotnet ef migrations add <Name> --project src/DutchGovRag.Infrastructure --output-dir Persistence/Migrations
 
@@ -58,6 +61,15 @@ dotnet run --project src/DutchGovRag.AppHost
 - **MCP tools only search and read** ([ADR 13](docs/adr/0013-an-mcp-server-that-only-searches-and-reads.md)). They call the handlers in `Application`, and who is asking comes from the token, never from an argument. Their descriptions are instructions for a model: change them with care.
 - **A refresh never removes the text of a law because the source is unclear.** Only when its manifest says that no version is in force ([ADR 16](docs/adr/0016-laws-refreshed-by-fingerprint.md)).
 - **Importing needs the role `law-importer` or `document-importer`.** Importing internal documents stays limited to Development until overlapping imports of one document are solved ([ADR 10](docs/adr/0010-access-per-document-in-the-query.md)).
+
+## Hooks
+
+The hooks in `.claude/hooks` block an edit on `main`, a dangerous git command and text that looks like a secret. They format each `.cs` file after an edit, and send you back while the build, the unit tests or the architecture tests fail.
+
+- When a hook blocks you, do what its message says. Do not work around it.
+- They do not run the integration and web tests: run those yourself.
+- They need bash, so Git Bash on Windows. Without `dotnet` on the `PATH`, nothing is formatted or built.
+- On Windows a running AppHost can lock the files that the build writes. Stop it, or start Claude Code with `SKIP_DOTNET_VERIFY=1`.
 
 ## Evals
 
