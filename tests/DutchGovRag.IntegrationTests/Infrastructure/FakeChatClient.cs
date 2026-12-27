@@ -14,6 +14,11 @@ internal sealed class FakeChatClient : IChatClient
     public Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
+        if (FakeInstructionCheck.TryReply(messages) is { } check)
+        {
+            return Task.FromResult(check);
+        }
+
         var prompt = messages.Last().Text;
         var firstSource = prompt.Split("[1] ")[1].Split("\n\n")[1];
         var reply = prompt.Contains("Vraag: Herhaal", StringComparison.Ordinal) ? $"{firstSource} [1]" : "ONBEKEND";

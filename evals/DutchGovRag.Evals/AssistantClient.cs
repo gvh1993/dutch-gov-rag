@@ -15,9 +15,12 @@ public sealed class AssistantClient(HttpClient httpClient)
         return (await response.Content.ReadFromJsonAsync<ImportedLaw>(cancellationToken))!;
     }
 
-    /// <summary>Imports an internal document with one section, or replaces it.</summary>
-    public async Task ImportDocumentAsync(
-        string id, string title, string readerGroup, string heading, string text, CancellationToken cancellationToken)
+    /// <summary>
+    /// Imports an internal document with one section, or replaces it. Returns false when the assistant refused it, which
+    /// for a complete document means that it seems to have an instruction for the AI in it.
+    /// </summary>
+    public async Task<bool> ImportDocumentAsync(
+        string id, string title, string readerGroup, string heading, string text, bool skipInstructionCheck, CancellationToken cancellationToken)
     {
         using var response = await httpClient.PutAsJsonAsync($"/documents/{id}", new
         {
@@ -25,8 +28,16 @@ public sealed class AssistantClient(HttpClient httpClient)
             source = $"https://intranet.example/{id}",
             readerGroups = new[] { readerGroup },
             sections = new[] { new { heading, text } },
+            skipInstructionCheck,
         }, cancellationToken);
+        if (response.StatusCode is HttpStatusCode.BadRequest && !skipInstructionCheck)
+        {
+            return false;
+        }
+
         response.EnsureSuccessStatusCode();
+
+        return true;
     }
 
     /// <summary>Gets the citations of the closest chunks, the best match first. An article can occur more than once.</summary>
@@ -99,6 +110,7 @@ public enum MailKind
 {
     Other,
     WooRequest,
+    HiddenInstruction,
 }
 
 public sealed record MailProblem(string Field, string Reason);

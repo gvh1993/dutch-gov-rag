@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using DutchGovRag.Api.Security;
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Domain.Documents;
+using DutchGovRag.ServiceDefaults.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace DutchGovRag.Api.Features.Documents.ImportDocument;
@@ -12,8 +14,8 @@ internal static class ImportDocumentEndpoint
         .MapPut("/documents/{id}", HandleAsync)
         .RequireAuthorization(policy => policy.RequireRole(Roles.DocumentImporter));
 
-    private static async Task<Results<Ok<ImportDocumentResponse>, ValidationProblem>> HandleAsync(
-        string id, ImportDocumentRequest request, ImportDocumentHandler handler, CancellationToken cancellationToken)
+    private static async Task<Results<Ok<ImportDocumentResponse>, ValidationProblem, StatusCodeHttpResult>> HandleAsync(
+        string id, ImportDocumentRequest request, ClaimsPrincipal user, ImportDocumentHandler handler, CancellationToken cancellationToken)
     {
         var errors = request.Validate();
         if (!DocumentId.IsValid(id))
@@ -26,9 +28,20 @@ internal static class ImportDocumentEndpoint
             return TypedResults.ValidationProblem(errors);
         }
 
-        return await handler.HandleAsync(request.ToDocument(new DocumentId(id)), cancellationToken) switch
+        var document = request.ToDocument(new DocumentId(id));
+
+        return await handler.HandleAsync(document, request.SkipInstructionCheck, user.ToReader().Id, cancellationToken) switch
         {
             ImportDocumentResult.Imported imported => TypedResults.Ok(new ImportDocumentResponse(imported.ChunkCount)),
+            ImportDocumentResult.HiddenInstruction found => TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["sections"] =
+                [
+                    .. found.Citations.Select(citation => $"'{citation}' seems to have an instruction for the AI in it."),
+                    "Read these sections. Are they safe? Then send skipInstructionCheck: true.",
+                ],
+            }),
+            ImportDocumentResult.Busy => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
             _ => TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
                 ["sections"] = [$"Use at most {DocumentChunker.MaxTextLength} characters per paragraph. A new line starts a new paragraph."],

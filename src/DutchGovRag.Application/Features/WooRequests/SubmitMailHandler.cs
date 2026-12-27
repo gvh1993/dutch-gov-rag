@@ -21,6 +21,8 @@ public sealed class SubmitMailHandler(ReadMailHandler reader, IWooRequestStore s
                 return new SubmitMailResult.OtherMail();
             case ReadMailResult.TooLong:
                 return new SubmitMailResult.TooLong();
+            case ReadMailResult.HiddenInstruction:
+                return new SubmitMailResult.HiddenInstruction();
             case ReadMailResult.Busy:
                 return new SubmitMailResult.Busy();
             default:
@@ -29,7 +31,7 @@ public sealed class SubmitMailHandler(ReadMailHandler reader, IWooRequestStore s
     }
 
     /// <summary>
-    /// For a mail that the model cannot read, or that it does not see as a request. The legal period runs anyway, so a
+    /// For a mail that the model cannot or may not read, or that it does not see as a request. The legal period runs anyway, so a
     /// model must never be able to keep a request out.
     /// </summary>
     public Task<SubmitMailResult> HandleWithoutModelAsync(

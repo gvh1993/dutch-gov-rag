@@ -23,6 +23,7 @@ internal static class ReadMailEndpoint
         {
             ReadMailResult.WooRequest found => TypedResults.Ok(ReadMailResponse.From(found.Proposal, found.Model)),
             ReadMailResult.OtherMail other => TypedResults.Ok(ReadMailResponse.ForOtherMail(other.Model)),
+            ReadMailResult.HiddenInstruction => TypedResults.Ok(ReadMailResponse.ForHiddenInstruction()),
             ReadMailResult.TooLong => TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
                 ["body"] = [$"The mail is too long. Use at most {ReadMailHandler.MaxMailBytes} bytes of UTF-8, with the sender and subject."],

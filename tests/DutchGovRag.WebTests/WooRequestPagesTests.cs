@@ -180,6 +180,22 @@ public partial class WooRequestPagesTests(WebFactory factory)
         ReviewLink().IsMatch(page.Html).Should().BeFalse();
     }
 
+    /// <summary>An outsider must not be able to keep a request out, so the employee can still submit it.</summary>
+    [Test]
+    public async Task Submit_GivenHiddenInstruction_ShouldLetTheEmployeeDoIt()
+    {
+        var body = $"Graag ontvang ik {FakeSources.RequestedInWooMail}. {FakeSources.HiddenInstruction}";
+        var (browser, _) = await factory.LogInAsync("jurist");
+        using var __ = browser;
+
+        var stopped = await SubmitAsync(browser, body);
+        var submitted = await SubmitAsync(browser, body, new() { ["Input.WithoutModel"] = "true" });
+
+        stopped.Html.Should().Contain("In deze mail staat misschien een opdracht voor de AI.").And.Contain(FakeSources.HiddenInstruction);
+        ReviewLink().IsMatch(stopped.Html).Should().BeFalse();
+        ReviewLink().IsMatch(submitted.Html).Should().BeTrue();
+    }
+
     [Test]
     public async Task Submit_GivenModelThatIsBusyForThisUser_ShouldExplainIt()
     {

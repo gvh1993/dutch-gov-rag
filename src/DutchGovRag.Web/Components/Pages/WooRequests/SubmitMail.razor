@@ -57,6 +57,10 @@
     {
         <p class="problem" role="alert">Deze mail is te lang voor de AI. Er is niets opgeslagen. Kies <em>Zelf invullen</em>.</p>
     }
+    else if (_result is SubmitMailResult.HiddenInstruction)
+    {
+        <p class="problem" role="alert">In deze mail staat misschien een opdracht voor de AI. Daarom doet de AI geen voorstel, en er is niets opgeslagen. Lees de mail zelf en kies <em>Zelf invullen</em>.</p>
+    }
     else if (_result is SubmitMailResult.Busy)
     {
         <p class="problem" role="alert">De AI is nog bezig met je vorige vraag of mail. Wacht even, of kies <em>Zelf invullen</em>.</p>

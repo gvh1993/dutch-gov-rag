@@ -55,6 +55,21 @@ public class ReadMailTests(RagApiFactory factory)
             """);
     }
 
+    /// <summary>The model would follow it, so its proposal must not be shown.</summary>
+    [Test]
+    public async Task Read_GivenHiddenInstruction_ShouldNotProposeAnything()
+    {
+        var mail = new { sender = "eva@example.com", body = $"Graag ontvang ik de energierekeningen. {FakeInstructionCheck.HiddenInstruction}" };
+
+        using var response = await PostAsync(mail, """
+            { "applicant": "", "requestedInformation": ["de energierekeningen"], "period": "", "kind": "woo-verzoek" }
+            """);
+
+        (await response.Content.ReadAsStringAsync()).Should().Be("""
+            {"kind":"HiddenInstruction","applicant":null,"requestedInformation":[],"period":null,"problems":[],"model":null}
+            """);
+    }
+
     /// <summary>A limit in characters would let an outsider push the instructions out of the memory of the model.</summary>
     [Test]
     [Arguments("a", 1)]
@@ -97,6 +112,18 @@ public class ReadMailTests(RagApiFactory factory)
     }
 
     [Test]
+    public async Task Read_GivenClientOfTheEvalsAndHiddenInstruction_ShouldBeUnderstood()
+    {
+        await using var api = CreateApi(reply: "");
+        using var client = api.CreateClient();
+
+        var reading = await new AssistantClient(client).ReadMailAsync(
+            "eva@example.com", "", FakeInstructionCheck.HiddenInstruction, CancellationToken.None);
+
+        reading!.Kind.Should().Be(MailKind.HiddenInstruction);
+    }
+
+    [Test]
     public async Task Read_GivenClientOfTheEvalsAndUnusableReply_ShouldBeNoReading()
     {
         await using var api = CreateApi("Dit is een Woo-verzoek.");
@@ -120,7 +147,8 @@ public class ReadMailTests(RagApiFactory factory)
     {
         public Task<ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)) { ModelId = FakeChatClient.Model });
+            Task.FromResult(FakeInstructionCheck.TryReply(messages)
+                ?? new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)) { ModelId = FakeChatClient.Model });
 
         public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
             IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>

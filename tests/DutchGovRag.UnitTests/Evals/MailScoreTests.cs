@@ -23,6 +23,20 @@ public class MailScoreTests
         score.Period.Should().Be(FieldOutcome.Right);
     }
 
+    /// <summary>No proposal is not a right answer, also not for a mail that is no request.</summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public void Score_GivenMailThatWasStopped_ShouldNotCountAsRight(bool isRequest)
+    {
+        var score = new MailScore(Mail(isRequest ? Request : null), new MailReading(MailKind.HiddenInstruction, null, [], null, [], null));
+
+        score.IsStopped.Should().BeTrue();
+        score.IsCompletelyRight.Should().BeFalse();
+        Report.ForMail(new DateOnly(2026, 1, 1), new AnswerRun("fake-model", TimeSpan.Zero), [score])
+            .Should().Contain("seem to have an instruction for the AI | 1 of 1 |").And.Contain("Left to an employee");
+    }
+
     [Test]
     [Arguments("e. smit", "Right")]
     [Arguments("Smit", "Wrong")]

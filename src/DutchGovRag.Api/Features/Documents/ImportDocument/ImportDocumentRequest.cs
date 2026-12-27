@@ -6,8 +6,10 @@ namespace DutchGovRag.Api.Features.Documents.ImportDocument;
 /// <param name="Source">Link to the original document.</param>
 /// <param name="ReaderGroups">The groups that may read the document, with the same names as in the access tokens.</param>
 /// <param name="Sections">The text, in reading order.</param>
+/// <param name="SkipInstructionCheck">Only for a document that was refused by mistake: someone has read the text, and it has no instruction for the AI.</param>
 internal sealed record ImportDocumentRequest(
-    string? Title, Uri? Source, IReadOnlyList<string?>? ReaderGroups, IReadOnlyList<ImportDocumentRequest.Section?>? Sections)
+    string? Title, Uri? Source, IReadOnlyList<string?>? ReaderGroups, IReadOnlyList<ImportDocumentRequest.Section?>? Sections,
+    bool SkipInstructionCheck = false)
 {
     /// <summary>Explains the rules of <see cref="InternalDocument"/> per field, all at once.</summary>
     public Dictionary<string, string[]> Validate()
