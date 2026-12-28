@@ -193,4 +193,6 @@ By default everything runs on the CPU with a small model, so it works on any mac
 dotnet run --project src/DutchGovRag.AppHost -- --Gpu Nvidia --ChatModel gemma4:31b
 ```
 
-Any chat model in the [Ollama library](https://ollama.com/library) works. `gemma4:31b` is a download of 20 GB and is meant for 32 GB of GPU memory. Docker must be able to reach the GPU: on Windows with the WSL 2 backend and a recent driver ([Docker documentation](https://docs.docker.com/desktop/features/gpu/)), on Linux with the NVIDIA Container Toolkit.
+Any chat model in the [Ollama library](https://ollama.com/library) works. `gemma4:31b` is a download of 20 GB and is meant for 32 GB of GPU memory. On an RTX 5090 it gave [better answers](evals/README.md#a-larger-model) in about two seconds, but the first question after a pause has to wait until the model is loaded, which can take more than a minute. Docker must be able to reach the GPU: on Windows with the WSL 2 backend and a recent driver ([Docker documentation](https://docs.docker.com/desktop/features/gpu/)), on Linux with the NVIDIA Container Toolkit.
+
+Is it slow? Then look for `inference compute` in the logs of Ollama. When it says `library=cpu`, the model does not use the GPU, even if `nvidia-smi` works in the container. With Docker Desktop 4.28 and an RTX 5090 that happened without an error; it worked with version 4.99.

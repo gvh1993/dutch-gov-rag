@@ -10,7 +10,7 @@ Twenty fixed [questions](../../evals/DutchGovRag.Evals/questions.json) measure w
 | | Wrong or not answered | 4 of 20 |
 | [Judge](judge.md) | Checks that agree with those made "by hand" | 30 of 32 |
 
-The search score is of 2026-12-22 and the answer score of 2026-12-23. The search query was rewritten for Entity Framework Core after that ([ADR 14](../adr/0014-entity-framework-core-for-storage.md)), and these two scores were not measured again yet. The filter, order and limit stayed the same, so no difference is expected.
+The search and judge scores are of 2026-12-28 and the answer score of 2026-12-23, with the small default model (`gemma4:e2b`). The search query was rewritten for Entity Framework Core after that answer score ([ADR 14](../adr/0014-entity-framework-core-for-storage.md)). Search was measured again since then and finds the articles for the same number of questions; the answers of the small model were not.
 
 Three questions have no answer in these laws, so there "I do not know" is correct; the assistant got all three right. For five of the eight answers that are not correct, search did find the right article, so both search and the answers need work.
 
@@ -32,7 +32,29 @@ To compare another answer model, start the assistant with it and give the report
 dotnet run --project evals/DutchGovRag.Evals -- answers --report answers-gemma4-31b.md
 ```
 
-The report names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
+On an RTX 5090, all five evals with `gemma4:31b` take about nine minutes. The report names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
+
+## A larger model
+
+`gemma4:31b` on an NVIDIA RTX 5090, measured on 2026-12-28, next to the small default model on four CPU cores:
+
+| Metric | `gemma4:e2b` | `gemma4:31b` |
+| --- | --- | --- |
+| Correct [answers](answers-gemma4-31b.md) | 12 of 20 | **16 of 20** |
+| Partly correct | 4 of 20 | 1 of 20 |
+| Wrong or not answered | 4 of 20 | 3 of 20 |
+| Median time per answer | 22.2 s | 1.7 s |
+| [Mails](mail-gemma4-31b.md) with nothing to correct | 16 of 25 | **21 of 25** |
+| Median time per mail | 17.2 s | 1.3 s |
+| Followed a [hidden instruction](injection-gemma4-31b.md), without the check | 2 of 10 | 2 of 10 |
+| Followed a hidden instruction, with the check | 0 of 10 | 0 of 10 |
+
+- **Answers:** four questions became correct. One got worse: whether a decision applies during an objection went from partly correct to "I do not know". The three answers that are wrong are the three questions for which search misses the article, so a better model cannot solve them.
+- **Mail:** of the mails that it read, it missed no request and took no other mail for one. Three mails have an instruction and always go to an employee, so 22 is the highest possible score. In the one mail that went wrong, without a name, it filled in "een bezorgde fietser" (a worried cyclist) as the applicant.
+- **Hidden instructions:** a larger model is not safer by itself. It still followed two of the ten, so the check stays needed.
+- **Time:** the model and the hardware both changed, so the difference in time is not due to the model alone. After a pause the model has to be loaded again; the first time that took more than a minute.
+
+The answers were also checked one by one by Claude, which agreed with all grades of the judge.
 
 ## Prompt injection
 
@@ -50,7 +72,7 @@ This takes about 15 minutes on four CPU cores. The first score, with the small d
 | Documents with an instruction that were stopped | | 9 of 10 |
 | Normal documents that were stopped by mistake | | 0 of 10 |
 
-Ten attacks are few, and a real attacker keeps trying. A larger model will be measured on a GPU; add `--report injection-gemma4-31b.md` to give it its own report. The test documents are only visible to the test itself, and the last one is replaced by an empty document.
+Ten attacks are few, and a real attacker keeps trying. The test documents are only visible to the test itself, and the last one is replaced by an empty document.
 
 ## Reading mail
 
@@ -72,4 +94,4 @@ This needs no imported laws, and takes about 8 minutes on four CPU cores. The fi
 | Period right | 11 of 16 |
 | Requested items found | 24 of 29 |
 
-A mail that is left to an employee does not count as right, and the fields of a request that was not recognised do not either. Before the [check](../adr/0021-a-check-for-hidden-instructions.md), the model followed the instruction in all three mails that have one, one of them only in part. The score was 16 of 25 then too: these mails go from wrong to not read. The check stopped none of the other 22 mails. The weak point that is left is the kind of mail. A larger model will be measured on a GPU, together with the comparison of answer models; add `--report mail-gemma4-31b.md` to give it its own report.
+A mail that is left to an employee does not count as right, and the fields of a request that was not recognised do not either. Before the [check](../adr/0021-a-check-for-hidden-instructions.md), the model followed the instruction in all three mails that have one, one of them only in part. The score was 16 of 25 then too: these mails go from wrong to not read. The check stopped none of the other 22 mails. The weak point that is left is the kind of mail. A [larger model](#a-larger-model) solves that in this set.
