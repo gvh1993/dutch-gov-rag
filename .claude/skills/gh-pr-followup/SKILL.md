@@ -17,6 +17,7 @@ Gebruik (voor mensen)
 # GH-PR-followup: reviewfeedback en checks verwerken
 
 Het argument is een PR-nummer. Ontbreekt het, vraag ernaar en doe niets anders.
+Gebruik de namen van de bron- en doelbranch alleen als ze bestaan uit letters, cijfers en `/`, `-`, `_` of `.`, en niet met `-` beginnen. Anders meld je dat en stop je.
 De repo is de GitHub-repo van de huidige checkout. In `gh api`-paden vult `gh` zelf `{owner}/{repo}` in.
 Lees `CLAUDE.md` en `.github/copilot-instructions.md`, voor zover ze bestaan. Commando's, testfilters, taal en commitafspraken daaruit gaan vóór wat hieronder staat.
 
