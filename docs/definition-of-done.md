@@ -4,7 +4,7 @@ The skills for GitHub issues check a change against this list. The rules themsel
 
 ## Every pull request
 
-- [ ] Every requirement in the issue has a test, also when something should be refused. The tests failed before the change, for the right reason.
+- [ ] Every requirement in the issue has a test, also when something should be refused. The tests of new behaviour failed before the change, for the right reason. A test that something stays the same passed before it too.
 - [ ] The build and all tests pass, except those in the category `Live`. No existing test was weakened, skipped or removed.
 - [ ] The steps under *Before a pull request is ready* in `CLAUDE.md` are done, and the pull request says what the review found.
 - [ ] The change holds nothing that the issue does not ask for.
