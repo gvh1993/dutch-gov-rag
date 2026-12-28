@@ -3,8 +3,13 @@ namespace DutchGovRag.Application.Features.SearchQuestions;
 /// <summary>Stores questions in plain language next to the chunk that answers them. Only search uses them (ADR 23).</summary>
 public interface ISearchQuestionStore
 {
-    /// <summary>Gets every chunk that has no questions yet, of laws and of internal documents.</summary>
-    Task<IReadOnlyList<ChunkWithoutQuestions>> GetChunksWithoutQuestionsAsync(CancellationToken cancellationToken);
+    /// <summary>Finds a chunk that has no questions yet, of a law or an internal document. Null when there is none.</summary>
+    /// <param name="skip">The ids of chunks to leave out.</param>
+    /// <param name="cancellationToken">Stops the search.</param>
+    Task<ChunkWithoutQuestions?> FindChunkWithoutQuestionsAsync(IReadOnlySet<long> skip, CancellationToken cancellationToken);
+
+    /// <summary>Counts all chunks without questions.</summary>
+    Task<int> CountChunksWithoutQuestionsAsync(CancellationToken cancellationToken);
 
     /// <summary>Adds the questions to a chunk. Does nothing when a new import has replaced the chunk in the meantime.</summary>
     Task AddAsync(long chunkId, IReadOnlyList<EmbeddedQuestion> questions, CancellationToken cancellationToken);

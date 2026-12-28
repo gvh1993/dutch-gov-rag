@@ -27,8 +27,8 @@ internal static class OllamaModels
 
     /// <summary>
     /// Tokens for the prompt and the answer together. Ollama silently drops the start of a longer prompt, which is
-    /// where the instructions are. Five chunks of about 700 tokens and an answer fit easily,
-    /// and the longest mail fits whatever characters it has.
+    /// where the instructions are. The sources of an answer have a maximum length
+    /// for this, and the longest mail fits whatever characters it has.
     /// </summary>
     public const int ContextLength = 8192;
 

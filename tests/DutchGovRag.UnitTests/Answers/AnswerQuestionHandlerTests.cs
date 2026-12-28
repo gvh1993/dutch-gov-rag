@@ -1,13 +1,11 @@
 using AwesomeAssertions;
-using DutchGovRag.Application;
 using DutchGovRag.Application.Features.Answers;
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Features.Search;
+using DutchGovRag.Application.Features.SearchQuestions;
 using DutchGovRag.Application.Models;
 using DutchGovRag.Domain.Questions;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace DutchGovRag.UnitTests.Answers;
@@ -18,62 +16,88 @@ public class AnswerQuestionHandlerTests
     [Test]
     public async Task Handle_GivenNothingFound_ShouldNotAskTheModel()
     {
-        var result = await AnswerAsync(new EmptySearch(), new AnswerSettings());
+        var model = new RecordingChatClient();
+
+        var result = await AnswerAsync(new StubSearch(textLength: 100, count: 0), model);
 
         result.Should().BeOfType<AnswerResult.NotFound>();
+        model.Prompt.Should().BeNull();
     }
 
     [Test]
-    public async Task Handle_GivenASourceCount_ShouldSearchForThatManyChunks()
+    [Arguments(false, 5)]
+    [Arguments(true, 10)]
+    public async Task Handle_GivenSearchQuestionsOnOrOff_ShouldGiveTheModelThatManyTexts(bool useSearchQuestions, int expected)
     {
-        var search = new EmptySearch();
+        var model = new RecordingChatClient();
 
-        await AnswerAsync(search, new AnswerSettings { SourceCount = 7 });
+        await AnswerAsync(new StubSearch(textLength: 2000, count: 20), model, useSearchQuestions);
 
-        search.Limit.Should().Be(7);
+        CountTexts(model.Prompt!).Should().Be(expected);
     }
 
+    /// <summary>Otherwise the start of the prompt, with the instructions, does not reach the model.</summary>
     [Test]
-    [Arguments("0")]
-    [Arguments("11")]
-    public void Settings_GivenASourceCountThatIsNotPossible_ShouldBeRefused(string sourceCount)
+    [Arguments(6000, 3)]
+    [Arguments(30_000, 1)]
+    public async Task Handle_GivenVeryLongTexts_ShouldGiveTheModelOnlyTheClosestThatFit(int textLength, int expected)
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Answers:SourceCount"] = sourceCount })
-            .Build();
-        using var services = new ServiceCollection()
-            .AddSingleton<IConfiguration>(configuration)
-            .AddApplication()
-            .BuildServiceProvider();
+        var model = new RecordingChatClient();
 
-        var read = () => services.GetRequiredService<IOptions<AnswerSettings>>().Value;
+        await AnswerAsync(new StubSearch(textLength, count: 20), model, useSearchQuestions: true);
 
-        read.Should().Throw<OptionsValidationException>().WithMessage("*Answers:SourceCount must be 1 to 10*");
+        CountTexts(model.Prompt!).Should().Be(expected);
+        model.Prompt.Should().Contain("Tekst 1.");
     }
 
-    private static async Task<AnswerResult> AnswerAsync(EmptySearch chunkSearch, AnswerSettings settings)
+    private static int CountTexts(string prompt) => Enumerable.Range(1, 20).Count(number => prompt.Contains($"Tekst {number}."));
+
+    private static async Task<AnswerResult> AnswerAsync(StubSearch chunkSearch, IChatClient model, bool useSearchQuestions = false)
     {
         using var limiter = new ModelLimiter(Options.Create(new ModelLimits()));
         using var embeddings = new SameEmbeddingGenerator();
         var search = new SearchLawsHandler(embeddings, chunkSearch);
-        var handler = new AnswerQuestionHandler(search, chatClient: null!, limiter, Options.Create(settings));
+        var settings = Options.Create(new SearchQuestionSettings { Enabled = useSearchQuestions });
+        var handler = new AnswerQuestionHandler(search, model, limiter, settings);
 
         return await handler.HandleAsync(new Question("Mag dit?"), new Reader("id", []), CancellationToken.None);
     }
 
-    private sealed class EmptySearch : IChunkSearch
+    private sealed class StubSearch(int textLength, int count) : IChunkSearch
     {
-        public int? Limit { get; private set; }
-
         public Task<IReadOnlyList<SearchResult>> FindNearestAsync(
-            ReadOnlyMemory<float> embedding, Reader reader, int limit, CancellationToken cancellationToken)
-        {
-            Limit = limit;
-            return Task.FromResult<IReadOnlyList<SearchResult>>([]);
-        }
+            ReadOnlyMemory<float> embedding, Reader reader, int limit, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<SearchResult>>(
+            [
+                .. Enumerable.Range(1, Math.Min(count, limit)).Select(number => new SearchResult(
+                    new DocumentChunk($"Wet, Artikel {number}", $"Tekst {number}.".PadRight(textLength, 'x'), new Uri("https://example.com")), 0.5)),
+            ]);
 
         public Task<IReadOnlyList<DocumentChunk>> FindByCitationAsync(string citation, Reader reader, CancellationToken cancellationToken) =>
             throw new NotSupportedException("An answer only searches.");
+    }
+
+    private sealed class RecordingChatClient : IChatClient
+    {
+        public string? Prompt { get; private set; }
+
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            Prompt = string.Concat(messages.Select(message => message.Text));
+
+            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "Ja [1].")));
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("An answer comes in one piece.");
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
     }
 
     private sealed class SameEmbeddingGenerator : IEmbeddingGenerator<string, Embedding<float>>

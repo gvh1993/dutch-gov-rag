@@ -10,7 +10,7 @@ x-app: &app
     ConnectionStrings__ragdb: Host=postgres;Database=ragdb;Username=postgres;Password=${POSTGRES_PASSWORD:?Fill in .env}
     ConnectionStrings__embeddings: Endpoint=http://ollama:11434;Model=bge-m3
     ConnectionStrings__chat: Endpoint=http://ollama:11434;Model=${CHAT_MODEL:?Fill in .env}
-    Answers__SourceCount: ${ANSWER_SOURCE_COUNT:-5}
+    SearchQuestions__Enabled: ${SEARCH_QUESTIONS:-false}
     # The reverse proxy tells which address the browser used.
     ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
 
@@ -38,7 +38,6 @@ services:
       Authentication__Schemes__Bearer__Authority: ${LOGIN_ADDRESS:?Fill in .env}/realms/dutch-gov-rag
       Authentication__Schemes__Bearer__MetadataAddress: http://keycloak:8080/realms/dutch-gov-rag/.well-known/openid-configuration
       Authentication__Schemes__Bearer__RequireHttpsMetadata: "false" # Only for the address above, inside this set of containers.
-      SearchQuestions__Enabled: ${SEARCH_QUESTIONS:-false}
     healthcheck:
       # The API opens its port when the tables are ready. The image has no curl.
       test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/8080"]

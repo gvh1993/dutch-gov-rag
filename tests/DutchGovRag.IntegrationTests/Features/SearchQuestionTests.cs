@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
 using DutchGovRag.Application.Features.Import;
@@ -27,7 +28,7 @@ public class SearchQuestionTests(RagApiFactory factory)
     [Test]
     public async Task Search_GivenQuestionsForEveryText_ShouldFindTheTextWithTheClosestQuestion()
     {
-        await using var api = await StartApiAsync("questions_all");
+        await using var api = await StartApiAsync("questions_all", isEnabled: true, new QuestionWriter { IsSilent = true });
         await ImportAsync(api, "wet", [Reader.Everyone], ("Vlak", Vector(0.7f, 0.714f)), ("Ver", Vector(0.6f, 0.8f)));
         await AddQuestionsAsync(api, "Vlak", Vector(0, 1));
         await AddQuestionsAsync(api, "Ver", Vector(0, 1), Vector(1, 0));
@@ -45,7 +46,7 @@ public class SearchQuestionTests(RagApiFactory factory)
     [Test]
     public async Task Search_GivenOneTextWithoutQuestions_ShouldOnlyCompareTheTexts()
     {
-        await using var api = await StartApiAsync("questions_some");
+        await using var api = await StartApiAsync("questions_some", isEnabled: true, new QuestionWriter { IsSilent = true });
         await ImportAsync(api, "wet", [Reader.Everyone], ("Vlak", Vector(0.7f, 0.714f)), ("Ver", Vector(0.6f, 0.8f)));
         await AddQuestionsAsync(api, "Ver", Vector(1, 0));
 
@@ -58,7 +59,7 @@ public class SearchQuestionTests(RagApiFactory factory)
     [Test]
     public async Task Search_GivenDocumentOfOthers_ShouldNotReturnItNorWaitForItsQuestions()
     {
-        await using var api = await StartApiAsync("questions_access");
+        await using var api = await StartApiAsync("questions_access", isEnabled: true, new QuestionWriter { IsSilent = true });
         await ImportAsync(api, "wet", [Reader.Everyone], ("Vlak", Vector(0.7f, 0.714f)), ("Ver", Vector(0.6f, 0.8f)));
         await ImportAsync(api, "geheim", ["/board"], ("Geheim", Vector(1, 0)), ("Geheim zonder vraag", Vector(1, 0)));
         await AddQuestionsAsync(api, "Vlak", Vector(0, 1));
@@ -68,6 +69,20 @@ public class SearchQuestionTests(RagApiFactory factory)
         var results = await SearchAsync(api, Lawyer);
 
         results.Select(result => result.Chunk.Text).Should().Equal("Ver", "Vlak");
+    }
+
+    /// <summary>The questions stay in the database when someone turns them off. With them, the second text would win.</summary>
+    [Test]
+    public async Task Search_GivenQuestionsTurnedOff_ShouldOnlyCompareTheTexts()
+    {
+        await using var api = await StartApiAsync("questions_turned_off");
+        await ImportAsync(api, "wet", [Reader.Everyone], ("Vlak", Vector(0.7f, 0.714f)), ("Ver", Vector(0.6f, 0.8f)));
+        await AddQuestionsAsync(api, "Vlak", Vector(0, 1));
+        await AddQuestionsAsync(api, "Ver", Vector(1, 0));
+
+        var results = await SearchAsync(api, Lawyer);
+
+        results.Select(result => result.Chunk.Text).Should().Equal("Vlak", "Ver");
     }
 
     /// <summary>Writing them takes a model much longer than the rest of an import.</summary>
@@ -82,8 +97,21 @@ public class SearchQuestionTests(RagApiFactory factory)
         await ImportAsync(api, "wet", [Reader.Everyone], ("Blijft", Vector(0, 1)), ("Blijft", Vector(0, 1)), ("Nieuw", Vector(0, 1)));
         await ImportAsync(api, "wet", [Reader.Everyone], ("Blijft", Vector(0, 1)), ("Blijft", Vector(0, 1)), ("Nieuw", Vector(0, 1)));
 
-        (await StoreOf(api).GetChunksWithoutQuestionsAsync(CancellationToken.None)).Should().ContainSingle().Which.Text.Should().Be("Nieuw");
+        (await FindWithoutQuestionsAsync(api)).Should().ContainSingle().Which.Text.Should().Be("Nieuw");
         (await CountQuestionsAsync(api)).Should().Be(2, "both chunks with the same text have one question, also after a second import");
+    }
+
+    /// <summary>Vectors of two models cannot be compared, so the questions of the old model would make search worse.</summary>
+    [Test]
+    public async Task Import_GivenAnotherEmbeddingModel_ShouldDropTheQuestions()
+    {
+        await using var api = await StartApiAsync("questions_model");
+        await ImportAsync(api, "wet", [Reader.Everyone], ("Blijft", Vector(0, 1)));
+        await AddQuestionsAsync(api, "Blijft", Vector(1, 0));
+
+        await ImportAsync(api, "wet", [Reader.Everyone], ("Blijft", Vector(1, 0)));
+
+        (await CountQuestionsAsync(api)).Should().Be(0);
     }
 
     [Test]
@@ -91,7 +119,7 @@ public class SearchQuestionTests(RagApiFactory factory)
     {
         await using var api = await StartApiAsync("questions_replaced");
         await ImportAsync(api, "wet", [Reader.Everyone], ("Oud", Vector(1, 0)));
-        var old = (await StoreOf(api).GetChunksWithoutQuestionsAsync(CancellationToken.None)).Single();
+        var old = (await FindWithoutQuestionsAsync(api)).Single();
         await ImportAsync(api, "wet", [Reader.Everyone], ("Nieuw", Vector(1, 0)));
 
         await StoreOf(api).AddAsync(old.Id, [new EmbeddedQuestion("Vraag?", Vector(1, 0))], CancellationToken.None);
@@ -111,6 +139,24 @@ public class SearchQuestionTests(RagApiFactory factory)
 
         var response = await client.GetFromJsonAsync<SearchResponse>("/search?question=mag ik het mondeling vertellen&limit=1");
         response!.Results.Should().ContainSingle().Which.Citation.Should().Be("Hoorwet, Artikel 1");
+    }
+
+    /// <summary>One difficult text must not stop the others, nor keep the model busy every time.</summary>
+    [Test]
+    [Arguments("Mislukt", "questions_failed")]
+    [Arguments("Leeg", "questions_empty")]
+    public async Task Service_GivenTextThatGoesWrong_ShouldDoTheOthersAndNotTryItAgainSoon(string text, string database)
+    {
+        var writer = new QuestionWriter();
+        await using var api = await StartApiAsync(database, isEnabled: true, writer);
+        await ImportAsync(api, "wet", [Reader.Everyone], (text, Vector(0, 1)), ("Goed", Vector(0, 1)));
+
+        await WaitUntilAsync(async () => await CountQuestionsAsync(api) == 1);
+        // Longer than the interval.
+        await Task.Delay(TimeSpan.FromSeconds(3));
+
+        (await FindWithoutQuestionsAsync(api)).Should().ContainSingle().Which.Text.Should().Be(text);
+        writer.Texts.Should().BeEquivalentTo(text, "Goed");
     }
 
     [Test]
@@ -138,6 +184,17 @@ public class SearchQuestionTests(RagApiFactory factory)
 
     private static ISearchQuestionStore StoreOf(WebApplicationFactory<Program> api) => api.Services.GetRequiredService<ISearchQuestionStore>();
 
+    private static async Task<IReadOnlyList<ChunkWithoutQuestions>> FindWithoutQuestionsAsync(WebApplicationFactory<Program> api)
+    {
+        var chunks = new List<ChunkWithoutQuestions>();
+        while (await StoreOf(api).FindChunkWithoutQuestionsAsync(chunks.Select(chunk => chunk.Id).ToHashSet(), CancellationToken.None) is { } chunk)
+        {
+            chunks.Add(chunk);
+        }
+
+        return chunks;
+    }
+
     private static Task ImportAsync(
         WebApplicationFactory<Program> api, string id, string[] readerGroups, params (string Text, ReadOnlyMemory<float> Embedding)[] chunks) =>
         api.Services.GetRequiredService<IChunkWriter>().ReplaceAsync(
@@ -148,7 +205,7 @@ public class SearchQuestionTests(RagApiFactory factory)
     /// <summary>Gives every chunk with this text a question per embedding.</summary>
     private static async Task AddQuestionsAsync(WebApplicationFactory<Program> api, string text, params ReadOnlyMemory<float>[] embeddings)
     {
-        var chunks = await StoreOf(api).GetChunksWithoutQuestionsAsync(CancellationToken.None);
+        var chunks = await FindWithoutQuestionsAsync(api);
         foreach (var chunk in chunks.Where(chunk => chunk.Text == text))
         {
             await StoreOf(api).AddAsync(
@@ -179,7 +236,8 @@ public class SearchQuestionTests(RagApiFactory factory)
 
     /// <param name="database">The name of a new database.</param>
     /// <param name="isEnabled">Null for the default setting.</param>
-    private async Task<WebApplicationFactory<Program>> StartApiAsync(string database, bool? isEnabled = false)
+    /// <param name="writer">The model that writes the questions, when a test needs a special one.</param>
+    private async Task<WebApplicationFactory<Program>> StartApiAsync(string database, bool? isEnabled = false, QuestionWriter? writer = null)
     {
         await using (var command = factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand($"CREATE DATABASE {database}"))
         {
@@ -197,17 +255,35 @@ public class SearchQuestionTests(RagApiFactory factory)
                 builder.UseSetting("SearchQuestions:Enabled", isEnabled.ToString());
             }
 
-            builder.ConfigureTestServices(services => services.AddSingleton<IChatClient>(new QuestionWriter()));
+            builder.ConfigureTestServices(services => services.AddSingleton<IChatClient>(writer ?? new QuestionWriter()));
         });
     }
 
     /// <summary>Writes a question that has none of the words of the law about a hearing, and an unrelated one for every other text.</summary>
     private sealed class QuestionWriter : IChatClient
     {
+        /// <summary>Never gives a usable reply, for a test that adds the questions itself.</summary>
+        public bool IsSilent { get; init; }
+
+        /// <summary>The texts that it got.</summary>
+        public ConcurrentQueue<string> Texts { get; } = [];
+
         public Task<ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
         {
-            var question = messages.Last().Text.Contains("gehoord") ? "Mag ik het mondeling vertellen" : "Welke kleur heeft regen";
+            var text = messages.Last().Text;
+            Texts.Enqueue(text);
+            if (text == "Mislukt")
+            {
+                throw new TimeoutException();
+            }
+
+            if (IsSilent || text == "Leeg")
+            {
+                return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "")));
+            }
+
+            var question = text.Contains("gehoord") ? "Mag ik het mondeling vertellen" : "Welke kleur heeft regen";
 
             return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, $$"""{ "questions": ["{{question}}"] }""")));
         }

@@ -14,9 +14,9 @@ With a larger model, all three wrong answers in the [evals](../evals/README.md#a
 - A language model writes five questions in plain language for every chunk, that a person without legal knowledge could ask and that the chunk answers. Each question gets an embedding.
 - The score of a chunk is the average of two similarities with the question of the user: that of its text, and that of its closest written question.
 - **The written questions only count when every text that the reader may see has them.** Questions resemble each other more than they resemble a law, so a text without them drops far down: with questions for only the Awb, article 5.1 of the Woo went from place 32 to 192. Until all are written, search works as before.
-- An import does not wait for the model. A background service of the API writes the questions afterwards. A text that stays the same in a new import keeps them.
+- An import does not wait for the model. A background service of the API writes the questions afterwards. A text that stays the same in a new import keeps them, unless its embedding is of another model. When it goes wrong for a text, the others go on, and that text is tried again within an hour.
 - It is off by default. It takes hours without a GPU, and the small default model does not write them well enough.
-- **With this on, the answer model gets ten chunks instead of five.** The option of the AppHost sets both. Without it, five stays the number: ten takes a CPU about twice as long to read, and gave no better answers.
+- **With this on, the answer model gets ten chunks instead of five.** One setting turns on everything, because the parts only help together. Without it, five stays the number: ten takes a CPU about twice as long to read, and gave no better answers.
 - Only search uses the questions. They are never shown, are no source for an answer, and the answer model does not see them. So there is still no answer without a citation of a real text ([ADR 4](0004-only-answers-with-valid-citations.md)).
 
 ## What was measured
@@ -57,9 +57,8 @@ So neither of the two helps without the other. The questions bring the right art
 - The gain is small: two of twenty answers. It is for questions in plain language, and it costs something too: "Mag ik een Woo-verzoek ook telefonisch doen?" (may I make a request by phone?) dropped from place 5 to 10.
 - "Wanneer mag een Woo-verzoek geweigerd worden?" (when may a request be refused?) is not solved. Its article comes closer, but in place 10 or 38 depending on how the model words its questions.
 - Writing the questions for the Woo and the Awb took 23 minutes on an RTX 5090. Answers are slower in that time, because they share the model.
-- One new text turns the questions off for everyone who may read it, until its questions are written. When the model never replies with questions for a text, that stays so. The log has a warning.
-- On another host these are two settings, `SEARCH_QUESTIONS` and `ANSWER_SOURCE_COUNT`, and someone can forget one.
-- Ten long texts take about 5,000 of the 8,192 tokens that the model can read; the longest prompt in the evals was 3,598. A text with rare characters or one very long paragraph takes more. That is why ten is the maximum.
-- Turning the setting off stops the writing, but search keeps using questions that are complete. Another chat model does not write them again.
+- One new text turns the questions off for everyone who may read it, until its questions are written. When the model never replies with questions for a text, that stays so. The log says for which text.
+- Ten long texts take more than 5,000 of the 8,192 tokens that the model can read; the longest prompt in the evals was 3,598. So the texts for an answer have a maximum length together, and texts that do not fit are left out. Texts with many rare characters can still be too long.
+- Turning the setting off brings back the old search at once. The questions stay in the database, for when it is turned on again. Another chat model does not write them again.
 - The instructions tell the model to help with a law, also for an internal document. How good its questions for those are, is not measured.
 - Several ways to combine the scores were tried on the same questions, so the chosen one can look a little better than it is.

@@ -1,5 +1,5 @@
-using DutchGovRag.Application.Features.Answers;
 using DutchGovRag.Application.Features.Import;
+using DutchGovRag.Application.Features.SearchQuestions;
 using DutchGovRag.Application.Features.WooRequests;
 using DutchGovRag.Application.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,12 +16,7 @@ public static class ApplicationServiceCollection
             .Validate(limits => limits.ModelCallsAtOnce > 0, "RateLimits:ModelCallsAtOnce must be at least 1.")
             .ValidateOnStart();
 
-        services.AddOptions<AnswerSettings>()
-            .BindConfiguration("Answers")
-            .Validate(
-                settings => settings.SourceCount is >= 1 and <= AnswerSettings.MaxSourceCount,
-                $"Answers:SourceCount must be 1 to {AnswerSettings.MaxSourceCount}.")
-            .ValidateOnStart();
+        services.AddOptions<SearchQuestionSettings>().BindConfiguration("SearchQuestions");
 
         services.AddOptions<WooRequestRetention>()
             .BindConfiguration("WooRequestRetention")

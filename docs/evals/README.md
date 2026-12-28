@@ -32,7 +32,7 @@ To compare another answer model, start the assistant with it and give the report
 dotnet run --project evals/DutchGovRag.Evals -- answers --report answers-gemma4-31b.md
 ```
 
-On an RTX 5090, all five evals with `gemma4:31b` take about nine minutes. With [questions in plain language](../adr/0023-questions-in-plain-language-for-search.md) turned on, import the laws first and wait until the logs of the API say `0 texts left`. The evals import the laws again, but texts that did not change keep their questions. The report names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
+On an RTX 5090, all five evals with `gemma4:31b` take about nine minutes. With [questions in plain language](../adr/0023-questions-in-plain-language-for-search.md) turned on, import the laws first and wait until the logs of the API say `0 texts left`. The evals import the laws again, but texts that did not change keep their questions. Add `--source-count 10` to `retrieval` and `injection`, because the model then gets ten texts. The report names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
 
 ## A larger model
 
@@ -62,7 +62,7 @@ The same model with [questions in plain language](../adr/0023-questions-in-plain
 
 | Metric | Off | On |
 | --- | --- | --- |
-| [Search](retrieval-search-questions.md): every needed article in the first 5 | 14 of 17 | 14 of 17 |
+| [Search](retrieval-search-questions.md): the model gets every needed article | 14 of 17 | **17 of 17** |
 | Correct [answers](answers-gemma4-31b-search-questions.md) | 16 of 20 | 16 of 20 |
 | Partly correct | 1 of 20 | 3 of 20 |
 | Wrong or not answered | 3 of 20 | **1 of 20** |

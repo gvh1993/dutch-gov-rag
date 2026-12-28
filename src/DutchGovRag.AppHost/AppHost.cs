@@ -47,10 +47,8 @@ var keycloak = builder.AddKeycloak("keycloak", port: 8180)
 
 var realm = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/dutch-gov-rag");
 
-// Off by default: writing the questions takes hours without a GPU. The answers only get better when the model also gets
-// more than the usual five texts (ADR 23), so this one option sets both.
-var searchQuestions = bool.Parse(builder.Configuration["SearchQuestions"] ?? "false");
-var sourceCount = searchQuestions ? "10" : "5";
+// Off by default: it takes hours without a GPU (ADR 23). Both applications search, so both need it.
+var searchQuestions = builder.Configuration["SearchQuestions"] ?? "false";
 
 var api = builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.csproj")
     .WithReference(database)
@@ -59,8 +57,7 @@ var api = builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.cs
     .WaitFor(embeddings)
     .WithReference(chat)
     .WaitFor(chat)
-    .WithEnvironment("SearchQuestions__Enabled", searchQuestions ? "true" : "false")
-    .WithEnvironment("Answers__SourceCount", sourceCount)
+    .WithEnvironment("SearchQuestions__Enabled", searchQuestions)
     .WithEnvironment("Authentication__Schemes__Bearer__Authority", realm)
     // Without this setting the API refuses a login server without HTTPS.
     .WithEnvironment("Authentication__Schemes__Bearer__RequireHttpsMetadata", "false")
@@ -74,7 +71,7 @@ builder.AddDotnetProject("web", "../DutchGovRag.Web/DutchGovRag.Web.csproj")
     .WithReference(chat)
     // Not to call it: the API creates the tables, and importing goes through it.
     .WaitFor(api)
-    .WithEnvironment("Answers__SourceCount", sourceCount)
+    .WithEnvironment("SearchQuestions__Enabled", searchQuestions)
     .WithEnvironment("Login__Authority", realm)
     .WithEnvironment("Login__RequireHttpsMetadata", "false")
     .WithEnvironment("Login__ClientSecret", "local-development-only")
