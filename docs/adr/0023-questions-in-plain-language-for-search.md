@@ -41,9 +41,11 @@ The same in the application, with the answers of `gemma4:31b` to the 20 question
 | 5 (before) | no | 16 | 1 | 3 | 14 of 17 | 1.7 s |
 | 5 | yes | 14 | 3 | 3 | 14 of 17 | 1.6 s |
 | 10 | no | 16 | 1 | 3 | 14 of 17 | 3.3 s |
-| **10** | **yes** | **16** | **3** | **1** | **17 of 17** | 2.8 s |
+| **10** | **yes** | **16** | **3** | **1** | **16 of 17** | 2.1 s |
 
-So neither of the two helps without the other. The questions bring the right article closer, but often to place 6 to 10, and ten texts without them still miss it. The number of correct answers did not go up: two wrong answers became correct, and two correct ones became partly correct. One of those two leaves out that a request can be electronic. The other one contains what the judge says is missing, so that looks like a mistake of the judge.
+The last row was measured twice, with the same grades. The first time all 17 were cited, in 2.8 s: the answer about when a request may be refused was wrong then, and is "I do not know" now. So one question more or less can be chance.
+
+Neither of the two helps without the other. The questions bring the right article closer, but often to place 6 to 10, and ten texts without them still miss it. The number of correct answers did not go up: two wrong answers became correct, and two correct ones became partly correct. One of those two leaves out that a request can be electronic. The other one contains what the judge says is missing, so that looks like a mistake of the judge.
 
 ## Why not something else?
 
@@ -59,6 +61,7 @@ So neither of the two helps without the other. The questions bring the right art
 - Writing the questions for the Woo and the Awb took 23 minutes on an RTX 5090. Answers are slower in that time, because they share the model.
 - One new text turns the questions off for everyone who may read it, until its questions are written. When the model never replies with questions for a text, that stays so. The log says for which text.
 - Ten long texts take more than 5,000 of the 8,192 tokens that the model can read; the longest prompt in the evals was 3,598. So the texts for an answer have a maximum length together, and texts that do not fit are left out. Texts with many rare characters can still be too long.
+- When an import replaces a text while its questions are written, Entity Framework Core logs an error about a foreign key. It does no harm: the new text gets its own questions.
 - Turning the setting off brings back the old search at once. The questions stay in the database, for when it is turned on again. Another chat model does not write them again.
 - The instructions tell the model to help with a law, also for an internal document. How good its questions for those are, is not measured.
 - Several ways to combine the scores were tried on the same questions, so the chosen one can look a little better than it is.
