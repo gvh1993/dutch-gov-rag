@@ -27,7 +27,7 @@ What we thought of when building with AI, and what is done about it. The [glossa
 
 | Topic | How it is done here | What is still missing |
 | --- | --- | --- |
-| **Own knowledge** (RAG) | The model answers with articles that search finds, not from memory. Laws are [kept up to date](docs/adr/0016-laws-refreshed-by-fingerprint.md). | Search misses some articles |
+| **Own knowledge** (RAG) | The model answers with articles that search finds, not from memory. Laws are [kept up to date](docs/adr/0016-laws-refreshed-by-fingerprint.md). With a GPU, search can also use [questions in plain language](docs/adr/0023-questions-in-plain-language-for-search.md) that a model writes for every text. | Search misses some articles |
 | **Made-up answers** | An answer [without a valid citation](docs/adr/0004-only-answers-with-valid-citations.md) is not shown. A value that is [not literally in the mail](docs/adr/0015-only-words-of-the-mail-in-a-proposal.md) is left out. | A check of every sentence against its source |
 | **Hidden instructions** (prompt injection) | The model first [checks every internal document and mail](docs/adr/0021-a-check-for-hidden-instructions.md) for an instruction to the AI, and a text that has one is not used unless a person decides so. Text of the model is never shown as HTML, and the model cannot approve or change anything by itself. | The check can miss an instruction |
 | **Access** | The [database query](docs/adr/0010-access-per-document-in-the-query.md) only returns what the user may read, so the model never gets the rest. | |
@@ -51,7 +51,7 @@ Fixed test sets give a score to compare changes with. These are the scores with 
 | Mail read without anything to correct | 21 of 25 mails |
 | Text with a hidden instruction stopped | 10 of 10 documents, 3 of 3 mails |
 
-**So it is not good enough to use for real yet.** The three wrong answers are the three questions for which search misses the article, so search is the next thing to improve. No person has checked the answers yet. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
+**So it is not good enough to use for real yet.** The three wrong answers are the three questions for which search misses the article, so search is the next thing to improve. An option that is off by default [helped with two of them](docs/evals/README.md#questions-in-plain-language). No person has checked the answers yet. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
 
 ## How it works
 

@@ -175,13 +175,13 @@ Set `LawRefresh:Enabled` to `false` to work without internet, or change `LawRefr
 
 ## Find more with questions in plain language
 
-A law uses other words than the people who ask about it, so search misses some articles. With a large model on a GPU, the assistant can write five questions in plain language for every text, and search in those too:
+A law uses other words than the people who ask about it, so search misses some articles. With a large model on a GPU, the assistant can write five questions in plain language for every text, and search in those too. The model then also gets ten texts for an answer instead of five:
 
 ```bash
 dotnet run --project src/DutchGovRag.AppHost -- --Gpu Nvidia --ChatModel gemma4:31b --SearchQuestions true
 ```
 
-An import is ready as fast as before. After that the API writes the questions in the background: about 40 minutes for the Woo and the Awb on an RTX 5090, and answers are slower in that time. Search uses the questions when all texts that you may read have them; the logs of the API show how many are left. See [ADR 23](adr/0023-questions-in-plain-language-for-search.md) for what it improves and what it does not.
+An import is ready as fast as before. After that the API writes the questions in the background: 23 minutes in our test for the Woo and the Awb on an RTX 5090, and answers are slower in that time. Search uses the questions when all texts that you may read have them; the logs of the API show how many are left. See [ADR 23](adr/0023-questions-in-plain-language-for-search.md) for what it improves and what it does not.
 
 ## See what happens
 

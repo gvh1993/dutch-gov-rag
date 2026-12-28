@@ -10,6 +10,7 @@ x-app: &app
     ConnectionStrings__ragdb: Host=postgres;Database=ragdb;Username=postgres;Password=${POSTGRES_PASSWORD:?Fill in .env}
     ConnectionStrings__embeddings: Endpoint=http://ollama:11434;Model=bge-m3
     ConnectionStrings__chat: Endpoint=http://ollama:11434;Model=${CHAT_MODEL:?Fill in .env}
+    Answers__SourceCount: ${ANSWER_SOURCE_COUNT:-5}
     # The reverse proxy tells which address the browser used.
     ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
 

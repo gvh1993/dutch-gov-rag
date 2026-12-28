@@ -16,6 +16,7 @@ With a larger model, all three wrong answers in the [evals](../evals/README.md#a
 - **The written questions only count when every text that the reader may see has them.** Questions resemble each other more than they resemble a law, so a text without them drops far down: with questions for only the Awb, article 5.1 of the Woo went from place 32 to 192. Until all are written, search works as before.
 - An import does not wait for the model. A background service of the API writes the questions afterwards. A text that stays the same in a new import keeps them.
 - It is off by default. It takes hours without a GPU, and the small default model does not write them well enough.
+- **With this on, the answer model gets ten chunks instead of five.** The option of the AppHost sets both. Without it, five stays the number: ten takes a CPU about twice as long to read, and gave no better answers.
 - Only search uses the questions. They are never shown, are no source for an answer, and the answer model does not see them. So there is still no answer without a citation of a real text ([ADR 4](0004-only-answers-with-valid-citations.md)).
 
 ## What was measured
@@ -33,21 +34,32 @@ Whether a needed article is in the first five results, for the 17 questions of t
 
 The questions of the first five rows are of Gemma 4 (31B). This was an experiment outside the application, with the same texts, models and instructions.
 
-RESULT_PLACEHOLDER
+The same in the application, with the answers of `gemma4:31b` to the 20 questions of the evals:
+
+| Texts for the answer model | Written questions | Correct | Partly | Wrong | Cites every needed article | Time per answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5 (before) | no | 16 | 1 | 3 | 14 of 17 | 1.7 s |
+| 5 | yes | 14 | 3 | 3 | 14 of 17 | 1.6 s |
+| 10 | no | 16 | 1 | 3 | 14 of 17 | 3.3 s |
+| **10** | **yes** | **16** | **3** | **1** | **17 of 17** | 2.8 s |
+
+So neither of the two helps without the other. The questions bring the right article closer, but often to place 6 to 10, and ten texts without them still miss it. The number of correct answers did not go up: two wrong answers became correct, and two correct ones became partly correct. One of those two leaves out that a request can be electronic. The other one contains what the judge says is missing, so that looks like a mistake of the judge.
 
 ## Why not something else?
 
 - **Rewrite the question of the user** in legal terms. Pull request 12 measured it with the small model: worse, and it makes every question slower. This way the slow work is done once.
 - **Add the abbreviation "Woo" to every chunk,** because the law never uses it. Without the written questions it changed nothing. With them it found two more of the 55, which can be chance.
 - **Correct the scores of texts without questions,** instead of ignoring all questions until they are complete. That needs a number that depends on the models and the laws, and nobody would notice when it is wrong.
-- **Give the answer model ten chunks instead of five.** It would find more, but doubles the time of an answer on a CPU. It can still be added.
+- **Only give the answer model ten chunks,** without the questions. That is much simpler, but the table shows that it changed no score.
 
 ## Consequences
 
-- The gain is for questions in plain language. It costs something too: "Mag ik een Woo-verzoek ook telefonisch doen?" (may I make a request by phone?) dropped from place 5 to 10.
+- The gain is small: two of twenty answers. It is for questions in plain language, and it costs something too: "Mag ik een Woo-verzoek ook telefonisch doen?" (may I make a request by phone?) dropped from place 5 to 10.
 - "Wanneer mag een Woo-verzoek geweigerd worden?" (when may a request be refused?) is not solved. Its article comes closer, but in place 10 or 38 depending on how the model words its questions.
-- Writing the questions for the Woo and the Awb takes about 40 minutes on an RTX 5090. Answers are slower in that time, because they share the model.
+- Writing the questions for the Woo and the Awb took 23 minutes on an RTX 5090. Answers are slower in that time, because they share the model.
 - One new text turns the questions off for everyone who may read it, until its questions are written. When the model never replies with questions for a text, that stays so. The log has a warning.
+- On another host these are two settings, `SEARCH_QUESTIONS` and `ANSWER_SOURCE_COUNT`, and someone can forget one.
+- Ten long texts take about 5,000 of the 8,192 tokens that the model can read; the longest prompt in the evals was 3,598. A text with rare characters or one very long paragraph takes more. That is why ten is the maximum.
 - Turning the setting off stops the writing, but search keeps using questions that are complete. Another chat model does not write them again.
 - The instructions tell the model to help with a law, also for an internal document. How good its questions for those are, is not measured.
 - Several ways to combine the scores were tried on the same questions, so the chosen one can look a little better than it is.
