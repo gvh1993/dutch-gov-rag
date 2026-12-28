@@ -69,6 +69,17 @@ public sealed partial class WooRequestStatusFilterTests(WebFactory factory) : IA
     }
 
     [Test]
+    public async Task List_GivenRejectedRequest_ShouldShowItUnderThatStatus()
+    {
+        await AddAsync("Bomen");
+        (await AddAsync("Klacht")).Reject("Dit is geen verzoek", Employee, DateTimeOffset.UtcNow);
+
+        var page = await OpenAsync($"{ListPage}?status=afgewezen");
+
+        SubjectsIn(page).Should().Equal("Klacht");
+    }
+
+    [Test]
     public async Task List_GivenChoiceAndNoRequestsAtAll_ShouldSayThereAreNone()
     {
         var page = await OpenAsync($"{ListPage}?status=afgewezen");
