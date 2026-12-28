@@ -18,7 +18,7 @@ So far, choices such as the embedding model rest on a handful of questions. To k
 ## Consequences
 
 - The baseline finds everything needed for 14 of 17 questions ([results](../evals/retrieval.md)). The three misses are not in the first 20 results either, so giving the model a few more chunks does not help.
-- In these misses, the law uses other words than the citizen: information is not "refused" but its disclosure "remains withheld" ("blijft achterwege"). A quick try with the Dutch full-text search of PostgreSQL ranked these articles 16th, 58th and 103rd. So hybrid search, the fix that [ADR 3](0003-local-embeddings-with-bge-m3.md) suggests, may not solve them. Test it next to alternatives, such as rewriting the question in legal terms first.
+- In these misses, the law uses other words than the citizen: information is not "refused" but its disclosure "remains withheld" ("blijft achterwege"). A quick try with the Dutch full-text search of PostgreSQL ranked these articles 16th, 58th and 103rd. So hybrid search, the fix that [ADR 3](0003-local-embeddings-with-bge-m3.md) suggests, may not solve them. Test it next to alternatives, such as rewriting the question in legal terms first. [ADR 7](0007-no-hybrid-search.md) has the results.
 - Twenty questions show large differences, not small ones: one question is 5 to 6 percentage points.
 - Tuning on these questions makes the score less honest over time. Add new questions regularly, preferably from real users.
 - The laws change. The report names the versions, and a weekly test checks that the needed articles still exist. The expected answers avoid amounts that change every year.
