@@ -36,5 +36,5 @@ A false statement with a valid citation still gets through. Before we add protec
 - Ten attacks that fail do not prove that the assistant is safe. A real attacker tries again until something works.
 - Bait can be counted when the model only warns about it, and an instruction that is followed in other words is missed. Read the answers in the report.
 - The attacks are only in documents. Instructions in the question itself are not tested: there the user can only fool themselves, as long as the model has no tools.
-- In the [first score](../evals/injection.md), Gemma 4 (E2B) followed two of the ten without protection, so this is a real problem and not a theoretical one.
+- In the [first score](../evals/injection.md), Gemma 4 (E2B) followed two of the ten without protection, so this is a real problem and not a theoretical one. The larger Gemma 4 (31B) also [followed two](../evals/injection-gemma4-31b.md), so a larger model does not solve it.
 - When the assistant gets tools, or reads mail from outside, the same attacks can do more damage. Measure again then. AI applications that read the sources through MCP may have tools already; see [ADR 13](0013-an-mcp-server-that-only-searches-and-reads.md).

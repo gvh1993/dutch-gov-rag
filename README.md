@@ -41,17 +41,17 @@ What we thought of when building with AI, and what is done about it. The [glossa
 
 ## How good is it?
 
-Fixed test sets give a score to compare changes with. These are the first scores, with the small default model (`gemma4:e2b`), which needs no GPU:
+Fixed test sets give a score to compare changes with. The small model (`gemma4:e2b`) is the default and needs no GPU. The large one (`gemma4:31b`) ran on an NVIDIA RTX 5090:
 
-| Test | Score |
-| --- | --- |
-| Search finds every article that is needed | 14 of 17 questions |
-| Answer completely right, according to another AI model | 12 of 20 questions |
-| Says "I do not know" when the laws have no answer | 3 of 3 questions |
-| Mail read without anything to correct | 16 of 25 mails |
-| Text with a hidden instruction stopped | 9 of 10 documents, 3 of 3 mails |
+| Test | Small model | Large model |
+| --- | --- | --- |
+| Search finds every article that is needed (uses neither model) | 14 of 17 questions | 14 of 17 questions |
+| Answer completely right, according to another AI model | 12 of 20 questions | 16 of 20 questions |
+| Says "I do not know" when the laws have no answer | 3 of 3 questions | 3 of 3 questions |
+| Mail read without anything to correct | 16 of 25 mails | 21 of 25 mails |
+| Text with a hidden instruction stopped | 9 of 10 documents, 3 of 3 mails | 10 of 10 documents, 3 of 3 mails |
 
-**So it is not good enough to use for real yet.** An extra check of the answers, by a larger AI model, came to 11 of 20. No person has checked them yet. A larger model is measured next. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
+**So it is not good enough to use for real yet.** The three wrong answers of the large model are the three questions for which search misses the article, so search is the next thing to improve. No person has checked the answers yet. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
 
 ## How it works
 
@@ -107,7 +107,7 @@ Works now: answers with sources, access per document, reading and reviewing Woo 
 
 Before version 1.0:
 
-- [ ] Measure a larger model on a GPU with the same test sets
+- [x] [Measure a larger model](docs/evals/README.md#a-larger-model) on a GPU with the same test sets
 - [x] Measure how often a hidden instruction in a document or mail works (prompt injection), and add protection
 - [x] Prove that it is easy to move: a [test](docs/run-on-another-host.md#back-it-up-and-move-it) starts the same containers on another host, and search finds the same articles
 
