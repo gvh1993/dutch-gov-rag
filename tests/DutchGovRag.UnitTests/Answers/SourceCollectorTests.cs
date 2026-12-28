@@ -42,7 +42,7 @@ public class SourceCollectorTests
     [Test]
     public void Collect_GivenVeryLongArticle_ShouldNotLoseTheOtherResults()
     {
-        var longArticle = new string('x', 21_000);
+        var longArticle = new string('x', 15_000);
         var found = new[]
         {
             Part("Artikel 1", "Deel 7.", longArticle), Part("Artikel 2", new string('y', 2000), new string('y', 2000)), Part("Artikel 1", "Deel 3.", longArticle),

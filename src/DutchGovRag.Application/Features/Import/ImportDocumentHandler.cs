@@ -1,4 +1,3 @@
-using DutchGovRag.Application.Features.Answers;
 using DutchGovRag.Application.Models;
 using DutchGovRag.Domain.Documents;
 
@@ -53,13 +52,11 @@ public sealed class ImportDocumentHandler(ChunkIndexer indexer, HiddenInstructio
     }
 
     /// <summary>
-    /// Gets every text that the model can get to read: the parts, and also the whole section when it fits in a prompt.
+    /// Gets every text that the model can get to read: the parts, and also the whole section.
     /// Otherwise an instruction could hide in the place where a section is split.
     /// </summary>
     private static IEnumerable<(string Citation, string Text)> GetTextsForModel(IReadOnlyList<DocumentChunk> chunks) =>
         chunks.Select(chunk => (chunk.Citation, chunk.Text))
-            .Concat(chunks
-                .Where(chunk => chunk.ArticleText.Length <= SourceCollector.MaxLength)
-                .Select(chunk => (chunk.Citation, chunk.ArticleText)))
+            .Concat(chunks.Select(chunk => (chunk.Citation, chunk.ArticleText)))
             .Distinct();
 }

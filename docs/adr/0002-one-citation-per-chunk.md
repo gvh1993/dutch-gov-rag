@@ -20,5 +20,5 @@ Laws already have a structure that lawyers refer to: "Artikel 3:4". Articles are
 
 - Each chunk has exactly one citation and one link.
 - Very short articles give small chunks, which may rank poorly in vector search. The evals will show whether that matters.
-- When a list is split, the later chunk lacks the sentence that introduces the list. For an answer, the parts are put together again ([ADR 24](0024-search-in-parts-read-whole-articles.md)).
+- When a list is split, the later chunk lacks the sentence that introduces the list. For an answer, the model gets the whole article instead ([ADR 24](0024-search-in-parts-read-whole-articles.md)).
 - The size is an estimate, but far below the limit of the embedding model ([ADR 3](0003-local-embeddings-with-bge-m3.md)).

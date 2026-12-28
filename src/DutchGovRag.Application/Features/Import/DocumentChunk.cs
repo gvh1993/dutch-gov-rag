@@ -6,6 +6,9 @@ namespace DutchGovRag.Application.Features.Import;
 /// <param name="Source">Link to the article or document.</param>
 public sealed record DocumentChunk(string Citation, string Text, Uri Source)
 {
-    /// <summary>The same with all of the article or section. Equal to <see cref="Text"/> when that is not a part.</summary>
+    /// <summary>
+    /// The same with all of the article or section, for the language model. Equal to <see cref="Text"/> when that is all of
+    /// it, or when the whole is too long.
+    /// </summary>
     public string ArticleText { get; init; } = Text;
 }

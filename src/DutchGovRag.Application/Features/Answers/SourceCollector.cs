@@ -13,7 +13,10 @@ internal static class SourceCollector
     /// In characters. Ten normal articles fit. When a prompt is too long for the model, Ollama silently drops the start,
     /// which is where the instructions are.
     /// </summary>
-    public const int MaxLength = 22_000;
+    private const int MaxLength = 22_000;
+
+    /// <summary>Lower, because text with many numbers or rare characters takes more tokens than normal text.</summary>
+    private const int MaxLengthWithWholeArticles = 16_000;
 
     /// <summary>
     /// Takes the parts that search found, the best first, and then uses the space that is left to make the articles whole.
@@ -22,13 +25,13 @@ internal static class SourceCollector
     public static IReadOnlyList<DocumentChunk> Collect(IReadOnlyList<SearchResult> results)
     {
         var parts = TakeWhatFits(results);
-        var spaceLeft = MaxLength - parts.Sum(part => part.Text.Length);
+        var spaceLeft = MaxLengthWithWholeArticles - parts.Sum(part => part.Text.Length);
 
         var sources = new List<DocumentChunk>();
         foreach (var article in parts.GroupBy(part => (part.Citation, part.ArticleText, part.Source.AbsoluteUri)))
         {
             var extraLength = article.Key.ArticleText.Length - article.Sum(part => part.Text.Length);
-            if (extraLength <= spaceLeft)
+            if (extraLength == 0 || extraLength <= spaceLeft)
             {
                 sources.Add(article.First() with { Text = article.Key.ArticleText });
                 spaceLeft -= extraLength;

@@ -1,3 +1,4 @@
+using System.Text;
 using DutchGovRag.Domain.Documents;
 using DutchGovRag.Domain.Legislation;
 
@@ -14,6 +15,12 @@ public static class DocumentChunker
     /// A single longer block is kept whole.
     /// </summary>
     public const int MaxTextLength = 2000;
+
+    /// <summary>
+    /// In bytes of UTF-8. The model that looks for hidden instructions reads the whole article in one prompt, and one byte
+    /// is at most one token. The longest article of the Woo and the Awb has about 6,000.
+    /// </summary>
+    private const int MaxArticleSize = 7000;
 
     public static IReadOnlyList<DocumentChunk> Split(Law law) =>
         [.. law.Articles.SelectMany(article => Split(law, article))];
@@ -36,11 +43,15 @@ public static class DocumentChunker
         return Split(citation, heading, article.Blocks, article.Source);
     }
 
-    private static IEnumerable<DocumentChunk> Split(string citation, string heading, IReadOnlyList<string> blocks, Uri source) =>
-        GroupBlocks(blocks).Select(text => new DocumentChunk(citation, $"{heading}\n\n{text}", source)
-        {
-            ArticleText = $"{heading}\n\n{string.Join('\n', blocks)}",
-        });
+    private static IEnumerable<DocumentChunk> Split(string citation, string heading, IReadOnlyList<string> blocks, Uri source)
+    {
+        var chunks = GroupBlocks(blocks).Select(text => new DocumentChunk(citation, $"{heading}\n\n{text}", source));
+        var articleText = $"{heading}\n\n{string.Join('\n', blocks)}";
+
+        return Encoding.UTF8.GetByteCount(articleText) > MaxArticleSize
+            ? chunks
+            : chunks.Select(chunk => chunk with { ArticleText = articleText });
+    }
 
     private static IEnumerable<string> GroupBlocks(IReadOnlyList<string> blocks)
     {
