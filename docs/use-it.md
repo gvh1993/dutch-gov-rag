@@ -173,6 +173,16 @@ Import a law once; after that the API keeps it up to date. When it starts, and t
 
 Set `LawRefresh:Enabled` to `false` to work without internet, or change `LawRefresh:Interval`. See [ADR 16](adr/0016-laws-refreshed-by-fingerprint.md).
 
+## Find more with questions in plain language
+
+A law uses other words than the people who ask about it, so search misses some articles. With a large model on a GPU, the assistant can write five questions in plain language for every text, and search in those too:
+
+```bash
+dotnet run --project src/DutchGovRag.AppHost -- --Gpu Nvidia --ChatModel gemma4:31b --SearchQuestions true
+```
+
+An import is ready as fast as before. After that the API writes the questions in the background: about 40 minutes for the Woo and the Awb on an RTX 5090, and answers are slower in that time. Search uses the questions when all texts that you may read have them; the logs of the API show how many are left. See [ADR 23](adr/0023-questions-in-plain-language-for-search.md) for what it improves and what it does not.
+
 ## See what happens
 
 The Aspire dashboard shows a trace of every question, with the model, the time and the number of tokens of each step. For the question above, on four CPU cores with the models already loaded:

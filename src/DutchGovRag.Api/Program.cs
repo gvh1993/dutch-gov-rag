@@ -4,6 +4,7 @@ using DutchGovRag.Api.Features.Laws.ImportLaw;
 using DutchGovRag.Api.Features.Laws.RefreshLaws;
 using DutchGovRag.Api.Features.Mail.ReadMail;
 using DutchGovRag.Api.Features.Search.SearchLaws;
+using DutchGovRag.Api.Features.SearchQuestions.WriteSearchQuestions;
 using DutchGovRag.Api.Mcp;
 using DutchGovRag.Api.Security;
 using DutchGovRag.Application;
@@ -21,8 +22,9 @@ builder.AddMcp();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// It starts after the migrations below, because hosted services start with the application.
+// These start after the migrations below, because hosted services start with the application.
 builder.AddLawRefresh();
+builder.AddSearchQuestions();
 
 // RFC 9457 problem details for every error.
 builder.Services.AddProblemDetails();

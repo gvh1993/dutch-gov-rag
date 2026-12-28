@@ -32,6 +32,7 @@ The AI terms in this repository, in plain words, with the place where they are u
 | **Embedding** | A list of numbers that represents the meaning of a text. Texts with a similar meaning get similar numbers. | 1,024 numbers per chunk, made by bge-m3 ([ADR 3](adr/0003-local-embeddings-with-bge-m3.md)) |
 | **Index** | The stored chunks with their embeddings. It is a copy: when a source changes, the index has to follow, or the answers are outdated. The model itself does not change. | Laws are compared with the public source every six hours ([ADR 16](adr/0016-laws-refreshed-by-fingerprint.md)) |
 | **Vector search** | Finding the texts whose embeddings are closest to that of the question. It works on meaning, not on exact words. | PostgreSQL with pgvector ([ADR 1](adr/0001-pgvector-as-the-first-vector-store.md)) |
+| **Document expansion** | Adding words to a text before it is stored, so more questions find it. | Optional: a model writes questions in plain language for every chunk ([ADR 23](adr/0023-questions-in-plain-language-for-search.md)) |
 | **Hybrid search** | Combining vector search with a search on words. | Not used |
 | **Reranker** | A second, more precise model that puts the search results in a better order. | Not used |
 

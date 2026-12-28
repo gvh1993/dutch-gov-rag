@@ -1,5 +1,6 @@
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Features.Search;
+using DutchGovRag.Application.Features.SearchQuestions;
 using DutchGovRag.Domain.Legislation;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -9,7 +10,8 @@ using Pgvector.EntityFrameworkCore;
 namespace DutchGovRag.Infrastructure.Persistence;
 
 /// <summary>Stores and searches chunks in PostgreSQL with pgvector, through Entity Framework Core (ADR 14).</summary>
-internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> contextFactory) : IChunkWriter, IChunkSearch, IImportedLaws
+internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> contextFactory)
+    : IChunkWriter, IChunkSearch, IImportedLaws, ISearchQuestionStore
 {
     public async Task ReplaceAsync(
         string documentId, IReadOnlyList<string> readerGroups, string? sourceFingerprint, IReadOnlyList<EmbeddedChunk> chunks,
@@ -35,10 +37,33 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
         // Without a vector index PostgreSQL compares every chunk: exact, and fast enough for thousands of chunks (ADR 3).
         // The filter on readers is part of the query and runs before the ranking, so a chunk that the reader may not see
         // never takes the place of one that they may.
-        var rows = await ReadableBy(context, reader)
-            .OrderBy(chunk => chunk.Embedding.CosineDistance(question))
+        var readable = ReadableBy(context, reader);
+
+        // A question is closer to another question than to a text. So a chunk without questions would lose from every
+        // chunk that has them, and the questions only count when all chunks have them (ADR 23).
+        var useQuestions = !await readable.AnyAsync(chunk => chunk.Questions.Count == 0, cancellationToken);
+
+        var rows = await readable
+            .Select(chunk => new
+            {
+                chunk.Citation,
+                chunk.Text,
+                chunk.Source,
+                TextDistance = chunk.Embedding.CosineDistance(question),
+                // Null when an import has just added a chunk.
+                QuestionDistance = useQuestions
+                    ? chunk.Questions.Min(searchQuestion => (double?)searchQuestion.Embedding.CosineDistance(question))
+                    : null,
+            })
+            .Select(chunk => new
+            {
+                chunk.Citation,
+                chunk.Text,
+                chunk.Source,
+                Distance = (chunk.TextDistance + (chunk.QuestionDistance ?? chunk.TextDistance)) / 2,
+            })
+            .OrderBy(chunk => chunk.Distance)
             .Take(limit)
-            .Select(chunk => new { chunk.Citation, chunk.Text, chunk.Source, Distance = chunk.Embedding.CosineDistance(question) })
             .ToListAsync(cancellationToken);
 
         return [.. rows.Select(row => new SearchResult(new DocumentChunk(row.Citation, row.Text, new Uri(row.Source)), 1 - row.Distance))];
@@ -69,6 +94,37 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
         return [.. documents
             .Where(document => BwbId.IsValid(document.Id))
             .Select(document => new ImportedLaw(new BwbId(document.Id), document.SourceFingerprint))];
+    }
+
+    public async Task<IReadOnlyList<ChunkWithoutQuestions>> GetChunksWithoutQuestionsAsync(CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await context.Chunks
+            .Where(chunk => chunk.Questions.Count == 0)
+            .OrderBy(chunk => chunk.Id)
+            .Select(chunk => new ChunkWithoutQuestions(chunk.Id, chunk.Text))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task AddAsync(long chunkId, IReadOnlyList<EmbeddedQuestion> questions, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        context.SearchQuestions.AddRange(questions.Select(question => new StoredSearchQuestion
+        {
+            ChunkId = chunkId,
+            Text = question.Text,
+            Embedding = new Vector(question.Embedding),
+        }));
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            // A new import has replaced the chunk. The chunk that came instead gets its own questions.
+        }
     }
 
     /// <summary>The chunks of documents that share a group with the reader. Every query for text starts here (ADR 10).</summary>
@@ -102,6 +158,13 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
             await context.SaveChangesAsync(cancellationToken);
         }
 
+        // Writing questions takes a model much longer than the rest of an import, so a text that stays the same keeps them.
+        var oldQuestions = (await context.Chunks
+                .Where(chunk => chunk.DocumentId == documentId)
+                .SelectMany(chunk => chunk.Questions, (chunk, question) => new { ChunkText = chunk.Text, question.Text, question.Embedding })
+                .ToListAsync(cancellationToken))
+            .ToLookup(question => question.ChunkText);
+
         await context.Chunks.Where(chunk => chunk.DocumentId == documentId).ExecuteDeleteAsync(cancellationToken);
         context.Chunks.AddRange(chunks.Select(chunk => new StoredChunk
         {
@@ -110,6 +173,11 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
             Text = chunk.Chunk.Text,
             Source = chunk.Chunk.Source.OriginalString,
             Embedding = new Vector(chunk.Embedding),
+            Questions =
+            [
+                // Two chunks can have the same text, and then the same question can be in the list twice.
+                .. oldQuestions[chunk.Chunk.Text].DistinctBy(question => question.Text).Select(question => new StoredSearchQuestion { Text = question.Text, Embedding = question.Embedding }),
+            ],
         }));
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

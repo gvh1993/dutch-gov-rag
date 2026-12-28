@@ -32,7 +32,7 @@ To compare another answer model, start the assistant with it and give the report
 dotnet run --project evals/DutchGovRag.Evals -- answers --report answers-gemma4-31b.md
 ```
 
-On an RTX 5090, all five evals with `gemma4:31b` take about nine minutes. The report names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
+On an RTX 5090, all five evals with `gemma4:31b` take about nine minutes. With [questions in plain language](../adr/0023-questions-in-plain-language-for-search.md) turned on, import the laws first and wait until the logs of the API say `0 texts left`. The evals import the laws again, but texts that did not change keep their questions. The report names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
 
 ## A larger model
 
