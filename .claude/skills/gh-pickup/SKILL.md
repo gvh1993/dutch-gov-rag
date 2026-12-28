@@ -122,9 +122,15 @@ Waar hieronder **vraag** staat, vraag je het in de modus met toezicht aan de geb
 
 ### PR-beschrijving
 
-Volg het PR-sjabloon van de repo als dat er is. Heb je zelf verfijnd, begin dan met **Zo zijn de requirements gelezen**: per requirement het scenario en de test, en daaronder elke aanname met de reden en het alternatief. Dit is het eerste moment waarop de gebruiker jouw uitleg ziet. Zorg verder dat dit erin staat:
+Volg het PR-sjabloon van de repo als dat er is. Schrijf de titel en het begin voor een product owner: iemand die het doel kent, maar de code niet. De titel noemt het gevolg in gewone taal. Begin met deze drie kopjes, samen hooguit ongeveer 150 woorden, zonder bestandsnamen, commando's of vaktermen zonder uitleg:
 
-1. **Wat en waarom**, met `Closes #<n>` op een eigen regel.
+- **Wat was het probleem?** Wat ging er mis of ontbrak er, en wie had daar last van? Geef een voorbeeld.
+- **Wat verandert er?** Wat merkt een gebruiker? Vertel het als "eerst ..., nu ...".
+- **Wat moet jij doen of weten?** De beslissing die je vraagt, het risico, elke aanname die het gedrag bepaalt, en wat niet getest is.
+
+Lees dit deel terug. Moet je de diff kennen om het te begrijpen, herschrijf het dan. Zet daarna `Closes #<n>` op een eigen regel, en dan het kopje **Technische details**. Heb je zelf verfijnd, begin dat deel dan met **Zo zijn de requirements gelezen**: per requirement het scenario en de test, en daaronder elke aanname met de reden en het alternatief. Dit is het eerste moment waarop de gebruiker jouw uitleg ziet. Zorg verder dat dit erin staat:
+
+1. **Aanpak**: hoe het is opgelost, en waarom zo.
 2. **Beslissen**: wat de reviewer moet beoordelen, met de riskantste wijziging eerst (bestand en regel).
 3. **Afwijkingen en aannames**: alles wat anders is dan het plan. Is er niets, schrijf dat dan.
 4. **Bewijs**: slice 0 faalde met welke melding en slaagt nu, welke scenario's bestaand gedrag bewaken en dus al slaagden, welke commando's zijn gedraaid en met welke uitkomst, en tests die al op de baseline faalden.

@@ -8,6 +8,7 @@ The skills for GitHub issues check a change against this list. The rules themsel
 - [ ] The build and all tests pass, except those in the category `Live`. No existing test was weakened, skipped or removed.
 - [ ] The steps under *Before a pull request is ready* in `CLAUDE.md` are done, and the pull request says what the review found.
 - [ ] The change holds nothing that the issue does not ask for.
+- [ ] The title and the first part of the pull request are clear without knowing the code: what was the problem, what changes, and what the owner needs to do or know. The technical details come below.
 - [ ] The pull request explains the AI concept, why this choice and what the alternative was. When there is no AI in it, it says so.
 - [ ] It names the assumptions, and what is not tested by hand yet.
 
