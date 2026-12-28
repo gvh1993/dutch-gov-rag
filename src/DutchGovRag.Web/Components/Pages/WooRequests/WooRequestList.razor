@@ -25,37 +25,64 @@
 }
 else
 {
-    <div class="scroll">
-        <table>
-            <thead>
-                <tr><th>Aanvrager</th><th>Onderwerp</th><th>Beslissen uiterlijk</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var request in _requests)
-                {
-                    <tr>
-                        <td><a href="/woo-verzoeken/@request.Id">@(request.Applicant ?? "Onbekend")</a></td>
-                        <td>@request.Subject</td>
-                        <td>
-                            @DutchText.Of(request.Deadline.Date)
-                            @* Not for an approved request: the organisation may have decided on it, and that is not recorded here. *@
-                            @if (request.Status == WooRequestStatus.ToReview && request.Deadline.HasPassedOn(_today))
-                            {
-                                <text>&#32;</text>
-                                <strong class="late">verlopen</strong>
-                            }
-                        </td>
-                        <td>@DutchText.Of(request.Status)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    <nav class="filter" aria-label="Filter op status">
+        <a href="/woo-verzoeken" aria-current="@(_chosenStatus is null ? "true" : null)">Alle</a>
+        @foreach (var (word, status) in StatusByWordInAddress)
+        {
+            <a href="/woo-verzoeken?status=@word" aria-current="@(_chosenStatus == status ? "true" : null)">@DutchText.Of(status)</a>
+        }
+    </nav>
+
+    @if (_chosenStatus is { } chosen && _shownRequests.Count == 0)
+    {
+        <p>Er zijn geen verzoeken met de status @DutchText.Of(chosen).</p>
+    }
+    else
+    {
+        <div class="scroll">
+            <table>
+                <thead>
+                    <tr><th>Aanvrager</th><th>Onderwerp</th><th>Beslissen uiterlijk</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var request in _shownRequests)
+                    {
+                        <tr>
+                            <td><a href="/woo-verzoeken/@request.Id">@(request.Applicant ?? "Onbekend")</a></td>
+                            <td>@request.Subject</td>
+                            <td>
+                                @DutchText.Of(request.Deadline.Date)
+                                @* Not for an approved request: the organisation may have decided on it, and that is not recorded here. *@
+                                @if (request.Status == WooRequestStatus.ToReview && request.Deadline.HasPassedOn(_today))
+                                {
+                                    <text>&#32;</text>
+                                    <strong class="late">verlopen</strong>
+                                }
+                            </td>
+                            <td>@DutchText.Of(request.Status)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 }
 
 @code {
+    private static readonly Dictionary<string, WooRequestStatus> StatusByWordInAddress = new()
+    {
+        ["te-beoordelen"] = WooRequestStatus.ToReview,
+        ["goedgekeurd"] = WooRequestStatus.Approved,
+        ["afgewezen"] = WooRequestStatus.Rejected,
+    };
+
     private IReadOnlyList<WooRequestSummary> _requests = [];
+    private IReadOnlyList<WooRequestSummary> _shownRequests = [];
+    private WooRequestStatus? _chosenStatus;
     private DateOnly _today;
+
+    [SupplyParameterFromQuery(Name = "status")]
+    private string? WordInAddress { get; set; }
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = null!;
@@ -64,5 +91,9 @@ else
     {
         _today = DutchCalendar.DateOf(Clock.GetUtcNow());
         _requests = await Handler.HandleAsync(HttpContext.RequestAborted);
+
+        // An unknown word shows every request, so an old or mistyped link still works.
+        _chosenStatus = StatusByWordInAddress.TryGetValue(WordInAddress ?? "", out var status) ? status : null;
+        _shownRequests = _chosenStatus is null ? _requests : [.. _requests.Where(request => request.Status == _chosenStatus)];
     }
 }

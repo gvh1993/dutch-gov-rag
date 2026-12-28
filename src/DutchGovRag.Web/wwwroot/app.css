@@ -257,6 +257,19 @@ dd ul {
   white-space: pre-line;
 }
 
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.filter [aria-current] {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .scroll {
   overflow-x: auto;
 }
