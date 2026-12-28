@@ -100,6 +100,22 @@ Do this without being asked, before you ask the owner to look at it. Repeat the 
 
 ## Pull requests
 
+### The description
+
+Write the title and the first part for a product owner: someone who knows the goal, but not the code.
+
+- **Title:** the effect in plain words. Not "Take over the fixes of the gh skills from Ai-tools", but "The agent no longer stops when a test rightly passes from the start".
+- **Start with these three headings**, together about 150 words at most:
+  1. **What was the problem?** What went wrong or was missing, and for whom? Give an example.
+  2. **What changes?** What do you notice after the merge? Say what happened before, and what happens now.
+  3. **What do you need to do or know?** The decision you ask for, the risk, and what is not tested. If there is nothing, say so.
+- **That part has no** file names, commands or unexplained technical terms.
+- **Below it** comes the heading **Technical details**, with everything a reviewer of the code needs, such as what the review found and the AI concept.
+- Read the first part again when it is done. If you need the diff to understand it, rewrite it.
+- The skill `gh-pickup` names these headings in Dutch. Use the English ones here.
+
+### Other rules
+
 - One small step per pull request, on its own branch. `main` is protected, and the owner reviews and merges.
 - Code, comments, commits and documentation are in plain English. Text for users of the assistant is in Dutch.
 - Commit titles say what changes, in the imperative: "Measure search with a fixed set of eval questions".
