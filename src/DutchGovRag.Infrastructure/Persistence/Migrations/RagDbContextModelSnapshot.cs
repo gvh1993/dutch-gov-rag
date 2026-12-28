@@ -18,7 +18,7 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228120212_AddSearchQuestions";
+    public override string LastMigrationId => "20261228155003_AddArticleText";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -152,6 +152,11 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id");
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(id);
+
+                b.Property<string>("ArticleText")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("article_text");
 
                 b.Property<string>("Citation")
                     .IsRequired()

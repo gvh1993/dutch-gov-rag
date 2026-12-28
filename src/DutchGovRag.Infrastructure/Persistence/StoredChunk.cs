@@ -16,6 +16,9 @@ internal sealed class StoredChunk
 
     public required string Text { get; init; }
 
+    /// <summary>All parts of the article or section together, for the language model. Search only uses <see cref="Text"/>.</summary>
+    public required string ArticleText { get; init; }
+
     public required string Source { get; init; }
 
     public required Vector Embedding { get; init; }

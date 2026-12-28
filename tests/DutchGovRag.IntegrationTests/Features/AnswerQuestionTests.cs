@@ -24,6 +24,28 @@ public class AnswerQuestionTests(RagApiFactory factory)
             FakeChatClient.Model));
     }
 
+    /// <summary>The section is stored in two parts, and the question only looks like the second one.</summary>
+    [Test]
+    public async Task Answer_GivenLongSection_ShouldGiveTheModelAllOfIt()
+    {
+        var first = "Eerste lid " + new string('x', 1500);
+        var second = "Een gondel vaart over een kanaal " + new string('y', 1500);
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", TestTokens.Create(groups: ["/legal"]));
+        using var import = await client.PutAsJsonAsync("/documents/gondel", new
+        {
+            title = "Vaarregels",
+            source = "https://intranet.example/gondel",
+            readerGroups = new[] { "/legal" },
+            sections = new[] { new { heading = "1. Varen", text = $"{first}\n{second}" } },
+        });
+
+        using var response = await client.PostAsJsonAsync("/answers", new { question = "Herhaal: een gondel vaart over een kanaal" });
+
+        import.EnsureSuccessStatusCode();
+        (await response.Content.ReadFromJsonAsync<AnswerResponse>())!.Answer.Should().Be($"{first}\n{second} [1]");
+    }
+
     [Test]
     public async Task Answer_GivenModelDoesNotKnow_ShouldSaySoWithoutSources()
     {

@@ -36,20 +36,6 @@ public class AnswerQuestionHandlerTests
         CountTexts(model.Prompt!).Should().Be(expected);
     }
 
-    /// <summary>Otherwise the start of the prompt, with the instructions, does not reach the model.</summary>
-    [Test]
-    [Arguments(6000, 3)]
-    [Arguments(30_000, 1)]
-    public async Task Handle_GivenVeryLongTexts_ShouldGiveTheModelOnlyTheClosestThatFit(int textLength, int expected)
-    {
-        var model = new RecordingChatClient();
-
-        await AnswerAsync(new StubSearch(textLength, count: 20), model, useSearchQuestions: true);
-
-        CountTexts(model.Prompt!).Should().Be(expected);
-        model.Prompt.Should().Contain("Tekst 1.");
-    }
-
     private static int CountTexts(string prompt) => Enumerable.Range(1, 20).Count(number => prompt.Contains($"Tekst {number}."));
 
     private static async Task<AnswerResult> AnswerAsync(StubSearch chunkSearch, IChatClient model, bool useSearchQuestions = false)

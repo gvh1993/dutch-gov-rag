@@ -51,7 +51,7 @@ Fixed test sets give a score to compare changes with. These are the scores with 
 | Mail read without anything to correct | 21 of 25 mails |
 | Text with a hidden instruction stopped | 10 of 10 documents, 3 of 3 mails |
 
-**So it is not good enough to use for real yet.** The three wrong answers are the three questions for which search misses the article, so search is the next thing to improve. An option that is off by default [helped with two of them](docs/evals/README.md#questions-in-plain-language). No person has checked the answers yet. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
+**So it is not good enough to use for real yet.** The three wrong answers are the three questions for which search misses the article, so search is the next thing to improve. An option that is off by default [solves these three, but makes another answer wrong](docs/evals/README.md#questions-in-plain-language). No person has checked the answers yet. See the [evals](docs/evals/README.md) and all [limitations](docs/limitations.md).
 
 ## How it works
 

@@ -56,8 +56,9 @@ Neither of the two helps without the other. The questions bring the right articl
 
 ## Consequences
 
-- The gain is small: two of twenty answers. It is for questions in plain language, and it costs something too: "Mag ik een Woo-verzoek ook telefonisch doen?" (may I make a request by phone?) dropped from place 5 to 10.
-- "Wanneer mag een Woo-verzoek geweigerd worden?" (when may a request be refused?) is not solved. Its article comes closer, but in place 10 or 38 depending on how the model words its questions.
+- The gain is small: two of twenty answers. It is for questions in plain language, and it costs something too: "Mag ik een Woo-verzoek ook telefonisch doen?" (may I make a request by phone?) dropped from place 5 to 10, and to 20 when the questions were written again.
+- **The questions are not the same every time.** The model wrote them again on the same laws, and then the answer to that question went from partly correct to wrong. So two installations can give different answers.
+- "Wanneer mag een Woo-verzoek geweigerd worden?" (when may a request be refused?) is solved by giving the model whole articles ([ADR 24](0024-search-in-parts-read-whole-articles.md)), as long as search finds one part of article 5.1. That was in place 8, 10 or 38, depending on how the model words its questions.
 - Writing the questions for the Woo and the Awb took 23 minutes on an RTX 5090. Answers are slower in that time, because they share the model.
 - One new text turns the questions off for everyone who may read it, until its questions are written. When the model never replies with questions for a text, that stays so. The log says for which text.
 - Ten long texts take more than 5,000 of the 8,192 tokens that the model can read; the longest prompt in the evals was 3,598. So the texts for an answer have a maximum length together, and texts that do not fit are left out. Texts with many rare characters can still be too long.

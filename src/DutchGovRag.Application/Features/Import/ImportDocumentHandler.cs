@@ -32,11 +32,11 @@ public sealed class ImportDocumentHandler(ChunkIndexer indexer, HiddenInstructio
 
             // All of them, and not only the first: whoever skips the check has to know every place to read.
             var suspicious = new List<string>();
-            foreach (var chunk in chunks)
+            foreach (var (citation, text) in GetTextsForModel(chunks))
             {
-                if (await detector.ContainsInstructionAsync(chunk.Text, cancellationToken))
+                if (await detector.ContainsInstructionAsync(text, cancellationToken))
                 {
-                    suspicious.Add(chunk.Citation);
+                    suspicious.Add(citation);
                 }
             }
 
@@ -50,4 +50,13 @@ public sealed class ImportDocumentHandler(ChunkIndexer indexer, HiddenInstructio
 
         return new ImportDocumentResult.Imported(chunks.Count);
     }
+
+    /// <summary>
+    /// Gets every text that the model can get to read: the parts, and also the whole section.
+    /// Otherwise an instruction could hide in the place where a section is split.
+    /// </summary>
+    private static IEnumerable<(string Citation, string Text)> GetTextsForModel(IReadOnlyList<DocumentChunk> chunks) =>
+        chunks.Select(chunk => (chunk.Citation, chunk.Text))
+            .Concat(chunks.Select(chunk => (chunk.Citation, chunk.ArticleText)))
+            .Distinct();
 }

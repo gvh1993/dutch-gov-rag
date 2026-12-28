@@ -36,6 +36,7 @@ internal sealed class RagDbContext(DbContextOptions<RagDbContext> options) : DbC
             chunk.Property(entity => entity.DocumentId).HasColumnName("document_id");
             chunk.Property(entity => entity.Citation).HasColumnName("citation");
             chunk.Property(entity => entity.Text).HasColumnName("text");
+            chunk.Property(entity => entity.ArticleText).HasColumnName("article_text");
             chunk.Property(entity => entity.Source).HasColumnName("source");
             chunk.Property(entity => entity.Embedding).HasColumnName("embedding").HasColumnType($"vector({OllamaModels.EmbeddingDimensions})");
             chunk.HasIndex(entity => entity.DocumentId).HasDatabaseName("ix_chunks_document_id");

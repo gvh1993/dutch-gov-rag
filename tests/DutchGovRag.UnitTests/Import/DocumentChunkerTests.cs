@@ -41,6 +41,16 @@ public class DocumentChunkerTests
         chunks.Should().HaveCount(2);
         chunks[0].Text.Should().EndWith($"\n\n{a}\n{b}");
         chunks[1].Text.Should().StartWith("Testwet, Artikel 1").And.EndWith($"\n\n{c}");
+        chunks.Should().AllSatisfy(chunk => chunk.ArticleText.Should().Be($"{chunks[0].Text}\n{c}"));
+    }
+
+    /// <summary>It would not fit in a prompt, and every part would get a copy of it.</summary>
+    [Test]
+    public void Split_GivenVeryLongArticle_ShouldNotGiveThePartsTheWholeText()
+    {
+        var chunks = DocumentChunker.Split(LawWith(Article("Artikel 1", [.. Enumerable.Repeat(new string('a', 1500), 5)])));
+
+        chunks.Should().HaveCount(5).And.AllSatisfy(chunk => chunk.ArticleText.Should().Be(chunk.Text));
     }
 
     [Test]

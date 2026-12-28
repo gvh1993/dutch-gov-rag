@@ -1,4 +1,3 @@
-using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Features.Search;
 using DutchGovRag.Application.Features.SearchQuestions;
 using DutchGovRag.Application.Models;
@@ -18,12 +17,6 @@ public sealed class AnswerQuestionHandler(
     /// <summary>With the search questions, the right article often comes in place 6 to 10.</summary>
     private const int SourceCountWithSearchQuestions = 10;
 
-    /// <summary>
-    /// In characters. Ten normal texts fit. It is for a law with very long paragraphs: when a prompt is too long for the
-    /// model, Ollama silently drops the start, which is where the instructions are.
-    /// </summary>
-    private const int MaxSourceLength = 22_000;
-
     public async Task<AnswerResult> HandleAsync(Question question, Reader reader, CancellationToken cancellationToken)
     {
         // Here and not in a host, so every way to ask a question has the limit.
@@ -40,7 +33,7 @@ public sealed class AnswerQuestionHandler(
             return new AnswerResult.NotFound();
         }
 
-        var sources = TakeWhatFits(results);
+        var sources = SourceCollector.Collect(results);
 
         // Temperature 0: the most likely answer, not a creative one.
         var response = await chatClient.GetResponseAsync(
@@ -49,24 +42,5 @@ public sealed class AnswerQuestionHandler(
         return AnswerParser.Parse(response.Text, sources) is { } answer
             ? new AnswerResult.Found(answer with { Model = response.ModelId })
             : new AnswerResult.NotFound();
-    }
-
-    /// <summary>Takes the closest texts until the next one is too much. Always takes the first one.</summary>
-    private static List<DocumentChunk> TakeWhatFits(IReadOnlyList<SearchResult> results)
-    {
-        var sources = new List<DocumentChunk>();
-        var length = 0;
-        foreach (var chunk in results.Select(result => result.Chunk))
-        {
-            length += chunk.Text.Length;
-            if (sources.Count > 0 && length > MaxSourceLength)
-            {
-                break;
-            }
-
-            sources.Add(chunk);
-        }
-
-        return sources;
     }
 }
