@@ -20,6 +20,8 @@ internal sealed partial class SearchQuestionService(
     /// <summary>The chunks for which it went wrong. They wait, so the others can go on.</summary>
     private readonly HashSet<long> _skipped = [];
 
+    private long _lastRetry = timeProvider.GetTimestamp();
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!settings.Value.Enabled)
@@ -27,16 +29,9 @@ internal sealed partial class SearchQuestionService(
             return;
         }
 
-        var lastRetry = timeProvider.GetTimestamp();
         using var timer = new PeriodicTimer(options.Value.Interval, timeProvider);
         do
         {
-            if (timeProvider.GetElapsedTime(lastRetry) >= TimeUntilRetry)
-            {
-                _skipped.Clear();
-                lastRetry = timeProvider.GetTimestamp();
-            }
-
             await WriteAsync(stoppingToken);
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -60,6 +55,12 @@ internal sealed partial class SearchQuestionService(
     /// <returns>Whether to go on with the next text now, and not at the next check.</returns>
     private async Task<bool> WriteNextAsync(CancellationToken cancellationToken)
     {
+        if (timeProvider.GetElapsedTime(_lastRetry) >= TimeUntilRetry)
+        {
+            _skipped.Clear();
+            _lastRetry = timeProvider.GetTimestamp();
+        }
+
         await using var scope = scopes.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<WriteSearchQuestionsHandler>();
 
@@ -76,8 +77,12 @@ internal sealed partial class SearchQuestionService(
                 _skipped.Add(id);
                 LogWithoutUsableReply(id);
                 return true;
+            case WriteSearchQuestionsResult.Failed { Exception: HttpRequestException { StatusCode: null } exception }:
+                // The model cannot be reached, so nothing is wrong with this text.
+                LogStopped(exception);
+                return false;
             case WriteSearchQuestionsResult.Failed { ChunkId: var id, Exception: var exception }:
-                // Perhaps the model is away. Waiting for the next check prevents that every text is skipped then.
+                // Wait for the next check: when something is wrong with the model, the other texts would fail too.
                 _skipped.Add(id);
                 LogFailed(exception, id);
                 return false;

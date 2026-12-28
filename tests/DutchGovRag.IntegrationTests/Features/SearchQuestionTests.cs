@@ -159,6 +159,19 @@ public class SearchQuestionTests(RagApiFactory factory)
         writer.Texts.Should().BeEquivalentTo(text, "Goed");
     }
 
+    /// <summary>For example when Ollama starts again. The text is fine, so it must not wait an hour.</summary>
+    [Test]
+    public async Task Service_GivenModelThatWasAway_ShouldTryTheTextAgainAtTheNextCheck()
+    {
+        var writer = new QuestionWriter();
+        await using var api = await StartApiAsync("questions_away", isEnabled: true, writer);
+
+        await ImportAsync(api, "wet", [Reader.Everyone], ("Eerst weg", Vector(0, 1)));
+
+        await WaitUntilAsync(async () => await CountQuestionsAsync(api) == 1);
+        writer.Texts.Should().Equal("Eerst weg", "Eerst weg");
+    }
+
     [Test]
     public async Task Service_GivenDefaultSettings_ShouldNotWriteQuestions()
     {
@@ -276,6 +289,11 @@ public class SearchQuestionTests(RagApiFactory factory)
             if (text == "Mislukt")
             {
                 throw new TimeoutException();
+            }
+
+            if (text == "Eerst weg" && Texts.Count == 1)
+            {
+                throw new HttpRequestException("Connection refused");
             }
 
             if (IsSilent || text == "Leeg")
