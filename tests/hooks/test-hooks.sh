@@ -131,6 +131,30 @@ expect 0 "password that is not in the code" '{"tool_input":{"content":"var passw
 expect 0 "normal code" '{"tool_input":{"content":"var total = a + b;"}}' scan-secrets.sh
 expect 0 "edit that removes a secret" '{"tool_input":{"old_string":"\"Host=db;Pass''word=madeup1\"","new_string":"settings"}}' scan-secrets.sh
 
+echo "guard-review-bash.sh"
+issue='gh api repos/{owner}/{repo}/issues/12'
+while IFS= read -r cmd; do expect 0 "$cmd" "$(command_json "$cmd")" guard-review-bash.sh; done <<COMMANDS
+git diff origin/main...origin/feature/12
+git status
+git fetch origin
+git fetch origin feature/12
+$issue
+gh api --paginate "repos/{owner}/{repo}/issues/12/comments?per_page=100"
+COMMANDS
+while IFS= read -r cmd; do expect 2 "$cmd" "$(command_json "$cmd")" guard-review-bash.sh; done <<COMMANDS
+git push
+git -c core.pager=touch log
+git diff --output=file.txt
+git fetch --upload-pack=program origin
+git log | sh
+git status; rm file.txt
+$issue -X DELETE
+$issue/comments -f body=hello
+gh api repos/{owner}/{repo}/pulls/12/merge
+rm file.txt
+COMMANDS
+expect 2 "two lines" "$(command_json $'git status\nrm file.txt')" guard-review-bash.sh
+
 echo "verify-dotnet.sh"
 # A fake dotnet: 'build' fails when there is a file broken-build, 'test' when there is a file broken-<test project>.
 fake_dotnet="$(mktemp -d)"
@@ -174,14 +198,14 @@ expect 0 "same code as the last time that everything passed" "$first" verify-dot
 echo "class Other;" > Program.cs
 expect 2 "changed again" "$first" verify-dotnet.sh
 
-echo "settings.json"
+echo "settings.json and agents"
 # A hook that does not exist does not block anything, and nobody would notice.
 while IFS= read -r hook; do
   if [[ ! -x "$hooks/$hook" ]]; then
-    echo "FAILED: settings.json names $hook, which cannot run"
+    echo "FAILED: $hook is in use, but cannot run"
     failures=$((failures + 1))
   fi
-done < <(grep -o '[a-z-]*\.sh' "$repository/.claude/settings.json")
+done < <(grep -oh '[a-z-]*\.sh' "$repository/.claude/settings.json" "$repository"/.claude/agents/*.md)
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."

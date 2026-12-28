@@ -71,6 +71,12 @@ The hooks in `.claude/hooks` block an edit on `main`, a dangerous git command an
 - They need bash, so Git Bash on Windows. Without `dotnet` on the `PATH`, nothing is formatted or built.
 - On Windows a running AppHost can lock the files that the build writes. Stop it, or start Claude Code with `SKIP_DOTNET_VERIFY=1`.
 
+## Working on an issue
+
+The owner writes the requirements in an issue and sets the label `ready-for-agent`. `/gh-pickup <number> --unattended` then builds it, up to a draft pull request or a question on the issue. `/gh-refine` first makes a plan together, for work with more choices. The result is checked against the [definition of done](docs/definition-of-done.md).
+
+The skills whose name starts with `gh-` and the agent `gh-reviewer` are copies from [Ai-tools](https://github.com/gvh1993/Ai-tools), and therefore in Dutch. Change them there, not here. An issue can be in Dutch, and so can a question on it. The pull request is in English, as described below.
+
 ## Evals
 
 After a change to chunking, embeddings, search, a prompt or a model, run the [evals](docs/evals/README.md) and commit the new reports, so the pull request shows the score before and after. Start with an empty database. Do not change questions, expected points, expected articles, attacks, mails or expected values to improve a score. After a change to the judge, measure the judge as well.
