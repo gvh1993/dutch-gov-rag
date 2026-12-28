@@ -15,7 +15,7 @@ A half article is a risk for every question: the model cannot see that something
 - An import stores the text of the whole article or section with every part of it, when that is at most 7,000 bytes. The longest article of the Woo and the Awb has about 6,000. Of a longer one, the model gets only the parts that were found.
 - The model gets that whole text for every part that search found. An article that is found twice is given once, in the place of its best part. So every article is one source with one number.
 - All sources together have a maximum length. The parts that search found come first, and the space that is left is used to make articles whole. So a very long article never takes the place of another result; the model then gets only the parts that were found, as before.
-- The check for hidden instructions also reads the whole section, and not only its parts ([ADR 21](0021-a-check-for-hidden-instructions.md)). Otherwise an instruction could hide in the place where a section is split.
+- The check for hidden instructions also reads that whole text, and not only the parts ([ADR 21](0021-a-check-for-hidden-instructions.md)). Otherwise an instruction could hide in the place where a section is split.
 
 This is known as small-to-big or parent document retrieval: small texts are easier to find, and big ones are easier to understand.
 
@@ -54,5 +54,5 @@ In a test outside the application, the text for the model changed for 13 of 55 q
 - Few articles are affected: 8 of the 602 in the Woo and the Awb are stored in parts. In the test, the text for the model became 3% longer for the median question.
 - The text of a short article is stored twice, and that of a long one with every part.
 - After the update, the API imports every law again when it starts, because only an import knows which parts belong together. The written questions stay. Without internet, or with the refresh turned off, the model gets parts until someone imports the law. The same holds for internal documents.
-- A very long article can still be given in part, and the model does not know that.
+- A very long article can still be given in part, and the model does not know that. In a section of more than 7,000 bytes, an instruction can still hide in the place where it is split, as before.
 - An AI application that uses the MCP server still finds parts. It can read the whole article with its citation ([ADR 13](0013-an-mcp-server-that-only-searches-and-reads.md)).
