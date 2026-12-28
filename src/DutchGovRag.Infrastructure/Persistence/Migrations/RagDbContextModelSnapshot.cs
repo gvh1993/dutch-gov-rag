@@ -18,7 +18,7 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226174922_AddSourceFingerprint";
+    public override string LastMigrationId => "20261228120212_AddSearchQuestions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -208,6 +208,38 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("documents");
             });
 
+        modelBuilder.Entity("DutchGovRag.Infrastructure.Persistence.StoredSearchQuestion", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(id);
+
+                b.Property<long>("ChunkId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("chunk_id");
+
+                b.Property<Vector>("Embedding")
+                    .IsRequired()
+                    .HasColumnType("vector(1024)")
+                    .HasColumnName("embedding");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("text");
+
+                b.HasKey("Id")
+                    .HasName("search_questions_pkey");
+
+                b.HasIndex("ChunkId")
+                    .HasDatabaseName("ix_search_questions_chunk_id");
+
+                b.ToTable("search_questions");
+            });
+
         modelBuilder.Entity("DutchGovRag.Domain.WooRequests.WooRequest", b =>
             {
                 b.OwnsMany("DutchGovRag.Domain.WooRequests.ProposalProblem", "Problems", b1 =>
@@ -259,9 +291,24 @@ partial class RagDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Document");
             });
 
+        modelBuilder.Entity("DutchGovRag.Infrastructure.Persistence.StoredSearchQuestion", b =>
+            {
+                b.HasOne("DutchGovRag.Infrastructure.Persistence.StoredChunk", null)
+                    .WithMany("Questions")
+                    .HasForeignKey("ChunkId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("search_questions_chunk_id_fkey");
+            });
+
         modelBuilder.Entity("DutchGovRag.Domain.WooRequests.WooRequest", b =>
             {
                 b.Navigation("Log");
+            });
+
+        modelBuilder.Entity("DutchGovRag.Infrastructure.Persistence.StoredChunk", b =>
+            {
+                b.Navigation("Questions");
             });
 #pragma warning restore 612, 618
     }

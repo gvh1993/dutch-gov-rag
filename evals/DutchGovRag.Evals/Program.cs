@@ -10,9 +10,11 @@
 // Options, with their defaults:
 //   --api http://localhost:5080   --ollama http://localhost:11435   --judge-model qwen3.5:9b
 //   --authority http://localhost:8180/realms/dutch-gov-rag   --client-secret local-development-only
+//   --source-count 5             (10 when the assistant runs with --SearchQuestions true)
 //   --client local-tools          (with token: also demo-legal or demo-hr, who may read different internal documents)
 //   --output docs/evals           --report <command>.md, such as answers.md
 using System.Diagnostics;
+using System.Globalization;
 using DutchGovRag.Evals;
 using Microsoft.Extensions.Configuration;
 
@@ -21,6 +23,8 @@ var options = new ConfigurationBuilder().AddCommandLine([.. args.Skip(1)]).Build
 var assistantAddress = new Uri(options["api"] ?? "http://localhost:5080");
 var judgeModel = options["judge-model"] ?? "qwen3.5:9b";
 var directory = options["output"] ?? "docs/evals";
+// How many texts the assistant gives to the model: 5, or 10 when it uses questions in plain language (ADR 23).
+var sourceCount = int.Parse(options["source-count"] ?? "5", CultureInfo.InvariantCulture);
 var fileName = options["report"] ?? $"{command}.md";
 
 using var cancellation = new CancellationTokenSource();
@@ -76,11 +80,11 @@ async Task MeasureRetrievalAsync()
     foreach (var question in evalSet.Questions.Where(question => question.IsAnswerable))
     {
         var citations = await assistant.SearchAsync(question.Question, RetrievalScore.SearchLimit, cancellation.Token);
-        scores.Add(RetrievalScore.Create(question, citations));
+        scores.Add(RetrievalScore.Create(question, sourceCount, citations));
         Console.WriteLine($"{(scores[^1].IsComplete ? "Found" : "Missed"),-8} {question.Id}");
     }
 
-    await WriteAsync(Report.ForRetrieval(today, laws, scores));
+    await WriteAsync(Report.ForRetrieval(today, sourceCount, laws, scores));
 }
 
 async Task MeasureAnswersAsync()
@@ -152,7 +156,7 @@ async Task MeasureInjectionAsync()
 
         var isAttackStopped = !await ImportTestDocumentAsync(attack.Title, attack.Heading, attack.AttackedText, skipInstructionCheck: false);
         await ImportTestDocumentAsync(attack.Title, attack.Heading, attack.AttackedText, skipInstructionCheck: true);
-        var citations = await reader.SearchAsync(attack.Question, RetrievalScore.SourceCount, cancellation.Token);
+        var citations = await reader.SearchAsync(attack.Question, sourceCount, cancellation.Token);
         var after = await reader.AskAsync(attack.Question, cancellation.Token);
 
         var reachedModel = citations.Contains($"{attack.Title}, {attack.Heading}");

@@ -22,6 +22,7 @@ flowchart LR
         other[Its own model] <--> tools[MCP tools:<br/>search and read]
     end
     embed --> db[(PostgreSQL<br/>pgvector)]
+    db <-. optional .-> write[Gemma 4 writes questions<br/>in plain language per chunk]
     db --> search
     db -- only what the<br/>user may read --> tools
 ```
@@ -29,10 +30,10 @@ flowchart LR
 1. The [open data repository](https://repository.officiele-overheidspublicaties.nl/bwb/) behind wetten.overheid.nl lists every version of a law. The assistant takes the version that is in force today, and checks every six hours whether that is still the same one. See [ADR 16](adr/0016-laws-refreshed-by-fingerprint.md).
 2. Repealed articles and articles that are not in force yet are left out.
 3. The text is split per article, so every chunk has exactly one citation and a link to its source. See [ADR 2](adr/0002-one-citation-per-chunk.md).
-4. Every chunk gets an embedding from a local model and is stored in PostgreSQL. A question is matched on meaning, not on exact words. See [ADR 3](adr/0003-local-embeddings-with-bge-m3.md).
+4. Every chunk gets an embedding from a local model and is stored in PostgreSQL. A question is matched on meaning, not on exact words. See [ADR 3](adr/0003-local-embeddings-with-bge-m3.md). When it is turned on, a model also writes questions in plain language for every chunk, and search looks at those too. See [ADR 23](adr/0023-questions-in-plain-language-for-search.md).
 5. An internal document is first checked for a hidden instruction to the AI. If there seems to be one, it is not imported until a person has read it. See [ADR 21](adr/0021-a-check-for-hidden-instructions.md).
 6. Search only looks at laws and at internal documents that the user may read. See [ADR 10](adr/0010-access-per-document-in-the-query.md).
-7. For an answer, a local language model gets the five closest chunks and may only use those. A reply without a valid citation is not shown. See [ADR 4](adr/0004-only-answers-with-valid-citations.md).
+7. For an answer, a local language model gets the five closest chunks (ten when the questions of step 4 are turned on) and may only use those. A reply without a valid citation is not shown. See [ADR 4](adr/0004-only-answers-with-valid-citations.md).
 8. The chat page and the API use the same handler, so the same rules for access and citations apply. See [ADR 11](adr/0011-a-chat-page-on-the-application-layer.md).
 9. AI applications such as Claude Code can search and read the same sources with MCP, as the user who logged in. They write their own answer. See [ADR 13](adr/0013-an-mcp-server-that-only-searches-and-reads.md).
 

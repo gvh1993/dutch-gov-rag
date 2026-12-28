@@ -6,7 +6,7 @@ namespace DutchGovRag.Evals;
 /// <summary>Writes the results as Markdown, so a change in quality shows up as a diff in a pull request.</summary>
 internal static class Report
 {
-    public static string ForRetrieval(DateOnly date, IReadOnlyList<ImportedLaw> laws, IReadOnlyList<RetrievalScore> scores)
+    public static string ForRetrieval(DateOnly date, int sourceCount, IReadOnlyList<ImportedLaw> laws, IReadOnlyList<RetrievalScore> scores)
     {
         var report = new StringBuilder();
         report.Append(CultureInfo.InvariantCulture, $"""
@@ -19,7 +19,7 @@ internal static class Report
 
             | Metric | Score |
             | --- | --- |
-            | Questions with every needed article in the first {RetrievalScore.SourceCount} results | **{scores.Count(score => score.IsComplete)} of {scores.Count}** |
+            | Questions with every needed article in the first {sourceCount} results | **{scores.Count(score => score.IsComplete)} of {scores.Count}** |
             | Mean reciprocal rank (1 = the right article always comes first) | {scores.Average(score => score.ReciprocalRank):0.00} |
 
             | | Question | Needed article | Position |

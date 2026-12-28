@@ -19,4 +19,7 @@ internal sealed class StoredChunk
     public required string Source { get; init; }
 
     public required Vector Embedding { get; init; }
+
+    /// <summary>Empty until the model has written them; see <see cref="StoredSearchQuestion"/>.</summary>
+    public List<StoredSearchQuestion> Questions { get; init; } = [];
 }

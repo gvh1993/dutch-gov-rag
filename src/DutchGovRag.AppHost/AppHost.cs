@@ -1,6 +1,6 @@
 // Local development environment: PostgreSQL with pgvector, Ollama, Keycloak, the API and the web application, with the Aspire dashboard for logs and health.
 // Run with `dotnet run --project src/DutchGovRag.AppHost` (or `aspire run`).
-// Options: `-- --Gpu Nvidia` (or AMD) and `-- --ChatModel <name>`; see docs/use-it.md.
+// Options: `-- --Gpu Nvidia` (or AMD), `-- --ChatModel <name>` and `-- --SearchQuestions true`; see docs/use-it.md.
 var builder = DistributedApplication.CreateBuilder(args);
 
 // The integration tests use the same image (RagApiFactory).
@@ -47,6 +47,9 @@ var keycloak = builder.AddKeycloak("keycloak", port: 8180)
 
 var realm = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/dutch-gov-rag");
 
+// Off by default: it takes hours without a GPU (ADR 23). Both applications search, so both need it.
+var searchQuestions = builder.Configuration["SearchQuestions"] ?? "false";
+
 var api = builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
@@ -54,6 +57,7 @@ var api = builder.AddDotnetProject("api", "../DutchGovRag.Api/DutchGovRag.Api.cs
     .WaitFor(embeddings)
     .WithReference(chat)
     .WaitFor(chat)
+    .WithEnvironment("SearchQuestions__Enabled", searchQuestions)
     .WithEnvironment("Authentication__Schemes__Bearer__Authority", realm)
     // Without this setting the API refuses a login server without HTTPS.
     .WithEnvironment("Authentication__Schemes__Bearer__RequireHttpsMetadata", "false")
@@ -67,6 +71,7 @@ builder.AddDotnetProject("web", "../DutchGovRag.Web/DutchGovRag.Web.csproj")
     .WithReference(chat)
     // Not to call it: the API creates the tables, and importing goes through it.
     .WaitFor(api)
+    .WithEnvironment("SearchQuestions__Enabled", searchQuestions)
     .WithEnvironment("Login__Authority", realm)
     .WithEnvironment("Login__RequireHttpsMetadata", "false")
     .WithEnvironment("Login__ClientSecret", "local-development-only")

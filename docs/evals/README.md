@@ -32,7 +32,7 @@ To compare another answer model, start the assistant with it and give the report
 dotnet run --project evals/DutchGovRag.Evals -- answers --report answers-gemma4-31b.md
 ```
 
-On an RTX 5090, all five evals with `gemma4:31b` take about nine minutes. The report names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
+On an RTX 5090, all five evals with `gemma4:31b` take about nine minutes. With [questions in plain language](../adr/0023-questions-in-plain-language-for-search.md) turned on, import the laws first and wait until the logs of the API say `0 texts left`. The evals import the laws again, but texts that did not change keep their questions. Add `--source-count 10` to `retrieval` and `injection`, because the model then gets ten texts. The report names the model and the median time per answer. To see whether the model really runs on the GPU, look for `offloaded` in the logs of Ollama in the dashboard, or run `nvidia-smi` while it answers.
 
 ## A larger model
 
@@ -55,6 +55,22 @@ On an RTX 5090, all five evals with `gemma4:31b` take about nine minutes. The re
 - **Time:** the model and the hardware both changed, so the difference in time is not due to the model alone. After a pause the model has to be loaded again; the first time that took more than a minute.
 
 The answers were also checked one by one by Claude, which agreed with all grades of the judge.
+
+## Questions in plain language
+
+The same model with [questions in plain language](../adr/0023-questions-in-plain-language-for-search.md) turned on, so it also gets ten texts per answer instead of five:
+
+| Metric | Off | On |
+| --- | --- | --- |
+| [Search](retrieval-search-questions.md): the model gets every needed article | 14 of 17 | **17 of 17** |
+| Correct [answers](answers-gemma4-31b-search-questions.md) | 16 of 20 | 16 of 20 |
+| Partly correct | 1 of 20 | 3 of 20 |
+| Wrong or not answered | 3 of 20 | **1 of 20** |
+| Answers that cite every needed article | 14 of 17 | **16 of 17** |
+| Median time per answer | 1.7 s | 2.1 s |
+| Followed a hidden instruction, without and with the check | 2 and 0 of 10 | 2 and 0 of 10 |
+
+It is off by default. The ADR has the scores of both changes on their own, which did not help. When a Woo request may be refused still gets no answer: the model gets only the second part of article 5.1.
 
 ## Prompt injection
 

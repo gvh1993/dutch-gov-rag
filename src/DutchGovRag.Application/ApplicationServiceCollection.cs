@@ -1,4 +1,5 @@
 using DutchGovRag.Application.Features.Import;
+using DutchGovRag.Application.Features.SearchQuestions;
 using DutchGovRag.Application.Features.WooRequests;
 using DutchGovRag.Application.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,8 @@ public static class ApplicationServiceCollection
             .BindConfiguration("RateLimits")
             .Validate(limits => limits.ModelCallsAtOnce > 0, "RateLimits:ModelCallsAtOnce must be at least 1.")
             .ValidateOnStart();
+
+        services.AddOptions<SearchQuestionSettings>().BindConfiguration("SearchQuestions");
 
         services.AddOptions<WooRequestRetention>()
             .BindConfiguration("WooRequestRetention")
