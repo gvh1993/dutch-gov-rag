@@ -56,7 +56,7 @@ internal sealed class FakeSources : IChunkSearch, IChatClient, IEmbeddingGenerat
         ]);
 
     public Task<IReadOnlyList<DocumentChunk>> FindByCitationAsync(string citation, Reader reader, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("The chat page only searches.");
+        Task.FromResult<IReadOnlyList<DocumentChunk>>([]);
 
     public async Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)

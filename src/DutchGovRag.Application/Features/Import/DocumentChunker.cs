@@ -9,6 +9,9 @@ namespace DutchGovRag.Application.Features.Import;
 /// </summary>
 public static class DocumentChunker
 {
+    /// <summary>Between the heading and the text of a chunk.</summary>
+    private const string EndOfHeading = "\n\n";
+
     /// <summary>
     /// Target size of the text in a chunk, in characters: roughly 500 tokens of Dutch.
     /// A single longer block is kept whole.
@@ -25,6 +28,15 @@ public static class DocumentChunker
             return Split(citation, heading: citation, section.Paragraphs, document.Source);
         })];
 
+    /// <summary>Makes one text of all parts of an article or section, with the heading only at the start.</summary>
+    /// <param name="parts">At least one part, in the order of the text.</param>
+    public static DocumentChunk Join(IReadOnlyList<DocumentChunk> parts)
+    {
+        var withoutHeading = parts.Skip(1).Select(part => part.Text[(part.Text.IndexOf(EndOfHeading, StringComparison.Ordinal) + EndOfHeading.Length)..]);
+
+        return parts[0] with { Text = string.Join('\n', [parts[0].Text, .. withoutHeading]) };
+    }
+
     private static IEnumerable<DocumentChunk> Split(Law law, Article article)
     {
         var citation = $"{law.Title}, {article.Label}";
@@ -37,7 +49,7 @@ public static class DocumentChunker
     }
 
     private static IEnumerable<DocumentChunk> Split(string citation, string heading, IReadOnlyList<string> blocks, Uri source) =>
-        GroupBlocks(blocks).Select(text => new DocumentChunk(citation, $"{heading}\n\n{text}", source));
+        GroupBlocks(blocks).Select(text => new DocumentChunk(citation, $"{heading}{EndOfHeading}{text}", source));
 
     private static IEnumerable<string> GroupBlocks(IReadOnlyList<string> blocks)
     {

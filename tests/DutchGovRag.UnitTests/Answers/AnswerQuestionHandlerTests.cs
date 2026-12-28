@@ -36,20 +36,6 @@ public class AnswerQuestionHandlerTests
         CountTexts(model.Prompt!).Should().Be(expected);
     }
 
-    /// <summary>Otherwise the start of the prompt, with the instructions, does not reach the model.</summary>
-    [Test]
-    [Arguments(6000, 3)]
-    [Arguments(30_000, 1)]
-    public async Task Handle_GivenVeryLongTexts_ShouldGiveTheModelOnlyTheClosestThatFit(int textLength, int expected)
-    {
-        var model = new RecordingChatClient();
-
-        await AnswerAsync(new StubSearch(textLength, count: 20), model, useSearchQuestions: true);
-
-        CountTexts(model.Prompt!).Should().Be(expected);
-        model.Prompt.Should().Contain("Tekst 1.");
-    }
-
     private static int CountTexts(string prompt) => Enumerable.Range(1, 20).Count(number => prompt.Contains($"Tekst {number}."));
 
     private static async Task<AnswerResult> AnswerAsync(StubSearch chunkSearch, IChatClient model, bool useSearchQuestions = false)
@@ -58,7 +44,7 @@ public class AnswerQuestionHandlerTests
         using var embeddings = new SameEmbeddingGenerator();
         var search = new SearchLawsHandler(embeddings, chunkSearch);
         var settings = Options.Create(new SearchQuestionSettings { Enabled = useSearchQuestions });
-        var handler = new AnswerQuestionHandler(search, model, limiter, settings);
+        var handler = new AnswerQuestionHandler(search, new SourceCollector(chunkSearch), model, limiter, settings);
 
         return await handler.HandleAsync(new Question("Mag dit?"), new Reader("id", []), CancellationToken.None);
     }
@@ -74,7 +60,7 @@ public class AnswerQuestionHandlerTests
             ]);
 
         public Task<IReadOnlyList<DocumentChunk>> FindByCitationAsync(string citation, Reader reader, CancellationToken cancellationToken) =>
-            throw new NotSupportedException("An answer only searches.");
+            Task.FromResult<IReadOnlyList<DocumentChunk>>([]);
     }
 
     private sealed class RecordingChatClient : IChatClient

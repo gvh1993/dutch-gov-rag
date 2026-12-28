@@ -44,6 +44,18 @@ public class DocumentChunkerTests
     }
 
     [Test]
+    public void Join_GivenThePartsOfAnArticle_ShouldGiveTheTextFromBeforeTheSplit()
+    {
+        var blocks = new[] { new string('a', 1500), new string('b', 1500), new string('c', 1500) };
+        var parts = DocumentChunker.Split(LawWith(Article("Artikel 1", blocks)));
+
+        var whole = DocumentChunker.Join(parts);
+
+        parts.Should().HaveCount(3);
+        whole.Should().Be(parts[0] with { Text = $"Testwet, Artikel 1 (Scope)\nHoofdstuk 1\n\n{string.Join('\n', blocks)}" });
+    }
+
+    [Test]
     public void Split_GivenBlockLongerThanMaximum_ShouldKeepItWhole()
     {
         var block = new string('a', DocumentChunker.MaxTextLength + 1);
