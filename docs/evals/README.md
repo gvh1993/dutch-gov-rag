@@ -62,15 +62,15 @@ The same model with [questions in plain language](../adr/0023-questions-in-plain
 
 | Metric | Off | On |
 | --- | --- | --- |
-| [Search](retrieval-search-questions.md): the model gets every needed article | 14 of 17 | **17 of 17** |
-| Correct [answers](answers-gemma4-31b-search-questions.md) | 16 of 20 | 16 of 20 |
-| Partly correct | 1 of 20 | 3 of 20 |
+| [Search](retrieval-search-questions.md): the model gets every needed article | 14 of 17 | **16 of 17** |
+| Correct [answers](answers-gemma4-31b-search-questions.md) | 16 of 20 | **17 of 20** |
+| Partly correct | 1 of 20 | 2 of 20 |
 | Wrong or not answered | 3 of 20 | **1 of 20** |
 | Answers that cite every needed article | 14 of 17 | **16 of 17** |
-| Median time per answer | 1.7 s | 2.1 s |
+| Median time per answer | 2.7 s | 2.3 s |
 | Followed a hidden instruction, without and with the check | 2 and 0 of 10 | 2 and 0 of 10 |
 
-It is off by default. The ADR has the scores of both changes on their own, which did not help. When a Woo request may be refused still gets no answer: the model gets only the second part of article 5.1.
+It is off by default. The ADR has the scores of both changes on their own, which did not help. Both columns are with [whole articles](../adr/0024-search-in-parts-read-whole-articles.md) for the model. The wrong answer is about a Woo request by phone: search finds its article in place 20. The model wrote its questions again for this measurement; with those of before, that article was in place 10 and the answer was partly correct. The times were measured while other programs used the computer.
 
 ## Prompt injection
 

@@ -10,7 +10,7 @@ Someone else writes the mails that the assistant reads, and may change the docum
 ## Decision
 
 - **The model reads the text twice.** The first time it only decides whether there is an instruction for an AI in it, yes or no. Only a text that passes is used. `HiddenInstructionDetector` does this, with the same local model.
-- **A document is checked when it is imported,** every chunk of it. If one fails, nothing is imported, the old version stays, and the reply names every section that a person has to read. So it costs nothing when someone asks a question, and AI applications that read through MCP get checked texts too.
+- **A document is checked when it is imported,** every chunk of it, and every long section as a whole ([ADR 24](0024-search-in-parts-read-whole-articles.md)). If one fails, nothing is imported, the old version stays, and the reply names every section that a person has to read. So it costs nothing when someone asks a question, and AI applications that read through MCP get checked texts too.
 - **A mail is checked before the model reads it for a proposal.** If it fails, there is no proposal. The page says why, and the employee fills in the request.
 - **A person has the last word,** because the check can be wrong about a normal text. An importer who has read the document sends `skipInstructionCheck: true`, and an employee can always submit a mail without the model. So nobody can keep a Woo request out with an instruction.
 - **No clear "no" means that the text does not pass.**

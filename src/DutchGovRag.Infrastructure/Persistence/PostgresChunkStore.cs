@@ -49,6 +49,7 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
             {
                 chunk.Citation,
                 chunk.Text,
+                chunk.ArticleText,
                 chunk.Source,
                 TextDistance = chunk.Embedding.CosineDistance(question),
                 // Null when an import has just added a chunk.
@@ -60,6 +61,7 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
             {
                 chunk.Citation,
                 chunk.Text,
+                chunk.ArticleText,
                 chunk.Source,
                 Distance = (chunk.TextDistance + (chunk.QuestionDistance ?? chunk.TextDistance)) / 2,
             })
@@ -67,7 +69,8 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
             .Take(limit)
             .ToListAsync(cancellationToken);
 
-        return [.. rows.Select(row => new SearchResult(new DocumentChunk(row.Citation, row.Text, new Uri(row.Source)), 1 - row.Distance))];
+        return [.. rows.Select(row => new SearchResult(
+            new DocumentChunk(row.Citation, row.Text, new Uri(row.Source)) { ArticleText = row.ArticleText }, 1 - row.Distance))];
     }
 
     public async Task<IReadOnlyList<DocumentChunk>> FindByCitationAsync(string citation, Reader reader, CancellationToken cancellationToken)
@@ -184,6 +187,7 @@ internal sealed class PostgresChunkStore(IDbContextFactory<RagDbContext> context
             DocumentId = documentId,
             Citation = chunk.Chunk.Citation,
             Text = chunk.Chunk.Text,
+            ArticleText = chunk.Chunk.ArticleText,
             Source = chunk.Chunk.Source.OriginalString,
             Embedding = new Vector(chunk.Embedding),
             Questions = oldChunks.TryGetValue(chunk.Chunk.Text, out var old) && IsSameEmbeddingModel(old.Embedding, chunk.Embedding)

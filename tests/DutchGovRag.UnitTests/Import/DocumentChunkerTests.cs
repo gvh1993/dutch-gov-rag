@@ -41,18 +41,7 @@ public class DocumentChunkerTests
         chunks.Should().HaveCount(2);
         chunks[0].Text.Should().EndWith($"\n\n{a}\n{b}");
         chunks[1].Text.Should().StartWith("Testwet, Artikel 1").And.EndWith($"\n\n{c}");
-    }
-
-    [Test]
-    public void Join_GivenThePartsOfAnArticle_ShouldGiveTheTextFromBeforeTheSplit()
-    {
-        var blocks = new[] { new string('a', 1500), new string('b', 1500), new string('c', 1500) };
-        var parts = DocumentChunker.Split(LawWith(Article("Artikel 1", blocks)));
-
-        var whole = DocumentChunker.Join(parts);
-
-        parts.Should().HaveCount(3);
-        whole.Should().Be(parts[0] with { Text = $"Testwet, Artikel 1 (Scope)\nHoofdstuk 1\n\n{string.Join('\n', blocks)}" });
+        chunks.Should().AllSatisfy(chunk => chunk.ArticleText.Should().Be($"{chunks[0].Text}\n{c}"));
     }
 
     [Test]

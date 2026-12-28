@@ -7,13 +7,9 @@ using Microsoft.Extensions.Options;
 
 namespace DutchGovRag.Application.Features.Answers;
 
-/// <summary>Answers a question from what the reader may see: finds the closest articles and lets a language model use only those.</summary>
+/// <summary>Answers a question from what the reader may see: finds the closest chunks and lets a language model use only those.</summary>
 public sealed class AnswerQuestionHandler(
-    SearchLawsHandler search,
-    SourceCollector sourceCollector,
-    IChatClient chatClient,
-    ModelLimiter limiter,
-    IOptions<SearchQuestionSettings> searchQuestions)
+    SearchLawsHandler search, IChatClient chatClient, ModelLimiter limiter, IOptions<SearchQuestionSettings> searchQuestions)
 {
     /// <summary>More texts make the model slower, and gave no better answers without the search questions (ADR 23).</summary>
     private const int SourceCount = 5;
@@ -37,7 +33,7 @@ public sealed class AnswerQuestionHandler(
             return new AnswerResult.NotFound();
         }
 
-        var sources = await sourceCollector.CollectAsync(results, reader, cancellationToken);
+        var sources = SourceCollector.Collect(results);
 
         // Temperature 0: the most likely answer, not a creative one.
         var response = await chatClient.GetResponseAsync(

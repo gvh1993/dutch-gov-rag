@@ -1,4 +1,3 @@
-using DutchGovRag.Application.Features.Answers;
 using DutchGovRag.Application.Features.Import;
 using DutchGovRag.Application.Features.SearchQuestions;
 using DutchGovRag.Application.Features.WooRequests;
@@ -36,7 +35,6 @@ public static class ApplicationServiceCollection
             .AddTransient<ChunkIndexer>()
             .AddTransient<LawIndexer>()
             .AddTransient<HiddenInstructionDetector>()
-            .AddTransient<SourceCollector>()
             .AddSingleton<ModelLimiter>();
     }
 }

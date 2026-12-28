@@ -44,7 +44,7 @@ public class AnswerQuestionHandlerTests
         using var embeddings = new SameEmbeddingGenerator();
         var search = new SearchLawsHandler(embeddings, chunkSearch);
         var settings = Options.Create(new SearchQuestionSettings { Enabled = useSearchQuestions });
-        var handler = new AnswerQuestionHandler(search, new SourceCollector(chunkSearch), model, limiter, settings);
+        var handler = new AnswerQuestionHandler(search, model, limiter, settings);
 
         return await handler.HandleAsync(new Question("Mag dit?"), new Reader("id", []), CancellationToken.None);
     }
@@ -60,7 +60,7 @@ public class AnswerQuestionHandlerTests
             ]);
 
         public Task<IReadOnlyList<DocumentChunk>> FindByCitationAsync(string citation, Reader reader, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<DocumentChunk>>([]);
+            throw new NotSupportedException("An answer only searches.");
     }
 
     private sealed class RecordingChatClient : IChatClient
