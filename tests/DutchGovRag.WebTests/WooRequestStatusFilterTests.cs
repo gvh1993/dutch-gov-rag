@@ -69,6 +69,14 @@ public sealed partial class WooRequestStatusFilterTests(WebFactory factory) : IA
     }
 
     [Test]
+    public async Task List_GivenChoiceAndNoRequestsAtAll_ShouldSayThereAreNone()
+    {
+        var page = await OpenAsync($"{ListPage}?status=afgewezen");
+
+        page.Html.Should().Contain("Er zijn nog geen verzoeken.").And.NotContain("met de status");
+    }
+
+    [Test]
     [Arguments("bestaat-niet")]
     [Arguments("1")]
     [Arguments("")]

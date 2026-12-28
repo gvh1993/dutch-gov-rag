@@ -133,6 +133,7 @@ On the web pages, an employee decides what is recorded. Log in on `http://localh
 ![The mail next to a form with the proposal of the AI, the deadline above it and the log below it](images/review.png)
 
 - The employee compares the proposal with the mail, corrects it, and approves it, or rejects it with a reason. The log keeps the old and the new values.
+- The list can show only the requests with one status, such as *Te beoordelen* (to review). The choice is in the address, so it can be a bookmark.
 - The model can miss a request or fail. *Zelf invullen* (fill in yourself) puts the mail in the list without the model.
 - The deadline is four weeks after receipt (Woo, article 4.4), and never on a weekend or holiday (Algemene termijnenwet). Code calculates it, not the model.
 - Only the role `woo-officer` can open these pages. `personeelsadviseur` cannot.
