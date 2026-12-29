@@ -72,6 +72,7 @@ flowchart LR
 
 - [How it works](docs/how-it-works.md): importing, answering, reading mail, and the projects
 - [Design decisions](docs/adr): what was chosen, why, and what the alternative was
+- [Six questions about the design](docs/design-questions.md): the main choices, and where to find the reasons
 - [Glossary](docs/glossary.md): the AI terms in plain words
 
 ## Getting started
