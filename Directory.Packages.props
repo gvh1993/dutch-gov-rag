@@ -66,7 +66,7 @@
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.22.0" />
     <!-- TUnit's engine only: assertions come from AwesomeAssertions. -->
-    <PackageVersion Include="TUnit.Engine" Version="1.95.10" />
+    <PackageVersion Include="TUnit.Engine" Version="1.96.0" />
   </ItemGroup>
 
 </Project>
